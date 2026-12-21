@@ -1,0 +1,2004 @@
+/* ============================================================================
+   Nyumba Motors — Reusable Motion System (20 Mechanical Transitions)
+   GPU-composited (transform, opacity, clip-path, stroke-dashoffset)
+   Personality: Mechanical, precise, decisive — firm springs, crisp lock-in.
+   ============================================================================ */
+
+:root {
+    --ease-mech: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-snap: cubic-bezier(0.2, 0, 0, 1);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out-mech: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-press: cubic-bezier(0.32, 0, 0.67, 0);
+    --dur-micro: 140ms;
+    --dur-fast: 220ms;
+    --dur-med: 340ms;
+    --dur-slow: 520ms;
+    --motion-focus-ring: 0 0 0 2px var(--bg-primary), 0 0 0 4px var(--accent-primary);
+}
+
+/* Global accessible focus ring */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: none;
+    box-shadow: var(--motion-focus-ring);
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Screen-reader only utility */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ----------------------------------------------------------------------------
+   #1 TOGGLE SQUASH
+   Thumb stretches horizontally mid-glide (scaleX ~1.25, scaleY ~0.90)
+   while track color crossfades, then lands crisply round.
+   ---------------------------------------------------------------------------- */
+.m-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 0.84rem;
+    font-weight: 500;
+    transition: border-color var(--dur-fast) var(--ease-mech),
+                color var(--dur-fast) var(--ease-mech),
+                background-color var(--dur-fast) var(--ease-mech);
+}
+
+.m-toggle:hover {
+    border-color: var(--accent-primary);
+    color: var(--text-primary);
+}
+
+.m-toggle-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+.m-toggle-input:focus-visible + .m-toggle-track {
+    box-shadow: var(--motion-focus-ring);
+}
+
+.m-toggle-track {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--bg-elevated, var(--border-color));
+    border: 1px solid var(--border-color);
+    flex-shrink: 0;
+    transition: background-color 240ms var(--ease-mech),
+                border-color 240ms var(--ease-mech);
+}
+
+.m-toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+    transform: translateX(0) scaleX(1) scaleY(1);
+    transform-origin: center;
+    will-change: transform;
+    transition: transform 280ms var(--ease-mech);
+}
+
+.m-toggle.is-checked .m-toggle-track,
+.m-toggle-input:checked + .m-toggle-track {
+    background: var(--accent-primary);
+    border-color: var(--accent-primary);
+}
+
+.m-toggle.is-checked .m-toggle-thumb,
+.m-toggle-input:checked + .m-toggle-track .m-toggle-thumb {
+    transform: translateX(18px) scaleX(1) scaleY(1);
+}
+
+.m-toggle.is-checked {
+    color: var(--text-primary);
+    border-color: rgba(99, 102, 241, 0.45);
+}
+
+.m-toggle-thumb.is-squashing-right {
+    animation: m-toggle-squash-right 300ms var(--ease-mech) forwards;
+}
+
+.m-toggle-thumb.is-squashing-left {
+    animation: m-toggle-squash-left 300ms var(--ease-mech) forwards;
+}
+
+@keyframes m-toggle-squash-right {
+    0%   { transform: translateX(0) scaleX(1) scaleY(1); }
+    38%  { transform: translateX(9px) scaleX(1.26) scaleY(0.88); }
+    78%  { transform: translateX(18.6px) scaleX(0.96) scaleY(1.03); }
+    100% { transform: translateX(18px) scaleX(1) scaleY(1); }
+}
+
+@keyframes m-toggle-squash-left {
+    0%   { transform: translateX(18px) scaleX(1) scaleY(1); }
+    38%  { transform: translateX(9px) scaleX(1.26) scaleY(0.88); }
+    78%  { transform: translateX(-0.6px) scaleX(0.96) scaleY(1.03); }
+    100% { transform: translateX(0) scaleX(1) scaleY(1); }
+}
+
+.m-toggle-mode-label {
+    white-space: nowrap;
+}
+
+.m-toggle-alt {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+}
+
+/* ----------------------------------------------------------------------------
+   #2 HOLD TO CONFIRM
+   ~1000ms press-and-hold with left-to-right sweep fill behind label.
+   Releases quickly back to 0% on early abort; fires only at 100%.
+   ---------------------------------------------------------------------------- */
+.m-hold-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 15px;
+    border-radius: 8px;
+    border: 1px solid rgba(239, 68, 68, 0.38);
+    background: rgba(239, 68, 68, 0.09);
+    color: #f87171;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    transition: transform var(--dur-micro) var(--ease-snap),
+                border-color var(--dur-fast) var(--ease-mech),
+                color var(--dur-fast) var(--ease-mech);
+}
+
+[data-theme="light"] .m-hold-btn {
+    color: #dc2626;
+    background: rgba(239, 68, 68, 0.08);
+}
+
+.m-hold-btn:hover {
+    border-color: rgba(239, 68, 68, 0.72);
+}
+
+.m-hold-btn.is-holding {
+    transform: scale(0.975);
+    border-color: var(--accent-red);
+    color: #ffffff;
+}
+
+.m-hold-btn.is-confirmed {
+    border-color: #10b981;
+    background: #10b981;
+    color: #ffffff;
+    transform: scale(1);
+}
+
+.m-hold-fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #dc2626, #ef4444);
+    transform-origin: left center;
+    transform: scaleX(var(--hold-progress, 0));
+    pointer-events: none;
+    will-change: transform;
+    z-index: 0;
+}
+
+.m-hold-content {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    pointer-events: none;
+}
+
+.m-hold-btn--sm {
+    padding: 6px 11px;
+    font-size: 0.76rem;
+}
+
+.m-hold-btn--compact {
+    padding: 6px 10px;
+    font-size: 0.75rem;
+    border-radius: 6px;
+}
+
+/* ----------------------------------------------------------------------------
+   #3 MAGNETIC BUTTON
+   Layered parallax body + inner content offset, gated to fine pointer hover.
+   ---------------------------------------------------------------------------- */
+.m-magnetic {
+    transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
+    will-change: transform;
+}
+
+.m-magnetic-inner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    transform: translate3d(var(--mag-ix, 0px), var(--mag-iy, 0px), 0);
+    will-change: transform;
+    pointer-events: none;
+}
+
+/* ----------------------------------------------------------------------------
+   #4 TAP PILL GLIDE
+   Lead-lag horizontal stretching indicator using GPU transform.
+   ---------------------------------------------------------------------------- */
+.m-pill-tabs {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.m-pill-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.m-pill-indicator {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    width: 1px;
+    border-radius: 999px;
+    background: var(--gradient-primary);
+    box-shadow: 0 4px 16px rgba(99, 102, 241, 0.34);
+    transform-origin: left center;
+    transform: translate3d(0, 0, 0) scaleX(1);
+    pointer-events: none;
+    will-change: transform;
+    z-index: 0;
+}
+
+.m-pill-tab {
+    position: relative;
+    z-index: 1;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 999px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 180ms var(--ease-mech);
+}
+
+.m-pill-tab:hover {
+    color: var(--text-primary);
+}
+
+.m-pill-tab[aria-selected="true"],
+.m-pill-tab.is-active {
+    color: #ffffff;
+}
+
+.m-pill-tabs--subtle .m-pill-indicator {
+    background: var(--bg-card-hover);
+    border: 1px solid rgba(99, 102, 241, 0.45);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+}
+
+.m-pill-tabs--subtle .m-pill-tab[aria-selected="true"],
+.m-pill-tabs--subtle .m-pill-tab.is-active {
+    color: var(--text-primary);
+}
+
+/* ----------------------------------------------------------------------------
+   #5 SKELETON HANDOFF
+   Shimmer overlay sweeps across matching-dimension real content via clip-path
+   so the shimmer directly wipes in the loaded DOM with zero jump/CLS.
+   ---------------------------------------------------------------------------- */
+.m-skel-host {
+    position: relative;
+    overflow: hidden;
+    border-radius: inherit;
+}
+
+.m-skel-real {
+    clip-path: inset(0 0 0 0);
+    will-change: clip-path, opacity;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    height: 100%;
+    min-height: 0;
+}
+
+.m-skel-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    background: var(--bg-card);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0;
+    clip-path: inset(0 0 0 0);
+    will-change: clip-path, opacity;
+}
+
+.m-skel-overlay--padded {
+    padding: 20px;
+}
+
+.m-skel-bar {
+    position: relative;
+    overflow: hidden;
+    background: var(--bg-secondary);
+    border-radius: 6px;
+}
+
+.m-skel-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.08) 45%,
+        rgba(99, 102, 241, 0.16) 55%,
+        transparent 100%
+    );
+    animation: m-shimmer 1.1s linear infinite;
+}
+
+[data-theme="light"] .m-skel-bar::after {
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.72) 50%,
+        transparent 100%
+    );
+}
+
+.m-skel-edge-beam {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 72px;
+    left: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(99, 102, 241, 0.24) 50%,
+        rgba(168, 85, 247, 0.12) 70%,
+        transparent 100%
+    );
+    opacity: 0;
+    transform: translateX(-100%);
+    will-change: transform, opacity;
+}
+
+.m-skel-host.is-revealing .m-skel-overlay {
+    animation: m-skel-wipe-out 520ms var(--ease-out-expo) forwards;
+}
+
+.m-skel-host.is-revealing .m-skel-real {
+    animation: m-skel-real-in 520ms var(--ease-out-expo) forwards;
+}
+
+.m-skel-host.is-revealing .m-skel-edge-beam {
+    animation: m-skel-beam 520ms var(--ease-out-expo) forwards;
+}
+
+@keyframes m-shimmer {
+    100% { transform: translateX(100%); }
+}
+
+@keyframes m-skel-wipe-out {
+    0%   { clip-path: inset(0 0 0 0); opacity: 1; }
+    100% { clip-path: inset(0 0 0 100%); opacity: 0.9; }
+}
+
+@keyframes m-skel-real-in {
+    0%   { clip-path: inset(0 100% 0 0); opacity: 0.92; }
+    100% { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+
+@keyframes m-skel-beam {
+    0%   { transform: translateX(-60px); opacity: 0; }
+    20%  { opacity: 1; }
+    85%  { opacity: 1; }
+    100% { transform: translateX(calc(100cqw + 60px)); opacity: 0; }
+}
+
+.m-skel-host {
+    container-type: inline-size;
+}
+
+/* ----------------------------------------------------------------------------
+   #6 BUTTON TO PROGRESS
+   Morphs smoothly into a thin horizontal progress bar with live 0%–100%
+   readout, blocks double-clicks, shows brief done state with #18 checkmark,
+   then morphs back.
+   ---------------------------------------------------------------------------- */
+.m-prog-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 24px;
+    border-radius: 10px;
+    overflow: hidden;
+    will-change: transform, opacity;
+    transition: transform var(--dur-fast) var(--ease-mech),
+                opacity var(--dur-fast) var(--ease-mech),
+                background-color var(--dur-fast) var(--ease-mech);
+}
+
+.m-prog-btn[data-prog-state="loading"] {
+    cursor: wait;
+    background: var(--bg-secondary) !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: none !important;
+    color: var(--text-primary) !important;
+}
+
+.m-prog-btn[data-prog-state="done"] {
+    background: linear-gradient(135deg, #059669, #10b981) !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.34) !important;
+}
+
+.m-prog-label-layer,
+.m-prog-bar-layer,
+.m-prog-done-layer {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 200ms var(--ease-mech),
+                transform 240ms var(--ease-mech);
+}
+
+.m-prog-bar-layer,
+.m-prog-done-layer {
+    position: absolute;
+    inset: 0;
+    padding: 0 14px;
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+}
+
+.m-prog-btn[data-prog-state="loading"] .m-prog-label-layer,
+.m-prog-btn[data-prog-state="done"] .m-prog-label-layer {
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+}
+
+.m-prog-btn[data-prog-state="loading"] .m-prog-bar-layer {
+    opacity: 1;
+    transform: translateY(0);
+    gap: 12px;
+}
+
+.m-prog-btn[data-prog-state="done"] .m-prog-done-layer {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.m-prog-track {
+    position: relative;
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border-color);
+    overflow: hidden;
+    min-width: 90px;
+}
+
+.m-prog-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--gradient-primary);
+    transform-origin: left center;
+    transform: scaleX(var(--prog-ratio, 0));
+    will-change: transform;
+}
+
+.m-prog-pct {
+    font-family: 'Space Grotesk', monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    min-width: 3.1em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+}
+
+/* ----------------------------------------------------------------------------
+   #7 ORIGIN AWARE MENU
+   Computes transform-origin from exact clicked trigger corner/edge, auto-flips
+   near viewport edges, scales smoothly scale(0.88) -> scale(1).
+   ---------------------------------------------------------------------------- */
+.m-menu-trigger {
+    cursor: pointer;
+}
+
+.m-origin-menu {
+    position: fixed;
+    z-index: 9000;
+    min-width: 210px;
+    max-width: min(300px, calc(100vw - 16px));
+    padding: 6px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    opacity: 0;
+    transform: scale(0.88);
+    pointer-events: none;
+    will-change: transform, opacity;
+    transition: transform 200ms var(--ease-mech),
+                opacity 160ms var(--ease-mech);
+}
+
+[data-theme="light"] .m-origin-menu {
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.m-origin-menu.is-open {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+}
+
+.m-menu-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 140ms var(--ease-snap),
+                color 140ms var(--ease-snap);
+}
+
+.m-menu-item i {
+    width: 16px;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
+.m-menu-item:hover,
+.m-menu-item:focus-visible {
+    background: rgba(99, 102, 241, 0.14);
+    color: var(--accent-primary);
+}
+
+.m-menu-item:hover i,
+.m-menu-item:focus-visible i {
+    color: var(--accent-primary);
+}
+
+.m-menu-item.is-selected {
+    background: rgba(99, 102, 241, 0.12);
+    color: var(--accent-primary);
+    font-weight: 600;
+}
+
+.m-menu-item.is-danger {
+    color: #f87171;
+}
+
+.m-menu-item.is-danger i {
+    color: #f87171;
+}
+
+.m-menu-item.is-danger:hover {
+    background: rgba(239, 68, 68, 0.14);
+    color: #ef4444;
+}
+
+.m-menu-sep {
+    height: 1px;
+    margin: 5px 8px;
+    background: var(--border-color);
+}
+
+/* Custom Origin-Aware Select trigger button */
+.m-select-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    min-width: 160px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-mech),
+                background-color var(--dur-fast) var(--ease-mech);
+}
+
+.m-select-trigger:hover,
+.m-select-trigger[aria-expanded="true"] {
+    border-color: var(--accent-primary);
+}
+
+.m-select-trigger .m-select-chevron {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    transition: transform 200ms var(--ease-mech);
+}
+
+.m-select-trigger[aria-expanded="true"] .m-select-chevron {
+    transform: rotate(180deg);
+}
+
+/* ----------------------------------------------------------------------------
+   #8 SEARCH EXPAND
+   Compact circular button unrolls into full pill input, sliding magnifying
+   glass to leading slot, revealing clear button and Cmd/Ctrl+K hint.
+   ---------------------------------------------------------------------------- */
+.m-search-expand {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    border-radius: 999px;
+}
+
+.m-search-shell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 40px;
+    width: 40px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    transition: width 320ms var(--ease-out-expo),
+                border-color var(--dur-fast) var(--ease-mech),
+                background-color var(--dur-fast) var(--ease-mech),
+                box-shadow var(--dur-fast) var(--ease-mech);
+    cursor: pointer;
+}
+
+.m-search-shell:hover {
+    border-color: var(--accent-primary);
+}
+
+.m-search-expand.is-open .m-search-shell {
+    width: min(330px, 60vw);
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    cursor: text;
+}
+
+.m-search-icon-btn {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: color var(--dur-fast) var(--ease-mech),
+                transform 260ms var(--ease-mech);
+}
+
+.m-search-expand.is-open .m-search-icon-btn {
+    color: var(--accent-primary);
+    transform: translateX(2px);
+}
+
+.m-search-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.85rem;
+    opacity: 0;
+    pointer-events: none;
+    padding-right: 4px;
+    transition: opacity 180ms var(--ease-mech);
+}
+
+.m-search-input::placeholder {
+    color: var(--text-muted);
+}
+
+.m-search-expand.is-open .m-search-input {
+    opacity: 1;
+    pointer-events: auto;
+    transition-delay: 80ms;
+}
+
+.m-search-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 8px;
+    flex-shrink: 0;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(8px);
+    transition: opacity 180ms var(--ease-mech),
+                transform 220ms var(--ease-mech);
+}
+
+.m-search-expand.is-open .m-search-actions {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0);
+    transition-delay: 110ms;
+}
+
+.m-search-clear {
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(0.7);
+    pointer-events: none;
+    transition: opacity 140ms var(--ease-snap),
+                transform 160ms var(--ease-mech),
+                color 140ms var(--ease-snap);
+}
+
+.m-search-clear.is-visible {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+}
+
+.m-search-clear:hover {
+    color: var(--text-primary);
+}
+
+.m-search-kbd {
+    font-family: 'Space Grotesk', monospace;
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.m-search-results {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: min(380px, 88vw);
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 8px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+    transform-origin: top right;
+    pointer-events: none;
+    z-index: 8000;
+    transition: opacity 180ms var(--ease-mech),
+                transform 220ms var(--ease-mech);
+}
+
+.m-search-results.is-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
+/* ----------------------------------------------------------------------------
+   #9 VELOCITY TILT SLIDER
+   Floating value bubble tilts opposite drag velocity (clamped ~±15°),
+   spring-settling back to 0° when drag stops.
+   ---------------------------------------------------------------------------- */
+.m-vslider {
+    position: relative;
+    padding-top: 34px;
+    padding-bottom: 6px;
+    user-select: none;
+    min-width: 210px;
+}
+
+.m-vslider-bubble {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--accent-primary);
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+    transform-origin: center bottom;
+    transform: translate3d(var(--bubble-x, 0px), 0, 0) translateX(-50%) rotate(var(--bubble-tilt, 0deg));
+    box-shadow: 0 6px 16px rgba(99, 102, 241, 0.35);
+    will-change: transform;
+}
+
+.m-vslider-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    background: var(--accent-primary);
+    transform: translateX(-50%) rotate(45deg);
+    border-radius: 1px;
+}
+
+.m-vslider-track-wrap {
+    position: relative;
+    height: 24px;
+    display: flex;
+    align-items: center;
+}
+
+.m-vslider-track {
+    position: relative;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border-color);
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.m-vslider-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--gradient-primary);
+    transform-origin: left center;
+    transform: scaleX(var(--slider-ratio, 0.5));
+    will-change: transform;
+}
+
+.m-vslider-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.m-vslider-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid var(--accent-primary);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    transition: transform 140ms var(--ease-mech);
+}
+
+.m-vslider-input:active::-webkit-slider-thumb {
+    transform: scale(1.16);
+}
+
+.m-vslider-input::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid var(--accent-primary);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    transition: transform 140ms var(--ease-mech);
+}
+
+.m-vslider-input:active::-moz-range-thumb {
+    transform: scale(1.16);
+}
+
+.m-vslider-bounds {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+}
+
+/* ----------------------------------------------------------------------------
+   #10 LIQUID HEART
+   SVG-clipped liquid fill rising bottom-to-top with sloshing wave + spring pulse.
+   ---------------------------------------------------------------------------- */
+.m-heart-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--border-color);
+    background: rgba(10, 10, 15, 0.62);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    color: #ffffff;
+    transition: border-color var(--dur-fast) var(--ease-mech),
+                transform var(--dur-micro) var(--ease-snap),
+                background-color var(--dur-fast) var(--ease-mech);
+}
+
+[data-theme="light"] .m-heart-btn {
+    background: rgba(255, 255, 255, 0.86);
+    color: #334155;
+}
+
+.m-heart-btn:hover {
+    border-color: #f43f5e;
+}
+
+.m-heart-btn.is-liked {
+    border-color: rgba(244, 63, 94, 0.55);
+}
+
+.m-heart-btn.is-pulsing {
+    animation: m-heart-pulse 360ms var(--ease-mech);
+}
+
+@keyframes m-heart-pulse {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.22); }
+    72%  { transform: scale(0.95); }
+    100% { transform: scale(1); }
+}
+
+.m-heart-svg {
+    width: 20px;
+    height: 20px;
+    overflow: visible;
+    display: block;
+}
+
+.m-heart-outline {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linejoin: round;
+    transition: stroke 220ms var(--ease-mech);
+}
+
+.m-heart-btn.is-liked .m-heart-outline {
+    stroke: #f43f5e;
+}
+
+.m-heart-liquid-group {
+    transform: translateY(var(--liquid-y, 26px));
+    transition: transform 620ms var(--ease-out-expo);
+    will-change: transform;
+}
+
+.m-heart-wave {
+    fill: #f43f5e;
+    transform-origin: center;
+}
+
+.m-heart-btn.is-sloshing .m-heart-wave {
+    animation: m-heart-slosh 860ms var(--ease-mech);
+}
+
+@keyframes m-heart-slosh {
+    0%   { transform: translateX(0) rotate(0deg); }
+    20%  { transform: translateX(-8px) rotate(-3deg); }
+    45%  { transform: translateX(7px) rotate(2.5deg); }
+    70%  { transform: translateX(-4px) rotate(-1.2deg); }
+    100% { transform: translateX(0) rotate(0deg); }
+}
+
+/* ----------------------------------------------------------------------------
+   #11 DARK MODE WIPE
+   View Transitions API radial clip-path expanding from exact click coordinates.
+   ---------------------------------------------------------------------------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+    z-index: 1;
+}
+
+::view-transition-new(root) {
+    z-index: 9999;
+}
+
+.m-theme-fallback-wipe {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    pointer-events: none;
+    will-change: clip-path, opacity;
+}
+
+.m-theme-btn {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color var(--dur-fast) var(--ease-mech),
+                background-color var(--dur-fast) var(--ease-mech),
+                transform var(--dur-micro) var(--ease-snap);
+}
+
+.m-theme-btn:hover {
+    border-color: var(--accent-primary);
+    transform: scale(1.04);
+}
+
+.m-theme-icon {
+    position: absolute;
+    transition: transform 340ms var(--ease-out-expo),
+                opacity 220ms var(--ease-mech);
+}
+
+[data-theme="dark"] .m-theme-icon--sun,
+:root:not([data-theme="light"]) .m-theme-icon--sun {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+}
+
+[data-theme="dark"] .m-theme-icon--moon,
+:root:not([data-theme="light"]) .m-theme-icon--moon {
+    opacity: 0;
+    transform: rotate(-70deg) scale(0.5);
+}
+
+[data-theme="light"] .m-theme-icon--sun {
+    opacity: 0;
+    transform: rotate(70deg) scale(0.5);
+}
+
+[data-theme="light"] .m-theme-icon--moon {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+}
+
+/* ----------------------------------------------------------------------------
+   #12 NUMBER ODOMETER
+   Fixed-width tabular-nums digit columns rolling vertically independently
+   with top/bottom edge mask fades.
+   ---------------------------------------------------------------------------- */
+.m-odometer {
+    display: inline-flex;
+    align-items: baseline;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    vertical-align: baseline;
+}
+
+.m-odo-static {
+    display: inline-block;
+    white-space: pre;
+}
+
+.m-odo-col {
+    position: relative;
+    display: inline-block;
+    height: 1.15em;
+    width: 0.62em;
+    overflow: hidden;
+    vertical-align: baseline;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+.m-odo-strip {
+    display: flex;
+    flex-direction: column;
+    transform: translateY(calc(var(--odo-digit, 0) * -1.15em));
+    transition: transform 420ms var(--ease-out-expo);
+    will-change: transform;
+}
+
+.m-odo-strip > span {
+    display: block;
+    height: 1.15em;
+    line-height: 1.15em;
+    text-align: center;
+}
+
+/* ----------------------------------------------------------------------------
+   #13 TEXT DECODE
+   Short codes / headings scramble briefly with accent-tinted unresolved glyphs
+   then lock crisply left-to-right (~350-600ms max).
+   ---------------------------------------------------------------------------- */
+.m-decode-glyph {
+    color: var(--accent-primary);
+    opacity: 0.9;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ----------------------------------------------------------------------------
+   #14 DRAG LIFT
+   6-dot grip handle, lifts slightly on grab, neighbors part/reflow smoothly,
+   keyboard reordering supported via Space/Arrow keys/Escape.
+   ---------------------------------------------------------------------------- */
+.m-drag-list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.m-drag-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    will-change: transform;
+    transition: transform 240ms var(--ease-mech),
+                box-shadow 220ms var(--ease-mech),
+                border-color 180ms var(--ease-mech),
+                background-color 180ms var(--ease-mech);
+}
+
+.m-drag-item.is-dragging {
+    z-index: 40;
+    transform: translate3d(0, var(--drag-y, 0px), 0) scale(1.022);
+    border-color: var(--accent-primary);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(99, 102, 241, 0.4);
+    transition: box-shadow 180ms var(--ease-mech), border-color 140ms var(--ease-snap);
+}
+
+.m-drag-item.is-kb-grabbed {
+    z-index: 40;
+    border-color: var(--accent-primary);
+    box-shadow: 0 14px 32px rgba(99, 102, 241, 0.25), 0 0 0 2px var(--accent-primary);
+    transform: scale(1.015);
+}
+
+.m-drag-handle {
+    display: inline-grid;
+    grid-template-columns: repeat(2, 4px);
+    grid-template-rows: repeat(3, 4px);
+    gap: 3px;
+    padding: 7px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    cursor: grab;
+    flex-shrink: 0;
+    touch-action: none;
+    transition: background-color 140ms var(--ease-snap);
+}
+
+.m-drag-handle:hover,
+.m-drag-handle:focus-visible {
+    background: rgba(99, 102, 241, 0.14);
+}
+
+.m-drag-handle:active {
+    cursor: grabbing;
+}
+
+.m-drag-handle span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: background-color 140ms var(--ease-snap);
+}
+
+.m-drag-handle:hover span,
+.m-drag-item.is-dragging .m-drag-handle span,
+.m-drag-item.is-kb-grabbed .m-drag-handle span {
+    background: var(--accent-primary);
+}
+
+/* ----------------------------------------------------------------------------
+   #15 AVATAR FAN-OUT
+   Overlapping circular avatars/badges spread smoothly on hover/focus;
+   active item pops forward with crisp tooltip label.
+   ---------------------------------------------------------------------------- */
+.m-avatar-stack {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 0;
+}
+
+.m-avatar-item {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    margin-left: -10px;
+    border-radius: 50%;
+    border: 2px solid var(--bg-card);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 1;
+    transition: transform 280ms var(--ease-out-expo),
+                margin-left 280ms var(--ease-out-expo),
+                box-shadow 220ms var(--ease-mech),
+                border-color 180ms var(--ease-mech);
+    padding: 0;
+    text-decoration: none;
+}
+
+.m-avatar-item:first-child {
+    margin-left: 0;
+}
+
+.m-avatar-stack.is-fanned .m-avatar-item:not(:first-child),
+.m-avatar-stack:focus-within .m-avatar-item:not(:first-child) {
+    margin-left: 6px;
+}
+
+.m-avatar-item:hover,
+.m-avatar-item:focus-visible {
+    z-index: 10;
+    transform: translateY(-4px) scale(1.12);
+    border-color: var(--accent-primary);
+    box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35);
+}
+
+.m-avatar-tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px) scale(0.92);
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: var(--bg-tooltip, #09090f);
+    color: #ffffff;
+    border: 1px solid rgba(99, 102, 241, 0.4);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 20;
+    transition: opacity 160ms var(--ease-mech),
+                transform 180ms var(--ease-mech);
+}
+
+.m-avatar-item:hover .m-avatar-tooltip,
+.m-avatar-item:focus-visible .m-avatar-tooltip {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.m-avatar-stack--sm .m-avatar-item {
+    width: 28px;
+    height: 28px;
+    margin-left: -8px;
+    font-size: 0.65rem;
+}
+
+.m-avatar-stack--sm.is-fanned .m-avatar-item:not(:first-child),
+.m-avatar-stack--sm:focus-within .m-avatar-item:not(:first-child) {
+    margin-left: 4px;
+}
+
+/* ----------------------------------------------------------------------------
+   #16 TOAST STACK
+   Rear toasts scale down & peek upward with soft shadows. Hover/click/focus
+   expands stack into readable vertical list; leave/blur collapses cleanly.
+   ---------------------------------------------------------------------------- */
+.m-toast-stack {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: min(360px, calc(100vw - 32px));
+    z-index: 9500;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    pointer-events: none;
+}
+
+.m-toast-stack-inner {
+    position: relative;
+    width: 100%;
+    min-height: 64px;
+    pointer-events: auto;
+}
+
+.m-toast {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 14px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+    transform-origin: center bottom;
+    transform: translate3d(0, var(--toast-y, 0px), 0) scale(var(--toast-scale, 1));
+    opacity: var(--toast-opacity, 1);
+    pointer-events: auto;
+    will-change: transform, opacity;
+    transition: transform 320ms var(--ease-out-expo),
+                opacity 240ms var(--ease-mech),
+                box-shadow 220ms var(--ease-mech),
+                border-color 180ms var(--ease-mech);
+}
+
+[data-theme="light"] .m-toast {
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+}
+
+.m-toast.is-entering {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.94);
+}
+
+.m-toast.is-leaving {
+    opacity: 0;
+    transform: translate3d(32px, var(--toast-y, 0px), 0) scale(0.92);
+    pointer-events: none;
+}
+
+.m-toast-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.85rem;
+    background: rgba(99, 102, 241, 0.16);
+    color: var(--accent-primary);
+}
+
+.m-toast--success .m-toast-icon { background: rgba(16, 185, 129, 0.16); color: #10b981; }
+.m-toast--warning .m-toast-icon { background: rgba(245, 158, 11, 0.16); color: #f59e0b; }
+.m-toast--danger  .m-toast-icon { background: rgba(239, 68, 68, 0.16); color: #ef4444; }
+
+.m-toast-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.m-toast-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.3;
+}
+
+.m-toast-desc {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    margin-top: 2px;
+}
+
+.m-toast-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.m-toast-undo {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(99, 102, 241, 0.45);
+    background: rgba(99, 102, 241, 0.14);
+    color: var(--accent-primary);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 140ms var(--ease-snap), color 140ms var(--ease-snap);
+}
+
+.m-toast-undo:hover {
+    background: var(--accent-primary);
+    color: #ffffff;
+}
+
+.m-toast-close {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+}
+
+.m-toast-close:hover {
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+}
+
+.m-toast-count-pill {
+    position: absolute;
+    top: -12px;
+    right: 12px;
+    z-index: 30;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-primary);
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(4px);
+    transition: opacity 180ms var(--ease-mech), transform 180ms var(--ease-mech);
+}
+
+.m-toast-stack.has-multiple:not(.is-expanded) .m-toast-count-pill {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ----------------------------------------------------------------------------
+   #17 SWIPE ACTIONS
+   Horizontal swipe (pointer/touch + button/keyboard triggers) reveals contextual
+   action buttons tucked behind row that stretch smoothly with drag distance.
+   ---------------------------------------------------------------------------- */
+.m-swipe-row {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+}
+
+.m-swipe-actions {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: stretch;
+    z-index: 1;
+}
+
+.m-swipe-action-btn {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 14px;
+    min-width: 72px;
+    border: 0;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #ffffff;
+    cursor: pointer;
+    transform-origin: right center;
+    transform: scaleX(var(--action-stretch, 1));
+    will-change: transform;
+    transition: filter 140ms var(--ease-snap);
+}
+
+.m-swipe-action-btn:hover {
+    filter: brightness(1.1);
+}
+
+.m-swipe-action--dispatch { background: #4f46e5; }
+.m-swipe-action--archive  { background: #d97706; }
+.m-swipe-action--remove   { background: #dc2626; }
+.m-swipe-action--quote    { background: #059669; }
+
+.m-swipe-front {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--bg-card);
+    transform: translate3d(var(--swipe-x, 0px), 0, 0);
+    will-change: transform;
+    touch-action: pan-y;
+    transition: transform 280ms var(--ease-out-expo),
+                background-color var(--dur-fast) var(--ease-mech);
+}
+
+.m-swipe-row.is-swiping .m-swipe-front {
+    transition: none;
+}
+
+.m-swipe-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 0.78rem;
+    transition: border-color var(--dur-fast) var(--ease-mech),
+                color var(--dur-fast) var(--ease-mech),
+                transform var(--dur-fast) var(--ease-mech);
+}
+
+.m-swipe-toggle-btn:hover {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+}
+
+.m-swipe-row.is-open .m-swipe-toggle-btn {
+    transform: rotate(180deg);
+    color: var(--accent-primary);
+    border-color: var(--accent-primary);
+}
+
+/* ----------------------------------------------------------------------------
+   #18 CHECKMARK DRAW
+   Animated SVG circle ring closes via stroke-dashoffset, then inner tick draws.
+   ---------------------------------------------------------------------------- */
+.m-check-svg {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    overflow: visible;
+    flex-shrink: 0;
+}
+
+.m-check-svg--lg {
+    width: 56px;
+    height: 56px;
+}
+
+.m-check-svg--sm {
+    width: 19px;
+    height: 19px;
+}
+
+.m-check-ring {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-dasharray: 150.8;
+    stroke-dashoffset: 150.8;
+    transform-origin: center;
+    transform: rotate(-90deg);
+}
+
+.m-check-tick {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 38;
+    stroke-dashoffset: 38;
+}
+
+.m-check-svg.is-playing .m-check-ring {
+    animation: m-check-ring-draw 380ms var(--ease-out-expo) forwards;
+}
+
+.m-check-svg.is-playing .m-check-tick {
+    animation: m-check-tick-draw 260ms var(--ease-mech) 280ms forwards;
+}
+
+.m-check-svg.is-settled .m-check-ring,
+.m-check-svg.is-settled .m-check-tick {
+    stroke-dashoffset: 0;
+}
+
+@keyframes m-check-ring-draw {
+    0%   { stroke-dashoffset: 150.8; }
+    100% { stroke-dashoffset: 0; }
+}
+
+@keyframes m-check-tick-draw {
+    0%   { stroke-dashoffset: 38; }
+    100% { stroke-dashoffset: 0; }
+}
+
+/* ----------------------------------------------------------------------------
+   #19 CAROUSEL DEPTH
+   Centered active card sharp at scale 1 / opacity 1. Flanking cards scale down,
+   soften, and blur subtly. Drag, swipe, arrow buttons, and Left/Right keys.
+   ---------------------------------------------------------------------------- */
+.m-carousel {
+    position: relative;
+    outline: none;
+}
+
+.m-carousel-viewport {
+    overflow: hidden;
+    padding: 20px 0 28px;
+    cursor: grab;
+    touch-action: pan-y;
+}
+
+.m-carousel-viewport:active {
+    cursor: grabbing;
+}
+
+.m-carousel-track {
+    display: flex;
+    align-items: stretch;
+    will-change: transform;
+    transition: transform 420ms var(--ease-out-expo);
+}
+
+.m-carousel.is-dragging .m-carousel-track {
+    transition: none;
+}
+
+.m-carousel-slide {
+    flex: 0 0 var(--slide-width, 340px);
+    padding: 0 12px;
+    box-sizing: border-box;
+    transform: scale(0.9);
+    opacity: 0.56;
+    filter: blur(2.2px);
+    will-change: transform, opacity, filter;
+    transition: transform 420ms var(--ease-out-expo),
+                opacity 360ms var(--ease-mech),
+                filter 360ms var(--ease-mech);
+}
+
+.m-carousel-slide.is-active {
+    transform: scale(1);
+    opacity: 1;
+    filter: blur(0px);
+    z-index: 3;
+}
+
+.m-carousel-slide.is-near {
+    transform: scale(0.92);
+    opacity: 0.72;
+    filter: blur(1.4px);
+    z-index: 2;
+}
+
+.m-carousel-slide.is-far {
+    transform: scale(0.84);
+    opacity: 0.38;
+    filter: blur(3px);
+    z-index: 1;
+}
+
+.m-carousel-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 4px;
+}
+
+.m-carousel-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-mech),
+                background-color var(--dur-fast) var(--ease-mech),
+                transform var(--dur-micro) var(--ease-snap);
+}
+
+.m-carousel-btn:hover {
+    border-color: var(--accent-primary);
+    background: rgba(99, 102, 241, 0.14);
+}
+
+.m-carousel-btn:active {
+    transform: scale(0.94);
+}
+
+.m-carousel-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.m-carousel-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    border: 0;
+    padding: 0;
+    background: var(--border-color);
+    cursor: pointer;
+    transition: transform 240ms var(--ease-mech),
+                background-color 220ms var(--ease-mech);
+}
+
+.m-carousel-dot.is-active {
+    background: var(--accent-primary);
+    transform: scaleX(2.4);
+}
+
+/* ----------------------------------------------------------------------------
+   #20 DELETE COLLAPSE
+   Cues deletion (red trash highlight + subtle strike/fade), then folds height
+   smoothly via grid-template-rows so remaining rows glide upward cleanly.
+   ---------------------------------------------------------------------------- */
+.m-collapse-wrap {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: grid-template-rows 340ms var(--ease-out-expo),
+                opacity 260ms var(--ease-mech),
+                margin 340ms var(--ease-out-expo);
+}
+
+.m-collapse-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.m-collapse-wrap.is-delete-cue .m-collapse-inner > * {
+    border-color: rgba(239, 68, 68, 0.72) !important;
+    background: rgba(239, 68, 68, 0.11) !important;
+    text-decoration: line-through;
+    color: var(--text-muted);
+    transition: border-color 140ms var(--ease-snap),
+                background-color 140ms var(--ease-snap),
+                opacity 180ms var(--ease-mech);
+}
+
+.m-collapse-wrap.is-delete-cue .m-collapse-trash-icon,
+.m-collapse-wrap.is-delete-cue i.fa-trash,
+.m-collapse-wrap.is-delete-cue i.fa-trash-alt {
+    color: #ef4444 !important;
+    transform: scale(1.18);
+}
+
+.m-collapse-wrap.is-collapsing {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    pointer-events: none;
+}
+
+/* ----------------------------------------------------------------------------
+   Hover-only micro-feedback gated behind fine pointer capability
+   ---------------------------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+    .m-magnetic {
+        transition: box-shadow var(--dur-fast) var(--ease-mech),
+                    background-color var(--dur-fast) var(--ease-mech),
+                    border-color var(--dur-fast) var(--ease-mech);
+    }
+
+    .m-avatar-stack:hover .m-avatar-item:not(:first-child) {
+        margin-left: 6px;
+    }
+
+    .m-avatar-stack--sm:hover .m-avatar-item:not(:first-child) {
+        margin-left: 4px;
+    }
+}
+
+/* ----------------------------------------------------------------------------
+   REDUCED MOTION FALLBACKS
+   Instant / clean fade fallbacks — zero bouncy scaling, scrambling, or slosh.
+   ---------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    .m-toggle-thumb,
+    .m-toggle-thumb.is-squashing-right,
+    .m-toggle-thumb.is-squashing-left {
+        animation: none !important;
+        transition: transform 80ms linear !important;
+    }
+
+    .m-magnetic,
+    .m-magnetic-inner {
+        transform: none !important;
+        transition: none !important;
+    }
+
+    .m-pill-indicator {
+        transition: transform 90ms linear !important;
+    }
+
+    .m-skel-bar::after,
+    .m-skel-edge-beam {
+        animation: none !important;
+        display: none !important;
+    }
+
+    .m-skel-host.is-revealing .m-skel-overlay {
+        animation: m-reduced-fade-out 150ms linear forwards !important;
+    }
+
+    .m-skel-host.is-revealing .m-skel-real {
+        animation: m-reduced-fade-in 150ms linear forwards !important;
+    }
+
+    .m-vslider-bubble {
+        transform: translate3d(var(--bubble-x, 0px), 0, 0) translateX(-50%) rotate(0deg) !important;
+    }
+
+    .m-heart-btn.is-pulsing,
+    .m-heart-btn.is-sloshing .m-heart-wave {
+        animation: none !important;
+    }
+
+    .m-heart-liquid-group {
+        transition: transform 100ms linear !important;
+    }
+
+    .m-odo-strip {
+        transition: none !important;
+    }
+
+    .m-check-svg.is-playing .m-check-ring,
+    .m-check-svg.is-playing .m-check-tick {
+        animation: none !important;
+        stroke-dashoffset: 0 !important;
+    }
+
+    .m-carousel-slide,
+    .m-carousel-track {
+        transition: transform 120ms linear, opacity 120ms linear !important;
+        filter: none !important;
+    }
+
+    .m-collapse-wrap {
+        transition: opacity 120ms linear !important;
+    }
+
+    .m-drag-item,
+    .m-swipe-front,
+    .m-toast,
+    .m-origin-menu,
+    .m-search-shell {
+        transition-duration: 90ms !important;
+    }
+
+    .m-theme-icon {
+        transition: opacity 100ms linear !important;
+        transform: none !important;
+    }
+
+    @keyframes m-reduced-fade-out {
+        from { opacity: 1; }
+        to   { opacity: 0; }
+    }
+
+    @keyframes m-reduced-fade-in {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+    }
+}

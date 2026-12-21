@@ -1,13 +1,26 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nyumba Motors - Premium Kenyan Car Yard</title>
+    <title>Nyumba Motors - Premium Kenyan Car Yard &amp; Genuine Parts</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('nyumba-theme');
+                if (saved === 'light' || saved === 'dark') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                }
+            } catch (_) {}
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/motion.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
@@ -21,239 +34,630 @@
             <div class="loading-bar">
                 <div class="loading-progress"></div>
             </div>
-            <div class="loading-text">Loading Premium Selection...</div>
+            <div class="loading-text">Calibrating Yard &amp; Parts Desk...</div>
         </div>
     </div>
 
     <header class="header">
-        <nav class="navbar">
+        <nav class="navbar" aria-label="Main navigation">
             <div class="nav-container">
-                <div class="nav-logo">
+                <a href="#home" class="nav-logo">
                     <h2><i class="fas fa-car"></i> Nyumba Motors</h2>
-                    <span class="nav-tagline">Kenya's Premium Car Yard</span>
-                </div>
-                <ul class="nav-menu">
-                    <li class="nav-item">
-                        <a href="#home" class="nav-link">Home</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#inventory" class="nav-link">Inventory</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#services" class="nav-link">Services</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#contact" class="nav-link">Contact</a>
-                    </li>
+                    <span class="nav-tagline">Car Yard &amp; Genuine Parts</span>
+                </a>
+                <ul class="nav-menu" id="navMenu">
+                    <li class="nav-item"><a href="#home" class="nav-link">Home</a></li>
+                    <li class="nav-item"><a href="#inventory" class="nav-link">Inventory</a></li>
+                    <li class="nav-item"><a href="#parts" class="nav-link">Parts</a></li>
+                    <li class="nav-item"><a href="#fitment" class="nav-link">Fitment</a></li>
+                    <li class="nav-item"><a href="#desk" class="nav-link">Yard Desk</a></li>
+                    <li class="nav-item"><a href="#contact" class="nav-link">Contact</a></li>
                 </ul>
-                <div class="hamburger">
-                    <span class="bar"></span>
-                    <span class="bar"></span>
-                    <span class="bar"></span>
+                <div class="nav-actions">
+                    <!-- #8 Search Expand -->
+                    <div class="m-search-expand" id="headerSearch">
+                        <div class="m-search-shell">
+                            <button type="button" class="m-search-icon-btn" aria-label="Search parts or vehicles" aria-expanded="false" aria-controls="headerSearchInput">
+                                <i class="fas fa-search"></i>
+                            </button>
+                            <input type="text" id="headerSearchInput" class="m-search-input" placeholder="Search part #, OEM code, make, or model..." autocomplete="off">
+                            <div class="m-search-actions">
+                                <button type="button" class="m-search-clear" aria-label="Clear search"><i class="fas fa-times"></i></button>
+                                <span class="m-search-kbd">Ctrl+K</span>
+                            </div>
+                        </div>
+                        <div class="m-search-results" id="headerSearchResults" role="listbox" aria-label="Search results"></div>
+                    </div>
+
+                    <button type="button" class="nav-pill-btn nav-pill-btn--heart" id="wishlistNavBtn" aria-label="View shortlist">
+                        <i class="fas fa-heart"></i>
+                        <span class="nav-pill-badge tabular-nums" id="wishlistCount">0</span>
+                    </button>
+
+                    <button type="button" class="nav-pill-btn" id="cartNavBtn" aria-label="Open quote and cart drawer">
+                        <i class="fas fa-clipboard-list"></i>
+                        <span class="nav-pill-label">Quote</span>
+                        <span class="nav-pill-badge tabular-nums" id="cartCount">0</span>
+                    </button>
+
+                    <!-- #11 Dark Mode Wipe -->
+                    <button type="button" class="m-theme-btn" id="themeToggleBtn" aria-label="Toggle light or dark theme">
+                        <i class="fas fa-sun m-theme-icon m-theme-icon--sun" aria-hidden="true"></i>
+                        <i class="fas fa-moon m-theme-icon m-theme-icon--moon" aria-hidden="true"></i>
+                    </button>
+
+                    <button type="button" class="hamburger" id="hamburgerBtn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="navMenu">
+                        <span class="bar"></span>
+                        <span class="bar"></span>
+                        <span class="bar"></span>
+                    </button>
                 </div>
             </div>
         </nav>
     </header>
 
-    <section id="home" class="hero">
-        <div class="hero-bg"></div>
-        <div class="hero-content">
-            <div class="hero-badge">PREMIUM SELECTION</div>
-            <h1 class="hero-title">Drive Your <span class="gradient-text">Dream</span> in Kenya</h1>
-            <p class="hero-subtitle">Curated collection of premium used vehicles. Meticulously inspected for the Kenyan roads.</p>
-            <div class="hero-buttons">
-                <a href="#inventory" class="btn btn-primary">
-                    <span>Explore Inventory</span>
-                    <i class="fas fa-arrow-right"></i>
-                </a>
-                <a href="#contact" class="btn btn-ghost">Schedule Viewing</a>
+    <main>
+        <!-- Hero -->
+        <section id="home" class="hero">
+            <div class="hero-bg"></div>
+            <div class="hero-content">
+                <div class="hero-badge"><i class="fas fa-shield-halved"></i> WESTLANDS · NAIROBI SHOWROOM &amp; PARTS DESK</div>
+                <h1 class="hero-title" id="heroHeadline">Precision Cars &amp; Genuine Parts</h1>
+                <p class="hero-subtitle">Curated Japanese imports, verified VIN fitment, and same-day OEM spare parts dispatch engineered for Kenyan roads.</p>
+                <div class="hero-buttons">
+                    <a href="#parts" class="btn btn-primary" data-motion="magnetic" data-mag-strength="0.24" data-mag-inner="0.16">
+                        <span class="m-magnetic-inner">
+                            <span>Order Part</span>
+                            <i class="fas fa-gears"></i>
+                        </span>
+                    </a>
+                    <a href="#inventory" class="btn btn-ghost" data-motion="magnetic" data-mag-strength="0.2" data-mag-inner="0.12">
+                        <span class="m-magnetic-inner">
+                            <span>Explore Inventory</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </span>
+                    </a>
+                    <button type="button" class="btn btn-ghost" id="heroQuoteBtn" data-motion="magnetic" data-mag-strength="0.22" data-mag-inner="0.14">
+                        <span class="m-magnetic-inner">
+                            <span>Request Quote</span>
+                            <i class="fas fa-file-invoice"></i>
+                        </span>
+                    </button>
+                </div>
+                <div class="hero-trust">
+                    <div id="heroBuyerReviews"></div>
+                    <div class="hero-trust-text">
+                        <strong>4.98 / 5.0 Verified Buyers</strong>
+                        <span>Vehicles, OEM kits &amp; fleet dispatch</span>
+                    </div>
+                </div>
             </div>
-        </div>
-        <div class="scroll-indicator">
-            <div class="scroll-line"></div>
-            <span>Scroll</span>
-        </div>
-    </section>
+        </section>
 
-    <section class="stats">
-        <div class="container">
-            <div class="stats-grid">
-                <div class="stat-card" data-aos="fade-up">
-                    <div class="stat-number">500+</div>
-                    <div class="stat-label">Cars Sold</div>
-                </div>
-                <div class="stat-card" data-aos="fade-up" data-aos-delay="100">
-                    <div class="stat-number">98%</div>
-                    <div class="stat-label">Customer Satisfaction</div>
-                </div>
-                <div class="stat-card" data-aos="fade-up" data-aos-delay="200">
-                    <div class="stat-number">15+</div>
-                    <div class="stat-label">Years Experience</div>
-                </div>
-                <div class="stat-card" data-aos="fade-up" data-aos-delay="300">
-                    <div class="stat-number">24/7</div>
-                    <div class="stat-label">Support</div>
+        <!-- Stats -->
+        <section class="stats" aria-label="Showroom metrics">
+            <div class="container">
+                <div class="stats-grid">
+                    <div class="stat-card" data-aos="fade-up">
+                        <div class="stat-number" id="statCarsSold">500+</div>
+                        <div class="stat-label">Cars Delivered</div>
+                    </div>
+                    <div class="stat-card" data-aos="fade-up">
+                        <div class="stat-number" id="statPartsInStock">107</div>
+                        <div class="stat-label">Live OEM Stock Units</div>
+                    </div>
+                    <div class="stat-card" data-aos="fade-up">
+                        <div class="stat-number">98%</div>
+                        <div class="stat-label">Fitment Accuracy</div>
+                    </div>
+                    <div class="stat-card" data-aos="fade-up">
+                        <div class="stat-number">24h</div>
+                        <div class="stat-label">Nationwide Dispatch</div>
+                    </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <section id="inventory" class="inventory">
-        <div class="container">
-            <div class="section-header" data-aos="fade-up">
-                <div class="section-badge">OUR COLLECTION</div>
-                <h2 class="section-title">Premium Vehicles</h2>
-                <p class="section-subtitle">Handpicked selection for discerning drivers</p>
+        <!-- #19 Carousel Depth: Recently Arrived Vehicles -->
+        <section class="showcase-band" aria-label="Recently arrived vehicles">
+            <div class="container">
+                <div class="section-header section-header--split">
+                    <div>
+                        <div class="section-badge">JUST LANDED</div>
+                        <h2 class="section-title">Recently Arrived Vehicles</h2>
+                        <p class="section-subtitle">Drag, swipe, or press Left/Right arrow keys to inspect each unit</p>
+                    </div>
+                </div>
+                <div class="m-carousel" id="arrivalsCarousel" aria-roledescription="carousel" aria-label="Recently arrived vehicles">
+                    <div class="m-carousel-viewport">
+                        <div class="m-carousel-track" id="arrivalsTrack"></div>
+                    </div>
+                    <div class="m-carousel-controls">
+                        <button type="button" class="m-carousel-btn" data-carousel-prev aria-label="Previous vehicle"><i class="fas fa-chevron-left"></i></button>
+                        <div class="m-carousel-dots"></div>
+                        <button type="button" class="m-carousel-btn" data-carousel-next aria-label="Next vehicle"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
             </div>
-            
-            <div class="filters" data-aos="fade-up" data-aos-delay="100">
-                <select id="makeFilter" class="filter-select">
-                    <option value="all">All Makes</option>
-                    <option value="Toyota">Toyota</option>
-                    <option value="Nissan">Nissan</option>
-                    <option value="Honda">Honda</option>
-                    <option value="Mazda">Mazda</option>
-                    <option value="Subaru">Subaru</option>
-                </select>
-                <select id="priceFilter" class="filter-select">
-                    <option value="all">All Prices</option>
-                    <option value="0-600000">Under Ksh 600K</option>
-                    <option value="600000-900000">Ksh 600K - 900K</option>
-                    <option value="900000-1300000">Ksh 900K - 1.3M</option>
-                    <option value="1300000+">Above Ksh 1.3M</option>
-                </select>
-                <select id="yearFilter" class="filter-select">
-                    <option value="all">All Years</option>
-                    <option value="2021-2024">2021 - 2024</option>
-                    <option value="2018-2020">2018 - 2020</option>
-                    <option value="2015-2017">2015 - 2017</option>
-                    <option value="2012-2014">2012 - 2014</option>
-                </select>
-            </div>
+        </section>
 
-            <div class="cars-grid" id="carsGrid">
-                <!-- Cars populated by JavaScript -->
-            </div>
-        </div>
-    </section>
+        <!-- Vehicle Inventory -->
+        <section id="inventory" class="inventory">
+            <div class="container">
+                <div class="section-header" data-aos="fade-up">
+                    <div class="section-badge">OUR COLLECTION</div>
+                    <h2 class="section-title">Premium Vehicles</h2>
+                    <p class="section-subtitle">Handpicked selection inspected for Kenyan roads</p>
+                </div>
 
-    <section id="services" class="services">
-        <div class="container">
-            <div class="section-header" data-aos="fade-up">
-                <div class="section-badge">SERVICES</div>
-                <h2 class="section-title">Beyond Just Sales</h2>
-                <p class="section-subtitle">Complete automotive solutions</p>
-            </div>
-            <div class="services-grid">
-                <div class="service-card" data-aos="fade-up" data-aos-delay="100">
-                    <div class="service-icon">
-                        <i class="fas fa-car-side"></i>
+                <div class="filter-panel" data-aos="fade-up">
+                    <div class="filters">
+                        <select id="makeFilter" class="filter-select" aria-label="Filter by make">
+                            <option value="all">All Makes</option>
+                            <option value="Toyota">Toyota</option>
+                            <option value="Nissan">Nissan</option>
+                            <option value="Honda">Honda</option>
+                            <option value="Mazda">Mazda</option>
+                            <option value="Subaru">Subaru</option>
+                        </select>
+                        <select id="priceFilter" class="filter-select" aria-label="Filter by price bracket">
+                            <option value="all">All Prices</option>
+                            <option value="0-600000">Under Ksh 600K</option>
+                            <option value="600000-900000">Ksh 600K - 900K</option>
+                            <option value="900000-1300000">Ksh 900K - 1.3M</option>
+                            <option value="1300000+">Above Ksh 1.3M</option>
+                        </select>
+                        <select id="yearFilter" class="filter-select" aria-label="Filter by year">
+                            <option value="all">All Years</option>
+                            <option value="2021-2024">2021 - 2024</option>
+                            <option value="2018-2020">2018 - 2020</option>
+                            <option value="2015-2017">2015 - 2017</option>
+                            <option value="2012-2014">2012 - 2014</option>
+                        </select>
+                        <select id="carSortFilter" class="filter-select" aria-label="Sort vehicles">
+                            <option value="featured">Sort: Featured</option>
+                            <option value="price-asc">Price: Low to High</option>
+                            <option value="price-desc">Price: High to Low</option>
+                            <option value="mileage-asc">Lowest Mileage</option>
+                        </select>
                     </div>
-                    <h3>Premium Sales</h3>
-                    <p>Curated selection of quality pre-owned vehicles from verified sources</p>
-                </div>
-                <div class="service-card" data-aos="fade-up" data-aos-delay="200">
-                    <div class="service-icon">
-                        <i class="fas fa-ship"></i>
-                    </div>
-                    <h3>Import Services</h3>
-                    <p>Direct import from Japan, UK & UAE with full documentation</p>
-                </div>
-                <div class="service-card" data-aos="fade-up" data-aos-delay="300">
-                    <div class="service-icon">
-                        <i class="fas fa-file-alt"></i>
-                    </div>
-                    <h3>Transfer & Registration</h3>
-                    <p>Seamless NTSA transfer, logbook processing & registration</p>
-                </div>
-                <div class="service-card" data-aos="fade-up" data-aos-delay="400">
-                    <div class="service-icon">
-                        <i class="fas fa-wrench"></i>
-                    </div>
-                    <h3>Workshop & Parts</h3>
-                    <p>State-of-the-art service center with genuine spare parts</p>
-                </div>
-            </div>
-        </div>
-    </section>
 
-    <section id="contact" class="contact">
-        <div class="container">
-            <div class="section-header" data-aos="fade-up">
-                <div class="section-badge">GET IN TOUCH</div>
-                <h2 class="section-title">Contact Us</h2>
-                <p class="section-subtitle">Visit our showroom or reach out today</p>
-            </div>
-            <div class="contact-content">
-                <div class="contact-info" data-aos="fade-right">
-                    <div class="contact-item">
-                        <div class="contact-icon">
-                            <i class="fas fa-map-marker-alt"></i>
-                        </div>
-                        <div class="contact-details">
-                            <h4>Showroom Location</h4>
-                            <p>Westlands, Nairobi, Kenya<br>Along Waiyaki Way</p>
-                        </div>
+                    <div class="filter-toggles-row">
+                        <label class="m-toggle" data-motion="toggle-squash">
+                            <input type="checkbox" class="m-toggle-input" id="carInStockToggle">
+                            <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
+                            <span class="m-toggle-mode-label">In Stock Only</span>
+                        </label>
+                        <label class="m-toggle" data-motion="toggle-squash">
+                            <input type="checkbox" class="m-toggle-input" id="carWarrantyToggle">
+                            <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
+                            <span class="m-toggle-mode-label">Warranty Included</span>
+                        </label>
+                        <label class="m-toggle" data-motion="toggle-squash">
+                            <input type="checkbox" class="m-toggle-input" id="carConditionToggle">
+                            <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
+                            <span class="m-toggle-mode-label">Refurbished / Used</span>
+                        </label>
                     </div>
-                    <div class="contact-item">
-                        <div class="contact-icon">
-                            <i class="fas fa-phone-alt"></i>
-                        </div>
-                        <div class="contact-details">
-                            <h4>Phone Numbers</h4>
-                            <p>+254 711 222 333<br>+254 722 444 555</p>
-                        </div>
-                    </div>
-                    <div class="contact-item">
-                        <div class="contact-icon">
-                            <i class="fas fa-envelope"></i>
-                        </div>
-                        <div class="contact-details">
-                            <h4>Email</h4>
-                            <p>sales@nyumbamotors.co.ke<br>info@nyumbamotors.co.ke</p>
-                        </div>
-                    </div>
-                    <div class="contact-item">
-                        <div class="contact-icon">
-                            <i class="fas fa-clock"></i>
-                        </div>
-                        <div class="contact-details">
-                            <h4>Business Hours</h4>
-                            <p>Mon - Fri: 8:00 AM - 7:00 PM<br>Sat - Sun: 9:00 AM - 5:00 PM</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="contact-form-container" data-aos="fade-left">
-                    <form class="contact-form" id="inquiryForm">
-                        <div class="form-group">
-                            <input type="text" placeholder="Full Name" required>
-                        </div>
-                        <div class="form-row">
-                            <div class="form-group">
-                                <input type="tel" placeholder="Phone Number" required>
-                            </div>
-                            <div class="form-group">
-                                <input type="email" placeholder="Email Address">
+
+                    <div class="filter-sliders-row">
+                        <div>
+                            <label class="filter-slider-label" for="carMaxPriceSlider">Max Budget</label>
+                            <div class="m-vslider" id="carPriceSliderWrap">
+                                <div class="m-vslider-bubble">Ksh 1,600,000</div>
+                                <div class="m-vslider-track-wrap">
+                                    <div class="m-vslider-track"><div class="m-vslider-fill"></div></div>
+                                    <input type="range" id="carMaxPriceSlider" class="m-vslider-input" min="600000" max="1600000" step="50000" value="1600000">
+                                </div>
+                                <div class="m-vslider-bounds"><span>600K</span><span>1.6M</span></div>
                             </div>
                         </div>
-                        <div class="form-group">
-                            <select id="carInterest" required>
-                                <option value="">Vehicle of Interest</option>
-                                <option value="general">General Inquiry</option>
+                        <div>
+                            <label class="filter-slider-label" for="carMaxMileageSlider">Max Mileage</label>
+                            <div class="m-vslider" id="carMileageSliderWrap">
+                                <div class="m-vslider-bubble">100,000 km</div>
+                                <div class="m-vslider-track-wrap">
+                                    <div class="m-vslider-track"><div class="m-vslider-fill"></div></div>
+                                    <input type="range" id="carMaxMileageSlider" class="m-vslider-input" min="40000" max="100000" step="5000" value="100000">
+                                </div>
+                                <div class="m-vslider-bounds"><span>40,000 km</span><span>100,000 km</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cars-grid" id="carsGrid"></div>
+            </div>
+        </section>
+
+        <!-- Genuine Parts & Service Kits Ordering -->
+        <section id="parts" class="parts-section">
+            <div class="container">
+                <div class="section-header" data-aos="fade-up">
+                    <div class="section-badge">OEM &amp; SERVICE CATALOG</div>
+                    <h2 class="section-title">Genuine Parts &amp; Service Kits</h2>
+                    <p class="section-subtitle">Direct-imported Toyota, Nissan, Honda, Mazda &amp; Subaru components with live stock tracking</p>
+                </div>
+
+                <!-- #19 Carousel Depth: Featured Parts / Service Kits -->
+                <div class="parts-carousel-wrap">
+                    <div class="m-carousel" id="featuredPartsCarousel" aria-roledescription="carousel" aria-label="Featured parts and service kits">
+                        <div class="m-carousel-viewport">
+                            <div class="m-carousel-track" id="featuredPartsTrack"></div>
+                        </div>
+                        <div class="m-carousel-controls">
+                            <button type="button" class="m-carousel-btn" data-carousel-prev aria-label="Previous part kit"><i class="fas fa-chevron-left"></i></button>
+                            <div class="m-carousel-dots"></div>
+                            <button type="button" class="m-carousel-btn" data-carousel-next aria-label="Next part kit"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="parts-controls">
+                    <div class="parts-tabs-row">
+                        <!-- #4 Tap Pill Glide: Category tabs -->
+                        <div class="m-pill-tabs" id="partsCategoryTabs" role="tablist" aria-label="Part category">
+                            <span class="m-pill-indicator" aria-hidden="true"></span>
+                            <button type="button" class="m-pill-tab is-active" role="tab" aria-selected="true" data-value="all">All</button>
+                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="Parts">Parts</button>
+                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="Accessories">Accessories</button>
+                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="Service Kits">Service Kits</button>
+                        </div>
+
+                        <!-- #4 Tap Pill Glide: Condition tabs -->
+                        <div class="m-pill-tabs m-pill-tabs--subtle" id="partsConditionTabs" role="tablist" aria-label="Part condition">
+                            <span class="m-pill-indicator" aria-hidden="true"></span>
+                            <button type="button" class="m-pill-tab is-active" role="tab" aria-selected="true" data-value="all">Any</button>
+                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="New">New</button>
+                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="Refurbished">Refurbished</button>
+                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="Used">Used</button>
+                        </div>
+                    </div>
+
+                    <div class="parts-tabs-row">
+                        <div class="filter-toggles-row">
+                            <label class="m-toggle" data-motion="toggle-squash">
+                                <input type="checkbox" class="m-toggle-input" id="partInStockToggle">
+                                <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
+                                <span class="m-toggle-mode-label">In Stock Only</span>
+                            </label>
+                            <label class="m-toggle" data-motion="toggle-squash">
+                                <input type="checkbox" class="m-toggle-input" id="partOemToggle">
+                                <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
+                                <span class="m-toggle-mode-label">OEM Only <span class="m-toggle-alt">/ Aftermarket</span></span>
+                            </label>
+                            <label class="m-toggle" data-motion="toggle-squash">
+                                <input type="checkbox" class="m-toggle-input" id="partNewOnlyToggle">
+                                <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
+                                <span class="m-toggle-mode-label">New Only <span class="m-toggle-alt">/ Used</span></span>
+                            </label>
+                            <label class="m-toggle" data-motion="toggle-squash">
+                                <input type="checkbox" class="m-toggle-input" id="partWarrantyToggle">
+                                <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
+                                <span class="m-toggle-mode-label">Warranty Included</span>
+                            </label>
+                        </div>
+
+                        <div class="filters">
+                            <select id="partVehicleFilter" class="filter-select" aria-label="Filter parts by vehicle">
+                                <option value="all">All Vehicles</option>
+                                <option value="Toyota Corolla">Toyota Corolla</option>
+                                <option value="Toyota Harrier">Toyota Harrier</option>
+                                <option value="Nissan X-Trail">Nissan X-Trail</option>
+                                <option value="Honda Fit">Honda Fit</option>
+                                <option value="Mazda Demio">Mazda Demio</option>
+                                <option value="Subaru Forester">Subaru Forester</option>
+                            </select>
+                            <select id="partSortFilter" class="filter-select" aria-label="Sort parts">
+                                <option value="featured">Sort: Featured</option>
+                                <option value="price-asc">Price: Low to High</option>
+                                <option value="price-desc">Price: High to Low</option>
+                                <option value="stock-desc">Highest Stock</option>
                             </select>
                         </div>
-                        <div class="form-group">
-                            <textarea placeholder="Tell us about your requirements..." rows="6" required></textarea>
+                    </div>
+
+                    <div>
+                        <label class="filter-slider-label" for="partMaxPriceSlider">Part Price Ceiling</label>
+                        <div class="m-vslider" id="partPriceSliderWrap" style="max-width:340px;">
+                            <div class="m-vslider-bubble">Ksh 70,000</div>
+                            <div class="m-vslider-track-wrap">
+                                <div class="m-vslider-track"><div class="m-vslider-fill"></div></div>
+                                <input type="range" id="partMaxPriceSlider" class="m-vslider-input" min="10000" max="70000" step="2000" value="70000">
+                            </div>
+                            <div class="m-vslider-bounds"><span>10K</span><span>70K</span></div>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-full">
-                            <span>Send Inquiry</span>
-                            <i class="fas fa-paper-plane"></i>
-                        </button>
-                    </form>
+                    </div>
+                </div>
+
+                <div class="parts-grid" id="partsGrid"></div>
+            </div>
+        </section>
+
+        <!-- VIN / Fitment Lookup -->
+        <section id="fitment" class="fitment-section">
+            <div class="container">
+                <div class="section-header" data-aos="fade-up">
+                    <div class="section-badge">CHASSIS VERIFICATION</div>
+                    <h2 class="section-title">VIN &amp; Fitment Checker</h2>
+                    <p class="section-subtitle">Verify exact OEM fitment by 17-character chassis code or upload your logbook photo</p>
+                </div>
+
+                <div class="fitment-card">
+                    <div>
+                        <label for="vinInput" class="filter-slider-label" style="margin-bottom:8px;">Enter VIN / Chassis Number</label>
+                        <div class="fitment-input-row">
+                            <input type="text" id="vinInput" class="vin-input" maxlength="17" placeholder="e.g. JTDKBRFU9J3064821" value="JTDKBRFU9J3064821">
+                            <button type="button" class="btn btn-primary" id="checkFitmentBtn">
+                                <i class="fas fa-microchip"></i>
+                                <span>Check Fitment</span>
+                            </button>
+                        </div>
+                        <div class="vin-chips" aria-label="Sample VINs">
+                            <button type="button" class="vin-chip" data-vin="JTDKBRFU9J3064821">Corolla · JTDK...4821</button>
+                            <button type="button" class="vin-chip" data-vin="JN8AT2MT4JW312456">X-Trail · JN8A...2456</button>
+                            <button type="button" class="vin-chip" data-vin="4T3BF1FK9LU891234">Harrier · 4T3B...1234</button>
+                            <button type="button" class="vin-chip" data-vin="JF2SJADC5KH420918">Forester · JF2S...0918</button>
+                        </div>
+
+                        <div class="fitment-upload-row">
+                            <input type="file" id="logbookFileInput" accept="image/*,.pdf" class="sr-only">
+                            <button type="button" class="btn btn-ghost" id="uploadLogbookBtn">
+                                <i class="fas fa-cloud-arrow-up"></i>
+                                <span>Upload VIN / Logbook Photo</span>
+                            </button>
+                            <span id="logbookStatus" class="desk-hint">No file uploaded yet (JPG, PNG, PDF)</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="fitment-status-header" id="fitmentStatusHeader">
+                            <span id="fitmentStatusIcon"></span>
+                            <div>
+                                <div class="fitment-status-title" id="fitmentStatusTitle">Ready for VIN lookup</div>
+                                <div class="fitment-decoded-code" id="fitmentDecodedCode">—</div>
+                            </div>
+                        </div>
+                        <div class="fitment-results-grid" id="fitmentResultsGrid"></div>
+                    </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+
+        <!-- Installment / Deposit Calculator -->
+        <section id="calculator" class="calc-section" aria-label="Deposit and installment calculator">
+            <div class="container">
+                <div class="calc-grid">
+                    <div class="calc-sliders">
+                        <div>
+                            <div class="section-badge" style="margin-bottom:8px;">FINANCE ESTIMATOR</div>
+                            <h3 class="section-title" style="font-size:1.7rem;margin-bottom:6px;">Deposit &amp; Monthly Payment</h3>
+                            <p class="section-subtitle" style="font-size:0.9rem;">Based on <strong id="calcVehicleName">2020 Toyota Harrier</strong> (<span class="tabular-nums" id="calcVehiclePrice">Ksh 1,450,000</span>)</p>
+                        </div>
+                        <div>
+                            <label class="filter-slider-label" for="depositPctSlider">Deposit Percentage</label>
+                            <div class="m-vslider" id="depositSliderWrap">
+                                <div class="m-vslider-bubble">30%</div>
+                                <div class="m-vslider-track-wrap">
+                                    <div class="m-vslider-track"><div class="m-vslider-fill"></div></div>
+                                    <input type="range" id="depositPctSlider" class="m-vslider-input" min="10" max="70" step="5" value="30">
+                                </div>
+                                <div class="m-vslider-bounds"><span>10%</span><span>70%</span></div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="filter-slider-label" for="termMonthsSlider">Repayment Term</label>
+                            <div class="m-vslider" id="termSliderWrap">
+                                <div class="m-vslider-bubble">36 mo</div>
+                                <div class="m-vslider-track-wrap">
+                                    <div class="m-vslider-track"><div class="m-vslider-fill"></div></div>
+                                    <input type="range" id="termMonthsSlider" class="m-vslider-input" min="12" max="60" step="6" value="36">
+                                </div>
+                                <div class="m-vslider-bounds"><span>12 months</span><span>60 months</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="calc-summary">
+                        <div class="calc-metric-row">
+                            <span class="calc-metric-label">Estimated Deposit</span>
+                            <span class="calc-metric-val" id="calcDepositOdo">Ksh 435,000</span>
+                        </div>
+                        <div class="calc-metric-row">
+                            <span class="calc-metric-label">Est. Monthly Payment</span>
+                            <span class="calc-metric-val" id="calcMonthlyOdo">Ksh 34,210</span>
+                        </div>
+                        <p class="desk-hint">Indicative 13.5% p.a. reducing balance. Final approval subject to partner bank terms.</p>
+                        <button type="button" class="btn btn-primary btn-full" id="confirmReservationBtn" data-motion="magnetic" data-mag-strength="0.22" data-mag-inner="0.14">
+                            <span class="m-magnetic-inner">
+                                <i class="fas fa-key"></i>
+                                <span>Confirm Reservation</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Yard & Inventory Desk -->
+        <section id="desk" class="desk-section">
+            <div class="container">
+                <div class="section-header" data-aos="fade-up">
+                    <div class="section-badge">OPERATIONS DESK</div>
+                    <h2 class="section-title">Yard, Build &amp; Fulfillment Queue</h2>
+                    <p class="section-subtitle">Drag grip handles (or press Space + Arrow keys) to prioritize queues. Swipe rows or click the arrow button for actions.</p>
+                </div>
+
+                <div class="desk-shell">
+                    <div class="desk-toolbar">
+                        <div class="m-pill-tabs" id="deskTabs" role="tablist" aria-label="Yard desk views">
+                            <span class="m-pill-indicator" aria-hidden="true"></span>
+                            <button type="button" class="m-pill-tab is-active" role="tab" aria-selected="true" data-value="build">Saved Build</button>
+                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="pick">Pick Queue</button>
+                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="jobs">Priority Jobs</button>
+                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="orders">Yard Orders</button>
+                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="quotes">Quotes &amp; Saved</button>
+                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="archived">Archived</button>
+                        </div>
+                        <div id="deskSpecialistsStack"></div>
+                    </div>
+
+                    <div class="desk-panel is-active" data-panel="build">
+                        <div class="m-drag-list" id="buildList"></div>
+                        <div class="desk-footer-bar">
+                            <span class="desk-hint">Build total: <strong class="tabular-nums" id="buildTotalOdo">Ksh 0</strong> · High-value items require press-and-hold confirmation before removal.</span>
+                            <button type="button" class="m-hold-btn m-hold-btn--sm" id="clearBuildHoldBtn">
+                                <span class="m-hold-fill"></span>
+                                <span class="m-hold-content"><i class="fas fa-trash-alt"></i><span class="m-hold-text">Hold to Clear Saved Build</span></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="desk-panel" data-panel="pick">
+                        <div class="m-drag-list" id="pickQueueList"></div>
+                        <div class="desk-footer-bar">
+                            <span class="desk-hint">Warehouse bay picking sequence. Reorder with mouse, touch, or Space + Arrows.</span>
+                        </div>
+                    </div>
+
+                    <div class="desk-panel" data-panel="jobs">
+                        <div class="m-drag-list" id="priorityJobsList"></div>
+                        <div class="desk-footer-bar">
+                            <span class="desk-hint">Assigned workshop bay &amp; paperwork priority sequence.</span>
+                        </div>
+                    </div>
+
+                    <div class="desk-panel" data-panel="orders">
+                        <div id="yardOrdersList" style="display:flex;flex-direction:column;gap:10px;"></div>
+                        <div class="desk-footer-bar">
+                            <span class="desk-hint">Swipe left (or click the chevron button) to reveal Dispatch, Archive, and Remove actions.</span>
+                        </div>
+                    </div>
+
+                    <div class="desk-panel" data-panel="quotes">
+                        <h4 style="font-family:'Space Grotesk',sans-serif;margin-bottom:10px;">Pending Quote Requests</h4>
+                        <div id="quoteRequestsList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:22px;"></div>
+                        <h4 style="font-family:'Space Grotesk',sans-serif;margin-bottom:10px;">Shortlisted / Wishlist Items</h4>
+                        <div id="wishlistRowsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+                    </div>
+
+                    <div class="desk-panel" data-panel="archived">
+                        <div id="archivedInquiriesList" style="display:flex;flex-direction:column;gap:10px;"></div>
+                        <div class="desk-footer-bar">
+                            <span class="desk-hint">Reversible removals collapse smoothly with an Undo toast.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Services -->
+        <section id="services" class="services">
+            <div class="container">
+                <div class="section-header" data-aos="fade-up">
+                    <div class="section-badge">SERVICES</div>
+                    <h2 class="section-title">Beyond Just Sales</h2>
+                    <p class="section-subtitle">Complete automotive solutions in Westlands</p>
+                </div>
+                <div class="services-grid">
+                    <div class="service-card" data-aos="fade-up">
+                        <div class="service-icon"><i class="fas fa-car-side"></i></div>
+                        <h3>Premium Sales</h3>
+                        <p>Curated selection of quality pre-owned vehicles from verified sources</p>
+                    </div>
+                    <div class="service-card" data-aos="fade-up">
+                        <div class="service-icon"><i class="fas fa-ship"></i></div>
+                        <h3>Import Services</h3>
+                        <p>Direct import from Japan, UK &amp; UAE with full documentation</p>
+                    </div>
+                    <div class="service-card" data-aos="fade-up">
+                        <div class="service-icon"><i class="fas fa-file-alt"></i></div>
+                        <h3>Transfer &amp; Registration</h3>
+                        <p>Seamless NTSA transfer, logbook processing &amp; registration</p>
+                    </div>
+                    <div class="service-card" data-aos="fade-up">
+                        <div class="service-icon"><i class="fas fa-wrench"></i></div>
+                        <h3>Workshop &amp; Parts</h3>
+                        <p>State-of-the-art service center with genuine OEM spare parts</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact -->
+        <section id="contact" class="contact">
+            <div class="container">
+                <div class="section-header" data-aos="fade-up">
+                    <div class="section-badge">GET IN TOUCH</div>
+                    <h2 class="section-title">Contact Us</h2>
+                    <p class="section-subtitle">Visit our showroom or send an inquiry</p>
+                </div>
+                <div class="contact-content">
+                    <div class="contact-info" data-aos="fade-up">
+                        <div class="contact-item">
+                            <div class="contact-icon"><i class="fas fa-map-marker-alt"></i></div>
+                            <div class="contact-details">
+                                <h4>Showroom Location</h4>
+                                <p>Westlands, Nairobi, Kenya<br>Along Waiyaki Way</p>
+                            </div>
+                        </div>
+                        <div class="contact-item">
+                            <div class="contact-icon"><i class="fas fa-phone-alt"></i></div>
+                            <div class="contact-details">
+                                <h4>Phone Numbers</h4>
+                                <p>+254 711 222 333<br>+254 722 444 555</p>
+                            </div>
+                        </div>
+                        <div class="contact-item">
+                            <div class="contact-icon"><i class="fas fa-envelope"></i></div>
+                            <div class="contact-details">
+                                <h4>Email</h4>
+                                <p>sales@nyumbamotors.co.ke<br>parts@nyumbamotors.co.ke</p>
+                            </div>
+                        </div>
+                        <div class="contact-item">
+                            <div class="contact-icon"><i class="fas fa-clock"></i></div>
+                            <div class="contact-details">
+                                <h4>Business Hours</h4>
+                                <p>Mon - Fri: 8:00 AM - 7:00 PM<br>Sat - Sun: 9:00 AM - 5:00 PM</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="contact-form-container" data-aos="fade-up">
+                        <form class="contact-form" id="inquiryForm">
+                            <div class="form-group">
+                                <input type="text" id="inqName" placeholder="Full Name" required>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <input type="tel" id="inqPhone" placeholder="Phone Number" required>
+                                </div>
+                                <div class="form-group">
+                                    <input type="email" id="inqEmail" placeholder="Email Address">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <select id="carInterest" required>
+                                    <option value="">Vehicle of Interest</option>
+                                    <option value="general">General Inquiry / Parts Quote</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <textarea id="inqNotes" placeholder="Tell us about your vehicle or spare part requirements..." rows="5" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-full" id="submitInquiryBtn">
+                                <span>Request Quote / Send Inquiry</span>
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                            <div class="inquiry-confirm-box" id="inquiryConfirmBox" role="status" aria-live="polite">
+                                <span id="inquiryCheckHost"></span>
+                                <p><strong>Inquiry received.</strong> Our Westlands desk will follow up within 2 business hours.</p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
 
     <footer class="footer">
         <div class="container">
@@ -261,15 +665,14 @@
                 <div class="footer-section">
                     <div class="footer-logo">
                         <h3><i class="fas fa-car"></i> Nyumba Motors</h3>
-                        <span class="footer-tagline">Kenya's Premium Car Yard</span>
+                        <span class="footer-tagline">Car Yard &amp; Genuine Parts Desk</span>
                     </div>
-                    <p>Redefining the car buying experience with premium vehicles, transparent pricing, and exceptional service across Kenya.</p>
+                    <p>Transparent vehicle imports, VIN-matched OEM components, and workshop fulfillment across Kenya.</p>
                     <div class="social-links">
-                        <a href="#" class="social-link"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#" class="social-link"><i class="fab fa-instagram"></i></a>
-                        <a href="#" class="social-link"><i class="fab fa-twitter"></i></a>
-                        <a href="#" class="social-link"><i class="fab fa-whatsapp"></i></a>
-                        <a href="#" class="social-link"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="#" class="social-link" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="social-link" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="social-link" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="social-link" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
                     </div>
                 </div>
                 <div class="footer-section">
@@ -277,8 +680,9 @@
                     <ul>
                         <li><a href="#home">Home</a></li>
                         <li><a href="#inventory">Inventory</a></li>
-                        <li><a href="#services">Services</a></li>
-                        <li><a href="#contact">Contact</a></li>
+                        <li><a href="#parts">Genuine Parts</a></li>
+                        <li><a href="#fitment">VIN Fitment</a></li>
+                        <li><a href="#desk">Yard Desk</a></li>
                     </ul>
                 </div>
                 <div class="footer-section">
@@ -287,7 +691,7 @@
                         <li><a href="#inventory">Toyota Harrier</a></li>
                         <li><a href="#inventory">Nissan X-Trail</a></li>
                         <li><a href="#inventory">Toyota Corolla</a></li>
-                        <li><a href="#inventory">Honda Fit</a></li>
+                        <li><a href="#inventory">Subaru Forester</a></li>
                     </ul>
                 </div>
                 <div class="footer-section">
@@ -300,11 +704,51 @@
                 </div>
             </div>
             <div class="footer-bottom">
-                <p>&copy; 2024 Nyumba Motors. All rights reserved. | Designed with excellence</p>
+                <p>&copy; 2026 Nyumba Motors. All rights reserved.</p>
             </div>
         </div>
     </footer>
 
+    <!-- Shared Backdrop -->
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <!-- Quote / Cart Drawer -->
+    <aside class="drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle">
+        <div class="drawer-head">
+            <h3 id="cartDrawerTitle">Quote &amp; Parts Order</h3>
+            <button type="button" class="icon-btn" data-close-drawer aria-label="Close quote drawer"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="drawer-body" id="cartDrawerBody"></div>
+        <div class="drawer-foot" id="cartDrawerFoot">
+            <div class="calc-metric-row">
+                <span class="calc-metric-label">Order Total</span>
+                <span class="calc-metric-val" id="cartTotalOdo" style="font-size:1.35rem;">Ksh 0</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-full" id="submitOrderBtn">
+                <i class="fas fa-lock"></i>
+                <span>Submit Order</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-full" id="requestQuoteDrawerBtn" data-motion="magnetic" data-mag-strength="0.18" data-mag-inner="0.12">
+                <span class="m-magnetic-inner">
+                    <i class="fas fa-file-signature"></i>
+                    <span>Request Quote</span>
+                </span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Detail Drawer (Vehicle / Part / Order Detail with #5 Skeleton Handoff, #19 Multi-Angle Gallery, #4 Tabs) -->
+    <aside class="drawer" id="detailDrawer" role="dialog" aria-modal="true" aria-labelledby="detailDrawerTitle">
+        <div class="drawer-head">
+            <h3 id="detailDrawerTitle">Details</h3>
+            <button type="button" class="icon-btn" data-close-drawer aria-label="Close details drawer"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="drawer-body" id="detailDrawerBody"></div>
+        <div class="drawer-foot" id="detailDrawerFoot"></div>
+    </aside>
+
+    <script src="js/motion.js"></script>
+    <script src="js/data.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

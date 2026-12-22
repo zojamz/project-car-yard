@@ -4,7 +4,7 @@ The app keeps provider secrets on the server. Do not add them to browser JavaScr
 
 ## Supabase
 
-- Keep `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` set on Vercel and Render.
+- Set `PROJECT_CAR_YARD_SUPABASE_URL` and `PROJECT_CAR_YARD_SUPABASE_PUBLISHABLE_KEY` on Vercel and Render. The app uses these names to avoid conflicts with the Supabase Marketplace integration's variables.
 - Apply the SQL migrations in `supabase/migrations/` before using the API.
 - Enable anonymous sign-ins in Supabase Auth for database-backed shortlists. Without that setting, the shortlist falls back to this browser's local storage.
 - Anonymous shortlists are tied to one browser's refresh token. They do not sync across devices and should be protected with CAPTCHA or another abuse control before public commercial use.

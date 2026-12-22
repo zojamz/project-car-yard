@@ -4,8 +4,8 @@ function json(res, status, value) {
   res.end(JSON.stringify(value));
 }
 function config() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+  const url = process.env.PROJECT_CAR_YARD_SUPABASE_URL;
+  const key = process.env.PROJECT_CAR_YARD_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error('Supabase configuration is missing.');
   return { url: url.replace(/\/$/, ''), key };
 }

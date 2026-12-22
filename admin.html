@@ -61,16 +61,16 @@
         </nav>
     </header>
 
-    <main class="admin-main">
+    <main class="admin-main" id="adminMain" hidden>
         <div class="container">
             <div class="admin-hero">
                 <div>
                     <div class="section-badge" style="margin-bottom:10px;">OPERATIONS CONSOLE</div>
                     <h1 class="section-title" style="margin-bottom:6px;">Customer &amp; Purchase Requests</h1>
-                    <p class="section-subtitle">Requests submitted from the storefront are saved in this browser and sync across open tabs. This static demo does not connect to a shared server.</p>
+                    <p class="section-subtitle">Shared requests submitted from the storefront are synced through the Project Car Yard backend.</p>
                 </div>
                 <div class="admin-hero-actions">
-                    <span class="admin-live-pill"><span class="admin-live-dot"></span>Local Store Sync</span>
+                    <span class="admin-live-pill"><span class="admin-live-dot"></span>Shared Sync</span>
                     <button type="button" class="btn btn-primary btn-sm" id="exportCsvBtn">
                         <i class="fas fa-file-csv"></i><span>Export CSV</span>
                     </button>
@@ -132,6 +132,21 @@
         </div>
     </main>
 
+    <main class="admin-main" id="adminLogin">
+        <div class="container" style="max-width:520px;padding-top:120px;">
+            <section class="admin-board" style="padding:28px;">
+                <div class="section-badge" style="margin-bottom:10px;">ADMIN ACCESS</div>
+                <h1 class="section-title" style="margin-bottom:8px;">Sign in to requests</h1>
+                <p class="section-subtitle">Use an approved admin account to open the shared request console.</p>
+                <form id="adminLoginForm" style="display:grid;gap:14px;margin-top:22px;">
+                    <label>Email<input name="email" type="email" autocomplete="username" required style="display:block;width:100%;margin-top:6px;"></label>
+                    <label>Password<input name="password" type="password" autocomplete="current-password" required style="display:block;width:100%;margin-top:6px;"></label>
+                    <p id="adminLoginError" role="alert" hidden></p>
+                    <button class="btn btn-primary btn-full" type="submit" id="adminLoginBtn">Sign in</button>
+                </form>
+            </section>
+        </div>
+    </main>
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
     <aside class="drawer" id="adminDetailDrawer" role="dialog" aria-modal="true" aria-labelledby="adminDetailTitle">
         <div class="drawer-head">

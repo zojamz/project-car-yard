@@ -1039,10 +1039,10 @@
         statusTitle.textContent = 'Saving fitment request...';
         decodedEl.textContent = vin;
 
-        progressButtons.fitment?.start(null, { doneText: 'Request Saved' }).then((ok) => {
+        progressButtons.fitment?.start(null, { doneText: 'Request Saved' }).then(async (ok) => {
             if (!ok) return;
             try {
-                const request = window.NyumbaStore.addRequest({
+                const request = await window.NyumbaStore.addRequest({
                     type: 'vin-upload',
                     customerName: nameInput.value.trim(),
                     phone: phoneInput.value.trim(),
@@ -1090,7 +1090,7 @@
         M.renderOdometer(document.getElementById('calcMonthlyOdo'), formatPrice(monthly));
     }
 
-    function createCartRequest(type) {
+    async function createCartRequest(type) {
         const form = document.getElementById('checkoutForm');
         if (!form || !form.reportValidity()) return null;
 
@@ -1790,14 +1790,14 @@
                 reader.onerror = () => resolve(false);
                 reader.readAsDataURL(file);
                 setTimeout(() => { if (!realDone) setProgress(45); }, 180);
-            }), { doneText: 'Uploaded' }).then((ok) => {
+            }), { doneText: 'Uploaded' }).then(async (ok) => {
                 if (ok) {
                     statusEl.innerHTML = `${M.createCheckmarkSvg({ size: 'sm', playing: true, label: 'File Selected' })} <span>${escapeHtml(file.name)} selected (filename saved only)</span>`;
                     statusEl.style.display = 'inline-flex';
                     statusEl.style.alignItems = 'center';
                     statusEl.style.gap = '6px';
                     try {
-                        const req = window.NyumbaStore.addRequest({
+                        const req = await window.NyumbaStore.addRequest({
                             type: 'vin-upload',
                             customerName: document.getElementById('vinRequestName').value.trim() || 'Storefront visitor',
                             phone: document.getElementById('vinRequestPhone').value.trim(),
@@ -1827,10 +1827,10 @@
                 return;
             }
             if (!document.getElementById('checkoutForm')?.reportValidity()) return;
-            progressButtons.submitOrder.start(null, { doneText: 'Request Sent' }).then((ok) => {
+            progressButtons.submitOrder.start(null, { doneText: 'Request Sent' }).then(async (ok) => {
                 if (!ok) return;
                 try {
-                    const record = createCartRequest(state.vehicleCart ? 'car-purchase' : 'parts-order');
+                    const record = await createCartRequest(state.vehicleCart ? 'car-purchase' : 'parts-order');
                     if (record) completeCartRequest(record, 'Purchase Request Sent');
                 } catch (error) {
                     toast.push({ title: 'Could not save request', desc: error.message, type: 'danger' });
@@ -1841,10 +1841,10 @@
         document.getElementById('requestQuoteDrawerBtn')?.addEventListener('click', () => {
             if (!state.cart.length && !state.vehicleCart) return;
             if (!document.getElementById('checkoutForm')?.reportValidity()) return;
-            progressButtons.requestQuote.start(null, { doneText: 'Quote Sent' }).then((ok) => {
+            progressButtons.requestQuote.start(null, { doneText: 'Quote Sent' }).then(async (ok) => {
                 if (!ok) return;
                 try {
-                    const record = createCartRequest('quote');
+                    const record = await createCartRequest('quote');
                     if (record) completeCartRequest(record, 'Quote Request Sent');
                 } catch (error) {
                     toast.push({ title: 'Could not save quote request', desc: error.message, type: 'danger' });
@@ -1856,12 +1856,12 @@
         document.getElementById('inquiryForm')?.addEventListener('submit', (e) => {
             e.preventDefault();
             const form = e.currentTarget;
-            progressButtons.inquiry.start(null, { doneText: 'Inquiry Sent' }).then((ok) => {
+            progressButtons.inquiry.start(null, { doneText: 'Inquiry Sent' }).then(async (ok) => {
                 if (!ok) return;
                 const box = document.getElementById('inquiryConfirmBox');
                 const host = document.getElementById('inquiryCheckHost');
                 try {
-                    const request = window.NyumbaStore.addRequest({
+                    const request = await window.NyumbaStore.addRequest({
                         type: 'inquiry',
                         customerName: form.querySelector('#inqName').value.trim(),
                         phone: form.querySelector('#inqPhone').value.trim(),

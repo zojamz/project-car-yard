@@ -1,101 +1,66 @@
-/* ============================================================================
-   Nyumba Motors — Shared Persistent Store (Storefront <-> Admin Page)
-   Classic script (file:// safe). Backed by localStorage with live storage sync.
-   Exposes window.NyumbaStore.
-   ============================================================================ */
+/* Shared request API for the storefront and authenticated admin page. */
 (function (global) {
     'use strict';
+    let token = '';
+    let requests = [];
+    const listeners = new Set();
+    let pollTimer = null;
 
-    const STORAGE_KEY = 'nyumba-motors-requests-v3';
-
-    function readRaw() {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) {
-            throw new Error('Stored request data is invalid. Clear the request store and try again.');
-        }
-        return parsed;
-    }
-
-    function writeRaw(list) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-    }
-
-    function ensureSeeded() {
-        const existing = readRaw();
-        if (existing === null) {
-            writeRaw([]);
-            return [];
-        }
-        return existing;
-    }
-
-    function getRequests() {
-        return ensureSeeded();
-    }
-
-    function addRequest(payload) {
-        const list = ensureSeeded();
-        const seq = `${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
-        const record = {
-            id: payload.id || `REQ-${seq}`,
-            type: payload.type || 'inquiry',
-            status: payload.status || 'New',
-            createdAt: new Date().toISOString(),
-            customerName: payload.customerName || 'Walk-in / Web Customer',
-            phone: payload.phone || '—',
-            email: payload.email || '—',
-            notes: payload.notes || '',
-            vin: payload.vin || '',
-            fileName: payload.fileName || '',
-            total: Math.round(Number(payload.total) || 0),
-            vehicle: payload.vehicle || null,
-            customization: payload.customization || null,
-            items: Array.isArray(payload.items) ? payload.items : [],
-            adminNotes: payload.adminNotes || ''
-        };
-        list.unshift(record);
-        writeRaw(list);
-        return record;
-    }
-
-    function updateRequest(id, patch) {
-        const list = ensureSeeded();
-        const idx = list.findIndex((r) => r.id === id);
-        if (idx < 0) return null;
-        list[idx] = Object.assign({}, list[idx], patch, { updatedAt: new Date().toISOString() });
-        writeRaw(list);
-        return list[idx];
-    }
-
-    function deleteRequest(id) {
-        const list = ensureSeeded();
-        const next = list.filter((r) => r.id !== id);
-        writeRaw(next);
-        return next;
-    }
-
-    function clearRequests() {
-        writeRaw([]);
-        return [];
-    }
-
-    function onChange(cb) {
-        global.addEventListener('storage', (e) => {
-            if (e.key === STORAGE_KEY) {
-                cb(getRequests());
+    async function api(path, options = {}) {
+        const response = await fetch(path, {
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                ...(options.headers || {})
             }
         });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error || 'Request could not be completed.');
+        return body;
     }
-
+    function emit() { listeners.forEach((fn) => fn(requests.slice())); }
+    async function loadRequests() {
+        const result = await api('/api/admin/requests');
+        requests = Array.isArray(result.requests) ? result.requests : [];
+        emit();
+        return requests.slice();
+    }
+    function startPolling() {
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(() => loadRequests().catch(() => {}), 10000);
+    }
+    async function addRequest(payload) {
+        const result = await api('/api/requests', { method: 'POST', body: JSON.stringify(payload) });
+        return result.request;
+    }
+    async function updateRequest(id, patch) {
+        const result = await api(`/api/admin/requests/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) });
+        requests = requests.map((r) => r.id === id ? result.request : r);
+        emit();
+        return result.request;
+    }
+    async function deleteRequest(id) {
+        await api(`/api/admin/requests/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        requests = requests.filter((r) => r.id !== id);
+        emit();
+        return requests.slice();
+    }
+    async function clearRequests() {
+        await api('/api/admin/requests', { method: 'DELETE' });
+        requests = [];
+        emit();
+        return [];
+    }
     global.NyumbaStore = {
-        STORAGE_KEY,
-        getRequests,
+        setToken(value) { token = value || ''; },
+        getRequests() { return requests.slice(); },
+        loadRequests,
+        startPolling,
         addRequest,
         updateRequest,
         deleteRequest,
         clearRequests,
-        onChange
+        onChange(callback) { listeners.add(callback); return () => listeners.delete(callback); }
     };
 })(window);

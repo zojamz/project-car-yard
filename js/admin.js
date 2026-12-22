@@ -176,10 +176,13 @@
                     label: `Mark: ${st}`,
                     selected: req.status === st,
                     icon: req.status === st ? 'fas fa-check' : 'far fa-circle',
-                    onClick: () => {
-                        S.updateRequest(req.id, { status: st });
-                        toast.push({ title: 'Status updated', desc: `${req.id} → ${st}`, type: 'success' });
-                        renderRequests();
+                    onClick: async () => {
+                        try {
+                            await S.updateRequest(req.id, { status: st });
+                            toast.push({ title: 'Status updated', desc: `${req.id} ? ${st}`, type: 'success' });
+                        } catch (error) {
+                            toast.push({ title: 'Could not update status', desc: error.message, type: 'danger' });
+                        }
                     }
                 })));
             });
@@ -189,11 +192,15 @@
                 confirmedLabel: 'Deleted',
                 onConfirm: () => {
                     M.collapseAndRemove(card, {
-                        onDone: () => {
-                            S.deleteRequest(req.id);
-                            renderKpis(S.getRequests());
-                            toast.push({ title: 'Request removed', desc: `${req.id} deleted from console.`, type: 'danger' });
-                            if (!filteredRequests().length) renderRequests();
+                        onDone: async () => {
+                            try {
+                                await S.deleteRequest(req.id);
+                                renderKpis(S.getRequests());
+                                toast.push({ title: 'Request removed', desc: `${req.id} deleted from console.`, type: 'danger' });
+                            } catch (error) {
+                                toast.push({ title: 'Could not remove request', desc: error.message, type: 'danger' });
+                                renderRequests();
+                            }
                         }
                     });
                 }
@@ -284,12 +291,15 @@
         const saveBtn = foot.querySelector('#saveAdminNoteBtn');
         const prog = M.initProgressButton(saveBtn, { doneText: 'Saved' });
         saveBtn.addEventListener('click', () => {
-            prog.start(null, { doneText: 'Saved' }).then(() => {
+            prog.start(null, { doneText: 'Saved' }).then(async () => {
                 const noteVal = body.querySelector('#adminNoteInput').value;
                 const nextStatus = req.status === 'New' ? 'Reviewed' : req.status;
-                S.updateRequest(req.id, { adminNotes: noteVal, status: nextStatus });
-                toast.push({ title: 'Notes saved', desc: `${req.id} updated (${nextStatus}).`, type: 'success' });
-                renderRequests();
+                try {
+                    await S.updateRequest(req.id, { adminNotes: noteVal, status: nextStatus });
+                    toast.push({ title: 'Notes saved', desc: `${req.id} updated (${nextStatus}).`, type: 'success' });
+                } catch (error) {
+                    toast.push({ title: 'Could not save notes', desc: error.message, type: 'danger' });
+                }
             });
         });
     }
@@ -355,18 +365,47 @@
         M.attachHoldToConfirm(document.getElementById('resetDemoHoldBtn'), {
             holdingLabel: 'Hold…',
             confirmedLabel: 'Reset',
-            onConfirm: () => {
-                S.clearRequests();
-                renderRequests();
-                toast.push({ title: 'Request store cleared', desc: 'All locally saved customer and purchase requests were removed.', type: 'info' });
+            onConfirm: async () => {
+                try {
+                    await S.clearRequests();
+                    toast.push({ title: 'Requests cleared', desc: 'All shared demo requests were removed.', type: 'info' });
+                } catch (error) {
+                    toast.push({ title: 'Could not clear requests', desc: error.message, type: 'danger' });
+                }
             }
         });
 
-        S.onChange(() => {
-            renderRequests();
-            toast.push({ title: 'New storefront update', desc: 'Customer requests list refreshed live.', type: 'info' });
+        const loginForm = document.getElementById('adminLoginForm');
+        const loginError = document.getElementById('adminLoginError');
+        loginForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = document.getElementById('adminLoginBtn');
+            button.disabled = true;
+            button.textContent = 'Signing in...';
+            loginError.hidden = true;
+            try {
+                const response = await fetch('/api/admin/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: loginForm.elements.email.value.trim(), password: loginForm.elements.password.value })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Sign in failed.');
+                S.setToken(result.access_token);
+                await S.loadRequests();
+                document.getElementById('adminLogin').hidden = true;
+                document.getElementById('adminMain').hidden = false;
+                S.startPolling();
+                S.onChange(() => renderRequests());
+                renderRequests();
+            } catch (error) {
+                S.setToken('');
+                loginError.textContent = error.message;
+                loginError.hidden = false;
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Sign in';
+            }
         });
-
-        renderRequests();
     });
 })();

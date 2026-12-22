@@ -368,11 +368,11 @@
             make: brand.make,
             fits: brand.models,
             schema: 'filter',
-            suppliers: [{ name: brand.supplier, role: 'Genuine OEM · supply on request', initials: brand.initials, bg: `linear-gradient(135deg,${brand.color},#64748b)` }],
-            warrantyTerms: 'Warranty is confirmed with the VIN-matched genuine part quotation.',
-            delivery: 'Nairobi and nationwide delivery options are confirmed with local availability.',
+            suppliers: [{ name: `${brand.make} parts reference`, role: 'Demo entry; supplier not connected', initials: brand.initials, bg: `linear-gradient(135deg,${brand.color},#64748b)` }],
+            warrantyTerms: 'This sample listing makes no warranty claim. Confirm any terms with a supplier.',
+            delivery: 'Delivery and local availability are not connected in this demo.',
             featured: true,
-            description: `Genuine ${brand.make} engine oil filter request. Exact OEM reference, engine fitment, price, and local availability are verified against the customer VIN before an order is accepted.`
+            description: `Demo ${brand.make} engine oil filter reference. Confirm exact OEM reference, engine fitment, price, and local availability with VIN and supplier data.`
         },
         {
             id: `OEM-${brand.slug}-brakes`,
@@ -390,11 +390,11 @@
             make: brand.make,
             fits: brand.models,
             schema: 'brake',
-            suppliers: [{ name: brand.supplier, role: 'Genuine OEM · supply on request', initials: brand.initials, bg: `linear-gradient(135deg,${brand.color},#64748b)` }],
-            warrantyTerms: 'Warranty is confirmed with the VIN-matched genuine part quotation.',
-            delivery: 'Nairobi and nationwide delivery options are confirmed with local availability.',
+            suppliers: [{ name: `${brand.make} parts reference`, role: 'Demo entry; supplier not connected', initials: brand.initials, bg: `linear-gradient(135deg,${brand.color},#64748b)` }],
+            warrantyTerms: 'This sample listing makes no warranty claim. Confirm any terms with a supplier.',
+            delivery: 'Delivery and local availability are not connected in this demo.',
             featured: true,
-            description: `Genuine ${brand.make} front brake pad request. Exact axle, brake package, OEM reference, price, and local availability are confirmed against the customer VIN before an order is accepted.`
+            description: `Demo ${brand.make} front brake pad reference. Confirm exact axle, brake package, OEM reference, price, and local availability with VIN and supplier data.`
         }
     ]);
 

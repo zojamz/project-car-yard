@@ -257,7 +257,7 @@
                     <div class="showcase-card-img">
                         <img src="${car.image}" alt="${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
                         ${carPlaceholderSvg(car)}
-                        <span class="car-badge ${car.inStock ? '' : 'car-badge--transit'}" style="position:absolute;top:12px;left:12px;">${escapeHtml(car.availabilityLabel || (car.inStock ? car.grade : 'IN TRANSIT'))}</span>
+                        <span class="car-badge ${car.inStock ? '' : 'car-badge--transit'}" style="position:absolute;top:12px;left:12px;">${escapeHtml(car.availabilityLabel || 'Sample listing')}</span>
                     </div>
                     <div class="showcase-card-body">
                         <div class="showcase-card-title">${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}</div>
@@ -363,7 +363,7 @@
                     <img src="${car.image}" alt="${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
                     ${carPlaceholderSvg(car)}
                     <div class="car-card-topbar">
-                        <span class="car-badge ${car.inStock ? '' : 'car-badge--transit'}">${escapeHtml(car.availabilityLabel || (car.inStock ? car.condition.toUpperCase() + ' · ' + car.grade : 'IN TRANSIT'))}</span>
+                        <span class="car-badge ${car.inStock ? '' : 'car-badge--transit'}">${escapeHtml(car.availabilityLabel || 'Sample listing')}</span>
                         <div class="car-top-actions">
                             ${M.renderLiquidHeart(liked, `Save ${car.year} ${car.make} ${car.model}`)}
                             <button type="button" class="card-menu-btn" data-car-menu="${car.id}" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">
@@ -384,12 +384,12 @@
                         <div class="car-spec"><i class="fas fa-tachometer-alt"></i><span>${escapeHtml(car.mileage)}</span></div>
                         <div class="car-spec"><i class="fas fa-cog"></i><span>${escapeHtml(car.transmission)}</span></div>
                         <div class="car-spec"><i class="fas fa-gas-pump"></i><span>${escapeHtml(car.fuel)}</span></div>
-                        <div class="car-spec"><i class="fas fa-shield-halved"></i><span>${car.warranty ? '12mo Warranty' : 'As-Inspected'}</span></div>
+                        <div class="car-spec"><i class="fas fa-shield-halved"></i><span>Warranty details unverified</span></div>
                     </div>
                     <p class="car-description">${escapeHtml(car.description)}</p>
                     <div class="car-footer-meta">
                         ${M.renderAvatarFanOut(car.team, { small: true, label: 'Assigned specialists' })}
-                        <span class="tag-chip">${escapeHtml(car.availabilityLabel || (car.inStock ? 'Ready in Yard' : 'Availability on request'))}</span>
+                        <span class="tag-chip">${escapeHtml(car.availabilityLabel || 'Sample listing')}</span>
                     </div>
                     <div class="car-card-actions">
                         <button type="button" class="btn-inquire" data-open-car="${car.id}"><i class="fas fa-eye"></i><span>View Specs</span></button>
@@ -543,7 +543,7 @@
         list.forEach((part, idx) => {
             const liked = state.wishlist.has(part.id);
             const stockClass = !part.quoteOnly && part.stockCount === 0 ? 'stock-pill--out' : part.stockCount <= 4 ? 'stock-pill--low' : '';
-            const stockLabel = part.quoteOnly ? 'VIN quote' : part.stockCount === 0 ? 'Out of Stock' : `${part.stockCount} in stock`;
+            const stockLabel = part.quoteOnly ? 'VIN quote' : 'Sample listing';
 
             const card = document.createElement('article');
             card.className = 'part-card';
@@ -551,7 +551,7 @@
                 <div class="part-visual">
                     ${D.partSchematicSvg(part.schema, '#6366f1')}
                     <div class="car-card-topbar">
-                        <span class="car-badge">${escapeHtml(part.make || part.oemType)} · Genuine OEM</span>
+                        <span class="car-badge">${escapeHtml(part.make || part.oemType)} · sample reference</span>
                         <div class="car-top-actions">
                             ${M.renderLiquidHeart(liked, `Shortlist ${part.name}`)}
                             <button type="button" class="card-menu-btn" data-part-menu="${part.id}" aria-label="Part actions" aria-haspopup="menu" aria-expanded="false">
@@ -787,7 +787,7 @@
         const existing = state.cart.find((c) => c.id === partId);
         if (existing) {
             if (!part.quoteOnly && existing.qty >= part.stockCount) {
-                toast.push({ title: 'Stock limit reached', desc: `Only ${part.stockCount} units of ${part.oem} available.`, type: 'warning' });
+                toast.push({ title: 'Demo quantity limit reached', desc: 'This sample item cannot be added again.', type: 'warning' });
                 return;
             }
             existing.qty += 1;
@@ -905,7 +905,7 @@
                     renderCartDrawer();
                     updateHeaderCounts();
                 } else {
-                    toast.push({ title: 'Stock limit reached', desc: `${part.stockCount} units available.`, type: 'warning' });
+                    toast.push({ title: 'Demo quantity limit reached', desc: 'This sample item cannot be added again.', type: 'warning' });
                 }
             });
             row.querySelector('[data-remove-part]').addEventListener('click', () => {
@@ -920,7 +920,7 @@
                 <input id="checkoutPhone" name="phone" type="tel" placeholder="Phone number" autocomplete="tel" required value="${escapeHtml(state.customerDraft.phone)}">
                 <input id="checkoutEmail" name="email" type="email" placeholder="Email (optional)" autocomplete="email" value="${escapeHtml(state.customerDraft.email)}">
                 <textarea id="checkoutNotes" name="notes" placeholder="Notes or preferred specifications" rows="3">${escapeHtml(state.customerDraft.notes)}</textarea>
-                <p class="desk-hint">Submitting creates a request for the team to confirm genuine part fitment, price, local supply, and delivery. It is not a payment or confirmed purchase.</p>
+                <p class="desk-hint">This demo saves a request for manual VIN fitment, supplier price, local availability, and delivery confirmation. It is not a payment or confirmed purchase.</p>
             </form>`);
             body.querySelectorAll('#checkoutForm input, #checkoutForm textarea').forEach((input) => {
                 input.addEventListener('input', () => {
@@ -1053,9 +1053,9 @@
 
             const panes = {
                 overview: `<strong>${escapeHtml(car.stockCode)}</strong> · VIN <code>${escapeHtml(car.vin || 'confirmed after vehicle selection')}</code><br>${escapeHtml(car.description)}<br>Price: <strong>${car.priceOnRequest ? 'On request' : formatPrice(car.price)}</strong> · Mileage: ${escapeHtml(car.mileage)}.`,
-                fitment: `Genuine ${escapeHtml(car.make)} OEM part numbers and fitment are confirmed against the vehicle VIN before quotation.`,
-                warranty: car.warranty ? 'Includes 12-month powertrain inspection warranty covering engine block, gearbox, and hybrid/cooling seals.' : 'Standard pre-delivery yard inspection certificate included.',
-                delivery: 'Collection, delivery timing, and availability are confirmed after a specific vehicle is selected.'
+                fitment: `This sample ${escapeHtml(car.make)} vehicle listing has no VIN-linked parts catalogue. Confirm any part fitment with the vehicle VIN and supplier.`,
+                warranty: 'Warranty and inspection terms are not verified for this sample vehicle listing.',
+                delivery: 'This demo has no live yard or delivery data. Confirm vehicle availability and delivery options with the team.'
             };
             const detailTabsApi = M.initPillTabs(body.querySelector('#detailTabs'), (val) => {
                 body.querySelector('#detailTabContent').innerHTML = panes[val] || panes.overview;
@@ -1109,7 +1109,7 @@
                 overview: `${escapeHtml(part.description)}<br><strong>Reference code:</strong> ${escapeHtml(part.oem)} · <strong>Availability:</strong> confirm with supplier`,
                 fitment: 'Exact fitment is not verified in this demo catalog. Confirm against the VIN and supplier catalogue.',
                 warranty: 'Warranty terms must be confirmed with the supplier before an order is accepted.',
-                delivery: 'Delivery timing and local availability are confirmed when staff provide a quote.'
+                delivery: 'This demo has no live supplier, delivery, or local availability data.'
             };
             const detailTabsApi = M.initPillTabs(body.querySelector('#detailTabs'), (val) => {
                 body.querySelector('#detailTabContent').innerHTML = panes[val] || panes.overview;
@@ -1200,13 +1200,14 @@
             decodedEl.textContent = `${savedRequest.id} · ${lookup?.vehicle || vin} · ${supplierConfirmed ? 'supplier response received' : 'fitment not confirmed'}`;
             resultsGrid.innerHTML = '';
             if (parts.length) {
-                parts.forEach((part) => {
+                parts.forEach((part, idx) => {
                     const row = document.createElement('div');
                     row.className = 'fitment-row';
                     const title = String(part.name || part.description || 'Catalog part');
                     const code = String(part.oem || part.partNumber || part.number || '');
                     row.innerHTML = `<div class="fitment-row-icon"><i class="fas fa-gears"></i></div><div class="fitment-row-info"><div class="fitment-row-name">${escapeHtml(title)}</div><div class="fitment-row-sub">${escapeHtml(code)} · ${supplierConfirmed ? 'Supplier result' : 'Supplier confirmation required'}</div></div><span class="desk-badge desk-badge--amber">${supplierConfirmed ? 'Supplier fitment' : 'Review required'}</span>`;
                     resultsGrid.appendChild(row);
+                    M.applySkeletonHandoff(row, 'fitment-row', 180 + idx * 55);
                 });
             } else {
                 const row = document.createElement('div');
@@ -1301,7 +1302,7 @@
         state.customization = defaultCustomization();
         state.customerDraft = { name: '', phone: '', email: '', notes: '' };
         updateHeaderCounts();
-        showCartConfirmation(heading, `${record.id} saved. The team will confirm VIN fitment, local availability, and final pricing. No payment has been taken.`);
+        showCartConfirmation(heading, `${record.id} saved. VIN fitment, local availability, and final pricing need manual confirmation. No payment has been taken.`);
         toast.push({ title: 'Request sent', desc: `${record.id} is now visible in the admin requests page.`, type: 'success' });
     }
 

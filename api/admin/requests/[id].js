@@ -1,5 +1,5 @@
 const {json,db,requireAdmin}=require('../../_shared');
-const statuses=new Set(['New','Reviewed','Approved','In Workshop','Dispatched','Completed']);
+const statuses=new Set(['New','Reviewed','Approved','In Workshop','Dispatched','Completed','Cancelled']);
 module.exports=async function(req,res){
   const token=await requireAdmin(req,res);if(!token)return;
   const id=String(req.query?.id||'');if(!id)return json(res,400,{error:'Request ID is required.'});

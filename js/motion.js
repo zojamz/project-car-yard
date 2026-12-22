@@ -1840,6 +1840,179 @@
     }
 
     /* ------------------------------------------------------------------------
+       SIGNATURE VISUAL EFFECTS (Site B)
+       Exploded View, Before/After Divider, 3D Flip, Clip-Path Hero Reveal,
+       Split-Flap Yard Board, Spotlight X-Ray, Magnetic Type, Dither Scroll.
+       ------------------------------------------------------------------------ */
+    function initSignatureVisuals(root = document) {
+        // #4 Clip-Path Hero Reveal
+        const heroReveal = root.querySelector('#heroShowcaseReveal');
+        if (heroReveal) {
+            requestAnimationFrame(() => heroReveal.classList.add('is-revealed'));
+        }
+
+        // #5 Split-Flap Yard Board
+        const flapWord = root.querySelector('#splitFlapWord');
+        if (flapWord && !flapWord.dataset.sigBound) {
+            flapWord.dataset.sigBound = '1';
+            const words = ['BRAKES', 'FILTERS', 'SUSPENSION', 'LIGHTING'];
+            let idx = 0;
+            setInterval(() => {
+                idx = (idx + 1) % words.length;
+                if (prefersReducedMotion()) {
+                    flapWord.textContent = words[idx];
+                    return;
+                }
+                flapWord.classList.remove('is-flipping');
+                void flapWord.offsetWidth;
+                flapWord.classList.add('is-flipping');
+                setTimeout(() => { flapWord.textContent = words[idx]; }, 115);
+            }, 3200);
+        }
+
+        // #8 Magnetic Type (Hero Accent Only — Subtle, fine-pointer only)
+        if (hasFinePointer()) {
+            const magWords = root.querySelectorAll('[data-mag-type]');
+            magWords.forEach((el) => {
+                if (el.dataset.sigMagBound) return;
+                el.dataset.sigMagBound = '1';
+                const sx = createSpring(0, 340, 26, (v) => {
+                    el.style.transform = `translate3d(${v.toFixed(2)}px, ${el._magY || 0}px, 0)`;
+                    el._magX = v;
+                });
+                const sy = createSpring(0, 340, 26, (v) => {
+                    el.style.transform = `translate3d(${el._magX || 0}px, ${v.toFixed(2)}px, 0)`;
+                    el._magY = v;
+                });
+                el.addEventListener('pointermove', (e) => {
+                    if (prefersReducedMotion() || e.pointerType !== 'mouse') return;
+                    const r = el.getBoundingClientRect();
+                    const dx = (r.left + r.width / 2) - e.clientX;
+                    const dy = (r.top + r.height / 2) - e.clientY;
+                    sx.set(Math.max(-6, Math.min(6, dx * 0.14)));
+                    sy.set(Math.max(-4, Math.min(4, dy * 0.14)));
+                });
+                el.addEventListener('pointerleave', () => {
+                    sx.set(0);
+                    sy.set(0);
+                });
+            });
+        }
+
+        // #2 Before / After Hero Divider (draggable + keyboard)
+        const compare = root.querySelector('#heroCompare');
+        if (compare && !compare.dataset.sigCompareBound) {
+            compare.dataset.sigCompareBound = '1';
+            let pct = 54;
+            const setSplit = (next) => {
+                pct = Math.max(8, Math.min(92, next));
+                compare.style.setProperty('--split-pos', `${pct.toFixed(1)}%`);
+                compare.setAttribute('aria-valuenow', String(Math.round(pct)));
+            };
+            let dragging = false;
+            const updateFromPointer = (clientX) => {
+                const r = compare.getBoundingClientRect();
+                setSplit(((clientX - r.left) / Math.max(1, r.width)) * 100);
+            };
+            compare.addEventListener('pointerdown', (e) => {
+                dragging = true;
+                try { compare.setPointerCapture(e.pointerId); } catch (_) {}
+                updateFromPointer(e.clientX);
+            });
+            compare.addEventListener('pointermove', (e) => {
+                if (dragging) updateFromPointer(e.clientX);
+            });
+            const endDrag = () => { dragging = false; };
+            compare.addEventListener('pointerup', endDrag);
+            compare.addEventListener('pointercancel', endDrag);
+            compare.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft') { e.preventDefault(); setSplit(pct - 5); }
+                else if (e.key === 'ArrowRight') { e.preventDefault(); setSplit(pct + 5); }
+                else if (e.key === 'Home') { e.preventDefault(); setSplit(10); }
+                else if (e.key === 'End') { e.preventDefault(); setSplit(90); }
+            });
+        }
+
+        // #3 3D Product Flip
+        const flipWrap = root.querySelector('#sigFlipCard');
+        if (flipWrap && !flipWrap.dataset.sigFlipBound) {
+            flipWrap.dataset.sigFlipBound = '1';
+            flipWrap.querySelectorAll('[data-flip-toggle]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const next = !flipWrap.classList.contains('is-flipped');
+                    flipWrap.classList.toggle('is-flipped', next);
+                    flipWrap.querySelectorAll('[data-flip-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(next)));
+                });
+            });
+        }
+
+        // #6 Spotlight Inspection X-Ray
+        const xrayCard = root.querySelector('#sigXrayCard');
+        if (xrayCard && !xrayCard.dataset.sigXrayBound) {
+            xrayCard.dataset.sigXrayBound = '1';
+            const lockBtn = xrayCard.querySelector('#xrayToggleBtn');
+            if (hasFinePointer()) {
+                xrayCard.addEventListener('pointermove', (e) => {
+                    if (prefersReducedMotion() || xrayCard.classList.contains('is-xray-locked')) return;
+                    const r = xrayCard.getBoundingClientRect();
+                    xrayCard.style.setProperty('--xray-x', `${(e.clientX - r.left).toFixed(1)}px`);
+                    xrayCard.style.setProperty('--xray-y', `${(e.clientY - r.top).toFixed(1)}px`);
+                    xrayCard.style.setProperty('--xray-r', '118px');
+                });
+                xrayCard.addEventListener('pointerleave', () => {
+                    if (!xrayCard.classList.contains('is-xray-locked')) {
+                        xrayCard.style.setProperty('--xray-r', '0px');
+                    }
+                });
+            }
+            lockBtn?.addEventListener('click', () => {
+                const locked = !xrayCard.classList.contains('is-xray-locked');
+                xrayCard.classList.toggle('is-xray-locked', locked);
+                lockBtn.setAttribute('aria-pressed', String(locked));
+                if (!locked) xrayCard.style.setProperty('--xray-r', '0px');
+            });
+        }
+
+        // #1 Exploded View Parts Assembly + #9 Dither Accent Band (Scroll-driven)
+        const stage = root.querySelector('#explodedStage');
+        const toggleBtn = root.querySelector('#explodedToggleBtn');
+        const dither = root.querySelector('#ditherBand');
+        let manualExplode = null;
+
+        if (toggleBtn && stage) {
+            toggleBtn.addEventListener('click', () => {
+                manualExplode = manualExplode === 1 ? 0 : 1;
+                stage.style.setProperty('--explode', String(manualExplode));
+                toggleBtn.setAttribute('aria-pressed', String(manualExplode === 1));
+                toggleBtn.querySelector('span').textContent = manualExplode === 1 ? 'Assemble Kit' : 'Expand Layers';
+            });
+        }
+
+        if ((stage || dither) && !global._sigScrollBound) {
+            global._sigScrollBound = true;
+            let raf = 0;
+            const updateScroll = () => {
+                raf = 0;
+                if (prefersReducedMotion()) return;
+                if (stage && manualExplode === null) {
+                    const r = stage.getBoundingClientRect();
+                    const vh = global.innerHeight || 800;
+                    // 0 when entering bottom, peaks at 1 around center, reverses smoothly
+                    const progress = 1 - Math.min(1, Math.abs((r.top + r.height / 2) - vh * 0.5) / (vh * 0.55));
+                    stage.style.setProperty('--explode', Math.max(0, Math.min(1, progress)).toFixed(3));
+                }
+                if (dither) {
+                    dither.style.setProperty('--dither-shift', `${(global.scrollY * 0.18).toFixed(1)}px`);
+                }
+            };
+            global.addEventListener('scroll', () => {
+                if (!raf) raf = requestAnimationFrame(updateScroll);
+            }, { passive: true });
+            updateScroll();
+        }
+    }
+
+    /* ------------------------------------------------------------------------
        Public API
        ------------------------------------------------------------------------ */
     global.NyumbaMotion = {
@@ -1869,6 +2042,7 @@
         createCheckmarkSvg,
         playCheckmark,
         initCarouselDepth,
-        collapseAndRemove
+        collapseAndRemove,
+        initSignatureVisuals
     };
 })(window);

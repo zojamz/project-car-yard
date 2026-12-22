@@ -1,7 +1,13 @@
 /* Nyumba Motors Admin Operations Console Styles */
 .admin-main {
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
     padding: 108px 0 64px;
     min-height: 100vh;
+}
+
+.admin-hero h1 {
+    font-family: 'Inter Display', 'Inter Tight', 'Inter', sans-serif;
+    letter-spacing: -0.025em;
 }
 
 .admin-hero {

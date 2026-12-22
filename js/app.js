@@ -46,7 +46,7 @@
     const state = {
         cars: D.cars.slice(),
         parts: D.parts.map((p) => Object.assign({}, p)),
-        wishlist: new Set(['CAR-3']),
+        wishlist: new Set(),
         cart: [],
         vehicleCart: null,
         customization: defaultCustomization(),
@@ -65,11 +65,75 @@
     const toast = M.createToastStack();
     let deskTabsApi = null;
     let progressButtons = {};
+    let yardRevision = null;
+    let yardSaveQueue = Promise.resolve();
+    let pendingAttachmentPath = null;
+    let wishlistTouched = false;
+    let wishlistSyncWarningShown = false;
+    let wishlistWriteQueue = Promise.resolve();
     let carPriceSlider = null;
     let carMileageSlider = null;
     let partPriceSlider = null;
     let depositSlider = null;
     let termSlider = null;
+
+
+    function persistYardState() {
+        if (!window.NyumbaStore.hasToken()) return Promise.resolve(false);
+        const snapshot = {
+            buildList: state.buildList,
+            pickQueue: state.pickQueue,
+            priorityJobs: state.priorityJobs,
+            archivedInquiries: state.archivedInquiries
+        };
+        yardSaveQueue = yardSaveQueue.then(async () => {
+            const result = await window.NyumbaStore.saveYardState(snapshot, yardRevision);
+            yardRevision = result.revision;
+            return true;
+        });
+        return yardSaveQueue;
+    }
+
+    function reportYardSaveError(error) {
+        toast.push({ title: 'Could not save yard changes', desc: error.message, type: 'danger' });
+    }
+
+    function persistWishlist() {
+        const items = [...state.wishlist];
+        try { localStorage.setItem('project-car-yard-shortlist', JSON.stringify(items)); } catch (_) {}
+        wishlistWriteQueue = wishlistWriteQueue.catch(() => {}).then(() => window.NyumbaStore.saveShortlist(items));
+        return wishlistWriteQueue.catch((error) => {
+            if (!wishlistSyncWarningShown) {
+                wishlistSyncWarningShown = true;
+                toast.push({ title: 'Shortlist saved on this device', desc: `Shared sync is unavailable: ${error.message}`, type: 'warning' });
+            }
+            return false;
+        });
+    }
+
+    function restoreWishlist() {
+        let localItems = [];
+        try {
+            const parsed = JSON.parse(localStorage.getItem('project-car-yard-shortlist') || '[]');
+            if (Array.isArray(parsed)) localItems = [...new Set(parsed.filter((item) => typeof item === 'string' && item.length <= 80))];
+        } catch (_) {}
+        window.NyumbaStore.loadShortlist().then((savedItems) => {
+            if (wishlistTouched) return persistWishlist();
+            state.wishlist = new Set(savedItems.length ? savedItems : localItems);
+            if (!savedItems.length && localItems.length) persistWishlist();
+        }).catch((error) => {
+            if (!wishlistTouched) state.wishlist = new Set(localItems);
+            if (!wishlistSyncWarningShown) {
+                wishlistSyncWarningShown = true;
+                toast.push({ title: 'Shortlist sync unavailable', desc: `Saved items stay in this browser: ${error.message}`, type: 'warning' });
+            }
+        }).finally(() => {
+            filterCars(true);
+            filterParts(true);
+            renderWishlistRows();
+            updateHeaderCounts();
+        });
+    }
 
     /* ------------------------------------------------------------------------
        Counters & Live Stock Odometer Sync
@@ -109,22 +173,68 @@
        Shared Utility Actions (Compare, Share, Invoice)
        ------------------------------------------------------------------------ */
     function shareSpecSheet(title, code) {
-        toast.push({
-            title: 'Spec sheet link ready',
-            desc: `${title} (${code}) copied for sharing.`,
-            type: 'info'
-        });
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(`${title} — OEM/Stock: ${code} — Nyumba Motors Westlands`).catch(() => {});
+        const url = new URL('spec-sheet.html', window.location.href);
+        url.searchParams.set('title', String(title || 'Parts request').slice(0, 120));
+        url.searchParams.set('reference', String(code || 'Pending').slice(0, 80));
+        const link = url.href;
+        const copy = navigator.clipboard?.writeText(link);
+        if (copy) {
+            copy.then(() => toast.push({ title: 'Share link copied', desc: 'The link opens a public request reference sheet.', type: 'success' }))
+                .catch(() => toast.push({ title: 'Share link ready', desc: link, type: 'info', duration: 10000 }));
+        } else {
+            toast.push({ title: 'Share link ready', desc: link, type: 'info', duration: 10000 });
         }
+        if (navigator.share) navigator.share({ title: `${title} | Project Car Yard`, url: link }).catch(() => {});
     }
 
     function downloadInvoice(title, refCode, amount) {
-        toast.push({
-            title: 'Invoice downloaded',
-            desc: `Pro-forma ${refCode} (${formatPrice(amount)}) saved.`,
-            type: 'success'
+        const safeText = (value) => String(value ?? '').normalize('NFKD').replace(/[^\x20-\x7E]/g, '').slice(0, 100);
+        const pdfText = (value) => safeText(value).replace(/[\\()]/g, '\\$&');
+        const amountText = Number(amount) > 0 ? formatPrice(amount) : 'Price on request';
+        const lines = [
+            'PROJECT CAR YARD',
+            'PRO FORMA REQUEST SUMMARY',
+            `Reference: ${safeText(refCode || 'Pending')}`,
+            `Item: ${safeText(title || 'Vehicle or part request')}`,
+            `Estimated amount: ${safeText(amountText)}`,
+            `Prepared: ${new Date().toLocaleDateString('en-KE')}`,
+            '',
+            'This document is a request summary, not a tax invoice or payment receipt.',
+            'Supplier, VIN fitment, final price, and availability must be confirmed.'
+        ];
+        const commands = ['BT', '/F1 11 Tf', '50 790 Td'];
+        lines.forEach((line, index) => {
+            if (index) commands.push('0 -20 Td');
+            commands.push(`(${pdfText(line)}) Tj`);
         });
+        commands.push('ET');
+        const stream = commands.join('\n');
+        const objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+            `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`
+        ];
+        let pdf = '%PDF-1.4\n';
+        const offsets = [0];
+        objects.forEach((object, index) => {
+            offsets.push(pdf.length);
+            pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+        });
+        const xrefOffset = pdf.length;
+        pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+        offsets.slice(1).forEach((offset) => { pdf += `${String(offset).padStart(10, '0')} 00000 n \n`; });
+        pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+        const blobUrl = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = `project-car-yard-${safeText(refCode || 'request').replace(/[^a-z0-9-]/gi, '-').toLowerCase()}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        toast.push({ title: 'Request summary downloaded', desc: 'This is a pro forma summary, not a receipt or confirmed quote.', type: 'success' });
     }
 
     function compareItem(title, meta) {
@@ -382,13 +492,10 @@
     }
 
     function inquireAboutCar(carName) {
-        const select = document.getElementById('carInterest');
-        if (select) {
-            const found = Array.from(select.options).find((o) => o.value === carName);
-            select.value = found ? carName : 'general';
-        }
+        const finderInput = document.getElementById('finderVehicleInput');
+        if (finderInput) finderInput.value = carName;
         document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        setTimeout(() => document.getElementById('inqName')?.focus(), 550);
+        setTimeout(() => finderInput?.focus(), 550);
     }
     window.inquireAboutCar = inquireAboutCar;
 
@@ -509,7 +616,7 @@
     }
 
     function addPartToBuild(part) {
-        state.buildList.push({
+                state.buildList.push({
             id: `B-${Date.now()}`,
             title: part.name,
             oem: part.oem,
@@ -518,6 +625,7 @@
             highValue: part.highValue || part.price >= HIGH_VALUE_THRESHOLD
         });
         renderBuildList();
+        persistYardState().catch(reportYardSaveError);
         toast.push({ title: 'Added to Saved Build', desc: `${part.name} queued for installation.`, type: 'success' });
     }
 
@@ -525,6 +633,7 @@
        Wishlist / Liquid Heart (#10)
        ------------------------------------------------------------------------ */
     function toggleWishlist(key, label, btnEl) {
+        wishlistTouched = true;
         const adding = !state.wishlist.has(key);
         if (adding) state.wishlist.add(key);
         else state.wishlist.delete(key);
@@ -532,6 +641,7 @@
         M.setHeartState(btnEl, adding, true);
         updateHeaderCounts();
         renderWishlistRows();
+        persistWishlist();
 
         toast.push({
             title: adding ? 'Saved to shortlist' : 'Removed from shortlist',
@@ -695,7 +805,7 @@
         if (!part.quoteOnly && part.stockCount <= 4) {
             toast.push({
                 title: 'Low stock warning',
-                desc: `Only ${part.stockCount} left in Westlands Bay.`,
+                desc: `Only ${part.stockCount} listed in demo stock.`,
                 type: 'warning'
             });
         }
@@ -737,10 +847,29 @@
                 <button type="button" class="icon-btn" data-remove-car aria-label="Remove vehicle from cart"><i class="fas fa-trash-alt"></i></button>`;
             body.appendChild(vehicleRow);
             vehicleRow.querySelector('[data-remove-car]').addEventListener('click', () => {
-                state.vehicleCart = null;
-                state.customization = defaultCustomization();
-                updateHeaderCounts();
-                renderCartDrawer();
+                const removedCar = state.vehicleCart;
+                const removedCustomization = Object.assign({}, state.customization);
+                M.collapseAndRemove(vehicleRow, {
+                    focusFallback: document.getElementById('cartNavBtn'),
+                    onDone: () => {
+                        state.vehicleCart = null;
+                        state.customization = defaultCustomization();
+                        updateHeaderCounts();
+                        updateCartTotalOdo();
+                        renderCartDrawer();
+                        toast.push({
+                            title: 'Vehicle removed from cart',
+                            desc: `${removedCar.year} ${removedCar.make} ${removedCar.model}`,
+                            type: 'info',
+                            onUndo: () => {
+                                state.vehicleCart = removedCar;
+                                state.customization = removedCustomization;
+                                updateHeaderCounts();
+                                renderCartDrawer();
+                            }
+                        });
+                    }
+                });
             });
             body.insertAdjacentHTML('beforeend', renderCustomizationStudio(car));
         }
@@ -780,9 +909,7 @@
                 }
             });
             row.querySelector('[data-remove-part]').addEventListener('click', () => {
-                state.cart = state.cart.filter((item) => item.id !== part.id);
-                updateHeaderCounts();
-                renderCartDrawer();
+                removeCartItemReversible(row, entry, part);
             });
         });
 
@@ -832,6 +959,7 @@
 
     function removeCartItemReversible(row, entry, part) {
         const snapshot = { id: entry.id, qty: entry.qty };
+        const index = state.cart.findIndex((item) => item.id === entry.id);
         M.collapseAndRemove(row, {
             focusFallback: document.getElementById('cartNavBtn'),
             onDone: () => {
@@ -844,7 +972,9 @@
                     desc: part.name,
                     type: 'info',
                     onUndo: () => {
-                        state.cart.push(snapshot);
+                        const existing = state.cart.find((item) => item.id === snapshot.id);
+                        if (existing) existing.qty += snapshot.qty;
+                        else state.cart.splice(Math.min(index, state.cart.length), 0, snapshot);
                         updateHeaderCounts();
                         renderCartDrawer();
                     }
@@ -933,6 +1063,7 @@
             const detailGalApi = M.initCarouselDepth(body.querySelector('#detailGalleryCarousel'), { slideWidth: 280 });
             setTimeout(() => { detailTabsApi?.refresh(); detailGalApi?.refresh(); }, 80);
             M.initMagneticButtons(foot);
+            M.initMagneticButtons(foot);
             foot.querySelector('#drawerReserveCarBtn')?.addEventListener('click', () => {
                 if (car.price > 0) selectCarForCalculator(car);
                 addCarToCart(car.id);
@@ -970,21 +1101,22 @@
                     <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="delivery">Delivery</button>
                 </div>
                 <div class="detail-tab-pane" id="detailTabContent">${escapeHtml(part.description)}</div>`;
-            footHtml = `<button type="button" class="btn btn-primary btn-full" id="drawerAddPartBtn"><i class="fas fa-cart-plus"></i><span>${part.quoteOnly ? 'Add genuine OEM quote request' : 'Order Part · ' + formatPrice(part.price)}</span></button>`;
+            footHtml = `<button type="button" class="btn btn-primary btn-full" id="drawerAddPartBtn" data-motion="magnetic" data-mag-strength="0.2" data-mag-inner="0.12"><span class="m-magnetic-inner"><i class="fas fa-cart-plus"></i><span>${part.quoteOnly ? 'Add genuine OEM quote request' : 'Order Part · ' + formatPrice(part.price)}</span></span></button>`;
             body.innerHTML = html;
             foot.innerHTML = footHtml;
 
             const panes = {
-                overview: `${escapeHtml(part.description)}<br><strong>OEM reference:</strong> ${escapeHtml(part.oem)} · <strong>Availability:</strong> confirmed after VIN check`,
-                fitment: `Direct bolt-on fitment verified for: <strong>${escapeHtml(part.fits.join(', '))}</strong>.`,
-                warranty: escapeHtml(part.warrantyTerms),
-                delivery: escapeHtml(part.delivery)
+                overview: `${escapeHtml(part.description)}<br><strong>Reference code:</strong> ${escapeHtml(part.oem)} · <strong>Availability:</strong> confirm with supplier`,
+                fitment: 'Exact fitment is not verified in this demo catalog. Confirm against the VIN and supplier catalogue.',
+                warranty: 'Warranty terms must be confirmed with the supplier before an order is accepted.',
+                delivery: 'Delivery timing and local availability are confirmed when staff provide a quote.'
             };
             const detailTabsApi = M.initPillTabs(body.querySelector('#detailTabs'), (val) => {
                 body.querySelector('#detailTabContent').innerHTML = panes[val] || panes.overview;
             });
             const detailGalApi = M.initCarouselDepth(body.querySelector('#detailGalleryCarousel'), { slideWidth: 280 });
             setTimeout(() => { detailTabsApi?.refresh(); detailGalApi?.refresh(); }, 80);
+            M.initMagneticButtons(foot);
             foot.querySelector('#drawerAddPartBtn')?.addEventListener('click', () => {
                 addToCart(part.id);
                 openDrawer('cartDrawer');
@@ -1002,8 +1134,7 @@
                     Total: <strong class="tabular-nums">${formatPrice(ord.total)}</strong>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;">
-                    <span class="desk-hint">Assigned specialists</span>
-                    ${M.renderAvatarFanOut(ord.team, { small: true, label: 'Order specialists' })}
+                    <span class="desk-hint">Staff assignment pending review</span>
                 </div>`;
             foot.innerHTML = `<button type="button" class="btn btn-ghost btn-full" id="drawerInvoiceBtn"><i class="fas fa-file-arrow-down"></i><span>Download Invoice</span></button>`;
             foot.querySelector('#drawerInvoiceBtn')?.addEventListener('click', () => downloadInvoice(ord.summary, ord.id, ord.total));
@@ -1026,8 +1157,8 @@
         const nameInput = document.getElementById('vinRequestName');
         const phoneInput = document.getElementById('vinRequestPhone');
         const vinInput = document.getElementById('vinInput');
-        if (vin.length !== 17) {
-            vinInput.setCustomValidity('Enter a 17-character VIN or chassis number.');
+        if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) {
+            vinInput.setCustomValidity('Enter a valid 17-character VIN or chassis number.');
             vinInput.reportValidity();
             vinInput.setCustomValidity('');
             return;
@@ -1036,30 +1167,59 @@
 
         statusHeader.classList.remove('is-verified');
         statusIcon.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-        statusTitle.textContent = 'Saving fitment request...';
+        statusTitle.textContent = 'Checking VIN catalog...';
         decodedEl.textContent = vin;
-
-        progressButtons.fitment?.start(null, { doneText: 'Request Saved' }).then(async (ok) => {
-            if (!ok) return;
+        let lookup = null;
+        let lookupError = '';
+        let saveError = '';
+        let savedRequest = null;
+        progressButtons.fitment?.start(async (setProgress) => {
+            setProgress(8);
             try {
-                const request = await window.NyumbaStore.addRequest({
-                    type: 'vin-upload',
-                    customerName: nameInput.value.trim(),
-                    phone: phoneInput.value.trim(),
-                    vin,
-                    notes: 'Please confirm exact genuine OEM part numbers, VIN fitment, and local availability.'
+                const response = await fetch('/api/fitment', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({vin}) });
+                const body = await response.json();
+                if (!response.ok) throw new Error(body.error || 'Live VIN lookup unavailable.');
+                lookup = body;
+            } catch (error) { lookupError = error.message; }
+            setProgress(55);
+            try { savedRequest = await window.NyumbaStore.addRequest({
+                type:'vin-upload', customerName:nameInput.value.trim(), phone:phoneInput.value.trim(), vin,
+                attachmentPath:pendingAttachmentPath || '',
+                notes:lookup ? `Live catalog match: ${String(lookup.matchSummary||'VIN decoded').slice(0,300)}. Please confirm exact supplier part numbers, pricing, and local availability.` : `Live catalog lookup unavailable (${lookupError}). Please confirm exact OEM fitment, pricing, and local availability manually.`
+            }); } catch (error) { saveError = error.message; return false; }
+            pendingAttachmentPath = null;
+            setProgress(100);
+            return true;
+        }, { doneText:'Request Saved' }).then((ok) => {
+            if (!ok || !savedRequest) { if (saveError) { statusTitle.textContent='Could not save request'; resultsGrid.textContent=saveError; toast.push({title:'Could not save VIN request',desc:saveError,type:'danger'}); } return; }
+            const parts = Array.isArray(lookup?.parts) ? lookup.parts : [];
+            const supplierConfirmed = lookup?.source === 'supplier' && lookup.fitmentConfirmed === true && parts.length > 0;
+            statusHeader.classList.toggle('is-verified', supplierConfirmed);
+            statusIcon.innerHTML = supplierConfirmed ? '<i class="fas fa-circle-check" style="color:var(--accent-green);"></i>' : '<i class="fas fa-circle-question" style="color:var(--accent-amber);"></i>';
+            statusTitle.textContent = supplierConfirmed ? 'Supplier catalogue confirmed a fitment' : lookup ? 'VIN decoded; part fitment still needs review' : 'Request queued for staff review';
+            decodedEl.textContent = `${savedRequest.id} · ${lookup?.vehicle || vin} · ${supplierConfirmed ? 'supplier response received' : 'fitment not confirmed'}`;
+            resultsGrid.innerHTML = '';
+            if (parts.length) {
+                parts.forEach((part) => {
+                    const row = document.createElement('div');
+                    row.className = 'fitment-row';
+                    const title = String(part.name || part.description || 'Catalog part');
+                    const code = String(part.oem || part.partNumber || part.number || '');
+                    row.innerHTML = `<div class="fitment-row-icon"><i class="fas fa-gears"></i></div><div class="fitment-row-info"><div class="fitment-row-name">${escapeHtml(title)}</div><div class="fitment-row-sub">${escapeHtml(code)} · ${supplierConfirmed ? 'Supplier result' : 'Supplier confirmation required'}</div></div><span class="desk-badge desk-badge--amber">${supplierConfirmed ? 'Supplier fitment' : 'Review required'}</span>`;
+                    resultsGrid.appendChild(row);
                 });
-                statusIcon.innerHTML = '<i class="fas fa-circle-question" style="color:var(--accent-amber);"></i>';
-                statusTitle.textContent = 'Fitment request saved';
-                decodedEl.textContent = `${request.id} · ${vin} · manual OEM catalog confirmation pending`;
-                resultsGrid.innerHTML = `<div class="desk-empty">No OEM part number or fitment is assumed. The parts advisor will verify the exact manufacturer catalog entry and confirm local supply for this VIN.</div>`;
-                toast.push({ title: 'VIN request saved', desc: `${request.id} is now visible in the admin requests page.`, type: 'success' });
-            } catch (error) {
-                statusIcon.innerHTML = '<i class="fas fa-triangle-exclamation" style="color:var(--accent-red);"></i>';
-                statusTitle.textContent = 'Could not save request';
-                resultsGrid.innerHTML = `<div class="desk-empty">${escapeHtml(error.message)}</div>`;
-                toast.push({ title: 'Could not save VIN request', desc: error.message, type: 'danger' });
+            } else {
+                const row = document.createElement('div');
+                row.className = 'desk-empty';
+                row.textContent = lookupError ? `Request ${savedRequest.id} was saved. ${lookupError}` : `Request ${savedRequest.id} was saved. The provider returned no matched parts.`;
+                resultsGrid.appendChild(row);
             }
+            toast.push({ title:supplierConfirmed ? 'Supplier lookup completed' : lookup ? 'VIN decoded; fitment pending' : 'Fitment request saved', desc:`${savedRequest.id} is queued for staff confirmation.`, type:'success' });
+        }).catch((error) => {
+            statusIcon.innerHTML = '<i class="fas fa-triangle-exclamation" style="color:var(--accent-red);"></i>';
+            statusTitle.textContent = 'Could not save request';
+            resultsGrid.textContent = error.message;
+            toast.push({title:'Could not save VIN request',desc:error.message,type:'danger'});
         });
     }
 
@@ -1200,6 +1360,7 @@
                             focusFallback: document.getElementById('clearBuildHoldBtn'),
                             onDone: () => {
                                 state.buildList = state.buildList.filter((b) => b.id !== item.id);
+                                persistYardState().catch(reportYardSaveError);
                                 updateBuildTotalOdo();
                                 toast.push({ title: 'High-value build item removed', desc: item.title, type: 'danger' });
                                 if (!state.buildList.length) renderBuildList();
@@ -1215,6 +1376,7 @@
                     focusFallback: document.getElementById('clearBuildHoldBtn'),
                     onDone: () => {
                         state.buildList = state.buildList.filter((b) => b.id !== item.id);
+                        persistYardState().catch(reportYardSaveError);
                         updateBuildTotalOdo();
                         if (!state.buildList.length) renderBuildList();
                         toast.push({
@@ -1223,6 +1385,7 @@
                             type: 'info',
                             onUndo: () => {
                                 state.buildList.push(snap);
+                                persistYardState().catch(reportYardSaveError);
                                 renderBuildList();
                             }
                         });
@@ -1234,6 +1397,7 @@
         M.initDragList(list, {
             onReorder: (ids) => {
                 state.buildList.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+                persistYardState().catch(reportYardSaveError);
                 toast.push({ title: 'Build order updated', desc: 'Install sequence rearranged.', type: 'info' });
             }
         });
@@ -1260,7 +1424,8 @@
         M.initDragList(list, {
             onReorder: (ids) => {
                 state.pickQueue.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
-                toast.push({ title: 'Pick queue updated', desc: 'Warehouse sequence saved locally.', type: 'info' });
+                persistYardState().catch(reportYardSaveError);
+                toast.push({ title: 'Pick queue updated', desc: 'Warehouse sequence saved.', type: 'info' });
             }
         });
     }
@@ -1284,6 +1449,7 @@
         M.initDragList(list, {
             onReorder: (ids) => {
                 state.priorityJobs.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+                persistYardState().catch(reportYardSaveError);
                 toast.push({ title: 'Job priority updated', desc: 'Bay queue reordered.', type: 'info' });
             }
         });
@@ -1325,21 +1491,38 @@
             host.appendChild(row);
             const swipeCtrl = M.initSwipeRow(row);
 
-            row.querySelector('[data-act="dispatch"]')?.addEventListener('click', () => {
-                ord.status = 'Dispatched';
-                swipeCtrl?.close();
-                renderYardOrders();
-                toast.push({ title: 'Order dispatched', desc: `${ord.id} handed to courier.`, type: 'success' });
+            row.querySelector('[data-act="dispatch"]')?.addEventListener('click', async () => {
+                try {
+                    await window.NyumbaStore.updateRequest(ord.id, { status:'Dispatched' });
+                    ord.status = 'Dispatched'; swipeCtrl?.close(); renderYardOrders();
+                    toast.push({ title:'Order dispatched', desc:`${ord.id} handed to courier.`, type:'success' });
+                } catch (error) { toast.push({title:'Could not dispatch order',desc:error.message,type:'danger'}); }
             });
 
             row.querySelector('[data-act="archive"]')?.addEventListener('click', () => {
+                const orderIndex = state.orders.findIndex((order) => order.id === ord.id);
+                const archived = { id: ord.id, client: ord.customer, subject: ord.summary, date: 'Today' };
                 M.collapseAndRemove(row, {
-                    onDone: () => {
+                    focusFallback: document.querySelector('#deskTabs [data-value="orders"]'),
+                    onDone: async () => {
+                        try { await window.NyumbaStore.updateRequest(ord.id, {status:'Completed'}); } catch (error) { toast.push({title:'Could not archive order',desc:error.message,type:'danger'}); renderYardOrders(); return; }
                         state.orders = state.orders.filter((o) => o.id !== ord.id);
-                        state.archivedInquiries.unshift({ id: ord.id, client: ord.customer, subject: ord.summary, date: 'Today' });
+                        state.archivedInquiries.unshift(archived);
+                        persistYardState().catch(reportYardSaveError);
                         renderArchivedInquiries();
                         if (!state.orders.length) renderYardOrders();
-                        toast.push({ title: 'Order archived', desc: `${ord.id} moved to Archived tab.`, type: 'info' });
+                        toast.push({
+                            title: 'Order archived',
+                            desc: `${ord.id} moved to Archived tab.`,
+                            type: 'info',
+                            onUndo: () => {
+                                state.archivedInquiries = state.archivedInquiries.filter((item) => item.id !== archived.id);
+                                persistYardState().catch(reportYardSaveError);
+                                state.orders.splice(Math.min(orderIndex, state.orders.length), 0, ord);
+                                renderArchivedInquiries();
+                                renderYardOrders();
+                            }
+                        });
                     }
                 });
             });
@@ -1380,10 +1563,14 @@
             confirmedLabel: 'Cancelled',
             onConfirm: () => {
                 M.collapseAndRemove(rowEl, {
-                    onDone: () => {
+                    focusFallback: document.querySelector('#deskTabs [data-value="orders"]'),
+                    onDone: async () => {
+                        try { await window.NyumbaStore.updateRequest(ord.id, { status: 'Cancelled' }); }
+                        catch (error) { toast.push({ title: 'Could not cancel order', desc: error.message, type: 'danger' }); renderYardOrders(); return; }
                         state.orders = state.orders.filter((o) => o.id !== ord.id);
+                        ord.status = 'Cancelled';
                         if (!state.orders.length) renderYardOrders();
-                        toast.push({ title: 'Order cancelled', desc: `${ord.id} removed.`, type: 'danger' });
+                        toast.push({ title: 'Order cancelled', desc: `${ord.id} was marked cancelled.`, type: 'danger' });
                     }
                 });
             }
@@ -1418,7 +1605,7 @@
                         </div>
                     </div>
                     <div class="desk-row-right">
-                        ${M.renderAvatarFanOut(qt.team, { small: true, label: 'Quote specialists' })}
+                        <span class="desk-hint">Staff assignment pending</span>
                         <button type="button" class="m-hold-btn m-hold-btn--compact" data-cancel-qt>
                             <span class="m-hold-fill"></span>
                             <span class="m-hold-content"><i class="fas fa-xmark"></i><span class="m-hold-text">Hold Cancel</span></span>
@@ -1434,7 +1621,9 @@
                 confirmedLabel: 'Cancelled',
                 onConfirm: () => {
                     M.collapseAndRemove(row, {
-                        onDone: () => {
+                        focusFallback: document.querySelector('#deskTabs [data-value="quotes"]'),
+                        onDone: async () => {
+                            try { await window.NyumbaStore.updateRequest(qt.id, {status:'Cancelled'}); } catch (error) { toast.push({title:'Could not cancel quote',desc:error.message,type:'danger'}); renderQuoteRequests(); return; }
                             state.quoteRequests = state.quoteRequests.filter((q) => q.id !== qt.id);
                             if (!state.quoteRequests.length) renderQuoteRequests();
                             toast.push({ title: 'Quote cancelled', desc: `${qt.id} removed.`, type: 'danger' });
@@ -1443,17 +1632,36 @@
                 }
             });
 
-            row.querySelector('[data-act="dispatch"]')?.addEventListener('click', () => {
-                swipeCtrl?.close();
-                toast.push({ title: 'Quote dispatched', desc: `Sent PDF quote to ${qt.client}.`, type: 'success' });
+            row.querySelector('[data-act="dispatch"]')?.addEventListener('click', async () => {
+                try {
+                    await window.NyumbaStore.updateRequest(qt.id, {status:'Dispatched'});
+                    swipeCtrl?.close(); toast.push({title:'Quote marked as dispatched',desc:`${qt.id} is marked Dispatched. Send the PDF through the configured notification provider.`,type:'success'});
+                } catch (error) { toast.push({title:'Could not dispatch quote',desc:error.message,type:'danger'}); }
             });
             row.querySelector('[data-act="archive"]')?.addEventListener('click', () => {
+                const quoteIndex = state.quoteRequests.findIndex((quote) => quote.id === qt.id);
+                const archived = { id: qt.id, client: qt.client, subject: qt.items, date: 'Today' };
                 M.collapseAndRemove(row, {
-                    onDone: () => {
+                    focusFallback: document.querySelector('#deskTabs [data-value="quotes"]'),
+                    onDone: async () => {
+                        try { await window.NyumbaStore.updateRequest(qt.id, {status:'Completed'}); } catch (error) { toast.push({title:'Could not archive quote',desc:error.message,type:'danger'}); renderQuoteRequests(); return; }
                         state.quoteRequests = state.quoteRequests.filter((q) => q.id !== qt.id);
-                        state.archivedInquiries.unshift({ id: qt.id, client: qt.client, subject: qt.items, date: 'Today' });
+                        state.archivedInquiries.unshift(archived);
+                        persistYardState().catch(reportYardSaveError);
                         renderArchivedInquiries();
                         if (!state.quoteRequests.length) renderQuoteRequests();
+                        toast.push({
+                            title: 'Quote archived',
+                            desc: `${qt.id} moved to Archived tab.`,
+                            type: 'info',
+                            onUndo: () => {
+                                state.archivedInquiries = state.archivedInquiries.filter((item) => item.id !== archived.id);
+                                persistYardState().catch(reportYardSaveError);
+                                state.quoteRequests.splice(Math.min(quoteIndex, state.quoteRequests.length), 0, qt);
+                                renderArchivedInquiries();
+                                renderQuoteRequests();
+                            }
+                        });
                     }
                 });
             });
@@ -1499,8 +1707,11 @@
             row.querySelector('[data-act="quote"]')?.addEventListener('click', () => addToCart(obj.id));
             row.querySelector('[data-act="remove"]')?.addEventListener('click', () => {
                 M.collapseAndRemove(row, {
+                    focusFallback: document.querySelector('#deskTabs [data-value="quotes"]'),
                     onDone: () => {
                         state.wishlist.delete(key);
+                        wishlistTouched = true;
+                        persistWishlist();
                         updateHeaderCounts();
                         if (!state.wishlist.size) renderWishlistRows();
                         toast.push({
@@ -1509,6 +1720,8 @@
                             type: 'info',
                             onUndo: () => {
                                 state.wishlist.add(key);
+                                wishlistTouched = true;
+                                persistWishlist();
                                 updateHeaderCounts();
                                 renderWishlistRows();
                             }
@@ -1543,8 +1756,10 @@
             row.querySelector('[data-del-arc]')?.addEventListener('click', () => {
                 const snap = Object.assign({}, item);
                 M.collapseAndRemove(row, {
+                    focusFallback: document.querySelector('#deskTabs [data-value="archived"]'),
                     onDone: () => {
                         state.archivedInquiries = state.archivedInquiries.filter((a) => a.id !== item.id);
+                        persistYardState().catch(reportYardSaveError);
                         if (!state.archivedInquiries.length) renderArchivedInquiries();
                         toast.push({
                             title: 'Archived inquiry cleared',
@@ -1552,6 +1767,7 @@
                             type: 'info',
                             onUndo: () => {
                                 state.archivedInquiries.unshift(snap);
+                                persistYardState().catch(reportYardSaveError);
                                 renderArchivedInquiries();
                             }
                         });
@@ -1622,10 +1838,19 @@
             setTimeout(() => {
                 screen?.classList.add('hidden');
                 setTimeout(() => { if (screen) screen.style.display = 'none'; }, 580);
-                // #13 Hero Headline reveal once screen clears
-                M.textDecode(document.getElementById('heroHeadline'), 'Precision Cars & Genuine Parts', { duration: 540 });
+                // #13 Hero Headline reveal once screen clears, then restore #8 Magnetic Type span
+                const heroEl = document.getElementById('heroHeadline');
+                M.textDecode(heroEl, 'Precision Cars & Genuine Parts', { duration: 540 });
+                setTimeout(() => {
+                    if (!heroEl) return;
+                    heroEl.innerHTML = 'Precision Cars &amp; <span class="sig-mag-type" data-mag-type>Genuine Parts</span>';
+                    M.initSignatureVisuals(heroEl);
+                }, M.prefersReducedMotion() ? 20 : 580);
             }, 650);
         });
+
+        // Signature Visual Effects (Exploded View, Before/After, 3D Flip, X-Ray, Split-Flap, Dither)
+        M.initSignatureVisuals(document);
 
         // #11 Dark Mode Wipe
         M.initThemeToggle(document.getElementById('themeToggleBtn'), {
@@ -1636,7 +1861,8 @@
         M.initSearchExpand(document.getElementById('headerSearch'), { onQuery: handleHeaderSearch });
 
         // #15 Avatar Fan-Out stacks
-        document.getElementById('deskSpecialistsStack').innerHTML = M.renderAvatarFanOut(D.specialists, { label: 'Assigned yard specialists' });
+        const specialists = document.getElementById('deskSpecialistsStack');
+        if (specialists) specialists.textContent = 'Staff assignment appears after a request is reviewed.';
 
         // #6 Button to Progress controls (initialized before #3 Magnetic so inner wrapper stays live)
         progressButtons.fitment = M.initProgressButton(document.getElementById('checkFitmentBtn'), { doneText: 'Request Saved' });
@@ -1699,11 +1925,15 @@
                 const items = Array.from(document.querySelectorAll('#buildList > .m-drag-item'));
                 if (!items.length) return;
                 items.forEach((el, idx) => {
-                    setTimeout(() => M.collapseAndRemove(el), idx * 55);
+                    setTimeout(() => M.collapseAndRemove(el, {
+                        focusFallback: document.getElementById('clearBuildHoldBtn')
+                    }), idx * 55);
                 });
                 setTimeout(() => {
                     state.buildList = [];
+                    persistYardState().catch(reportYardSaveError);
                     renderBuildList();
+                    document.getElementById('clearBuildHoldBtn')?.focus();
                     toast.push({ title: 'Saved build cleared', desc: 'All staged parts removed.', type: 'danger' });
                 }, items.length * 55 + 480);
             }
@@ -1770,46 +2000,49 @@
             const file = fileInput.files && fileInput.files[0];
             if (!file) return;
             const statusEl = document.getElementById('logbookStatus');
-            progressButtons.upload.start((setProgress) => new Promise((resolve) => {
-                const reader = new FileReader();
-                let realDone = false;
-                reader.onprogress = (ev) => {
-                    if (ev.lengthComputable) setProgress(Math.min(85, (ev.loaded / ev.total) * 85));
-                };
-                reader.onloadend = () => {
-                    realDone = true;
-                    let pct = 85;
-                    const step = () => {
-                        pct += 5;
-                        setProgress(Math.min(100, pct));
-                        if (pct < 100) setTimeout(step, 55);
-                        else resolve(true);
-                    };
-                    step();
-                };
-                reader.onerror = () => resolve(false);
-                reader.readAsDataURL(file);
-                setTimeout(() => { if (!realDone) setProgress(45); }, 180);
-            }), { doneText: 'Uploaded' }).then(async (ok) => {
-                if (ok) {
-                    statusEl.innerHTML = `${M.createCheckmarkSvg({ size: 'sm', playing: true, label: 'File Selected' })} <span>${escapeHtml(file.name)} selected (filename saved only)</span>`;
-                    statusEl.style.display = 'inline-flex';
-                    statusEl.style.alignItems = 'center';
-                    statusEl.style.gap = '6px';
-                    try {
-                        const req = await window.NyumbaStore.addRequest({
-                            type: 'vin-upload',
-                            customerName: document.getElementById('vinRequestName').value.trim() || 'Storefront visitor',
-                            phone: document.getElementById('vinRequestPhone').value.trim(),
-                            notes: 'Logbook file selected for VIN / fitment review. Only the filename is saved by this static demo.',
-                            vin: document.getElementById('vinInput').value.trim(),
-                            fileName: file.name
-                        });
-                        toast.push({ title: 'Logbook request saved', desc: `${req.id} · ${file.name} queued for specialist review.`, type: 'success' });
-                    } catch (error) {
-                        toast.push({ title: 'Could not save request', desc: error.message, type: 'danger' });
-                    }
-                }
+            const allowed = new Set(['application/pdf','image/jpeg','image/png','image/webp']);
+            if (!allowed.has(file.type) || file.size > 10 * 1024 * 1024) {
+                toast.push({title:'File not accepted',desc:'Choose a PDF, JPEG, PNG, or WebP file no larger than 10 MB.',type:'warning'});
+                fileInput.value = '';
+                return;
+            }
+            let uploadedPath = '';
+            let uploadError = '';
+            progressButtons.upload.start(async (setProgress) => {
+                try {
+                const configResponse = await fetch('/api/config');
+                const config = await configResponse.json();
+                if (!configResponse.ok) throw new Error(config.error || 'Storage is unavailable.');
+                const folder = crypto.randomUUID();
+                const fileId = crypto.randomUUID();
+                const ext = ({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type];
+                uploadedPath = `${folder}/${fileId}.${ext}`;
+                await new Promise((resolve, reject) => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('POST', `${config.supabaseUrl}/storage/v1/object/logbook-uploads/${uploadedPath}`);
+                    xhr.setRequestHeader('apikey', config.publishableKey);
+                    xhr.setRequestHeader('Content-Type', file.type);
+                    xhr.upload.onprogress = (event) => { if (event.lengthComputable) setProgress(Math.min(95, event.loaded / event.total * 95)); };
+                    xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error('Upload failed. Please retry.'));
+                    xhr.onerror = () => reject(new Error('Upload connection failed.'));
+                    xhr.onabort = () => reject(new Error('Upload canceled.'));
+                    xhr.send(file);
+                });
+                setProgress(100);
+                return true;
+                } catch (error) { uploadError=error.message; return false; }
+            }, {doneText:'Uploaded'}).then((ok) => {
+                if (!ok) { statusEl.textContent=uploadError||'Upload failed.'; statusEl.style.display='inline-flex'; toast.push({title:'Could not upload file',desc:statusEl.textContent,type:'danger'}); return; }
+                pendingAttachmentPath = uploadedPath;
+                statusEl.textContent = `${file.name} uploaded securely. Submit the VIN request to attach it.`;
+                statusEl.style.display = 'inline-flex';
+                statusEl.style.alignItems = 'center';
+                statusEl.style.gap = '6px';
+            }).catch((error) => {
+                pendingAttachmentPath = null;
+                statusEl.textContent = error.message;
+                statusEl.style.display = 'inline-flex';
+                toast.push({title:'Could not upload file',desc:error.message,type:'danger'});
             });
         });
 
@@ -1827,57 +2060,135 @@
                 return;
             }
             if (!document.getElementById('checkoutForm')?.reportValidity()) return;
-            progressButtons.submitOrder.start(null, { doneText: 'Request Sent' }).then(async (ok) => {
-                if (!ok) return;
-                try {
-                    const record = await createCartRequest(state.vehicleCart ? 'car-purchase' : 'parts-order');
-                    if (record) completeCartRequest(record, 'Purchase Request Sent');
-                } catch (error) {
-                    toast.push({ title: 'Could not save request', desc: error.message, type: 'danger' });
-                }
+            let record = null;
+            let requestError = '';
+            progressButtons.submitOrder.start(async (setProgress) => {
+                setProgress(10);
+                try { record = await createCartRequest(state.vehicleCart ? 'car-purchase' : 'parts-order'); setProgress(100); return !!record; }
+                catch (error) { requestError=error.message; return false; }
+            }, { doneText: 'Request Sent' }).then((ok) => {
+                if (ok && record) completeCartRequest(record, 'Purchase Request Sent');
+                else if (requestError) toast.push({ title: 'Could not save request', desc: requestError, type: 'danger' });
             });
         });
 
         document.getElementById('requestQuoteDrawerBtn')?.addEventListener('click', () => {
             if (!state.cart.length && !state.vehicleCart) return;
             if (!document.getElementById('checkoutForm')?.reportValidity()) return;
-            progressButtons.requestQuote.start(null, { doneText: 'Quote Sent' }).then(async (ok) => {
-                if (!ok) return;
-                try {
-                    const record = await createCartRequest('quote');
-                    if (record) completeCartRequest(record, 'Quote Request Sent');
-                } catch (error) {
-                    toast.push({ title: 'Could not save quote request', desc: error.message, type: 'danger' });
-                }
+            let record = null;
+            let requestError = '';
+            progressButtons.requestQuote.start(async (setProgress) => {
+                setProgress(10);
+                try { record = await createCartRequest('quote'); setProgress(100); return !!record; }
+                catch (error) { requestError=error.message; return false; }
+            }, { doneText: 'Quote Sent' }).then((ok) => {
+                if (ok && record) completeCartRequest(record, 'Quote Request Sent');
+                else if (requestError) toast.push({ title: 'Could not save quote request', desc: requestError, type: 'danger' });
             });
         });
 
-        // Inquiry form (#6 + #18 replacing alert)
-        document.getElementById('inquiryForm')?.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            progressButtons.inquiry.start(null, { doneText: 'Inquiry Sent' }).then(async (ok) => {
-                if (!ok) return;
-                const box = document.getElementById('inquiryConfirmBox');
-                const host = document.getElementById('inquiryCheckHost');
-                try {
-                    const request = await window.NyumbaStore.addRequest({
-                        type: 'inquiry',
-                        customerName: form.querySelector('#inqName').value.trim(),
-                        phone: form.querySelector('#inqPhone').value.trim(),
-                        email: form.querySelector('#inqEmail').value.trim(),
-                        notes: `${form.querySelector('#carInterest').value}: ${form.querySelector('#inqNotes').value.trim()}`
-                    });
-                    host.innerHTML = M.createCheckmarkSvg({ size: 'md', playing: true, label: 'Quote Request Sent' });
-                    box.classList.add('is-visible');
-                    toast.push({ title: 'Inquiry saved', desc: `${request.id} is now visible in the admin requests page.`, type: 'success' });
-                    form.reset();
-                    document.getElementById('carInterest').value = 'general';
-                } catch (error) {
-                    toast.push({ title: 'Could not save inquiry', desc: error.message, type: 'danger' });
-                }
+        // Guided Parts Finder Stepper (One-Question-At-A-Time + #6 + #18)
+        const finderForm = document.getElementById('inquiryForm');
+        if (finderForm) {
+            const TOTAL_STEPS = 5;
+            let currentStep = 1;
+            const finderState = {
+                category: 'Brakes & Rotors',
+                condition: 'Genuine OEM',
+                budget: 35000,
+                delivery: 'Yard Pickup'
+            };
+
+            const budgetSlider = M.initVelocitySlider(document.getElementById('finderBudgetSliderWrap'), {
+                formatValue: (v) => formatPrice(v),
+                onChange: (v) => { finderState.budget = v; }
             });
-        });
+
+            const stepBadge = document.getElementById('finderStepBadge');
+            const progressFill = document.getElementById('finderProgressFill');
+            const backBtn = document.getElementById('finderBackBtn');
+            const nextBtn = document.getElementById('finderNextBtn');
+            const submitBtn = document.getElementById('submitInquiryBtn');
+
+            function showStep(n) {
+                currentStep = Math.max(1, Math.min(TOTAL_STEPS, n));
+                finderForm.querySelectorAll('[data-finder-step]').forEach((el) => {
+                    el.classList.toggle('is-active', Number(el.dataset.finderStep) === currentStep);
+                });
+                if (stepBadge) stepBadge.textContent = `STEP ${currentStep} OF ${TOTAL_STEPS}`;
+                if (progressFill) progressFill.style.transform = `scaleX(${(currentStep / TOTAL_STEPS).toFixed(2)})`;
+                if (backBtn) backBtn.style.visibility = currentStep > 1 ? 'visible' : 'hidden';
+                if (nextBtn) nextBtn.style.display = currentStep < TOTAL_STEPS ? 'inline-flex' : 'none';
+                if (submitBtn) submitBtn.style.display = currentStep === TOTAL_STEPS ? 'inline-flex' : 'none';
+                if (currentStep === 3) budgetSlider?.update();
+            }
+
+            finderForm.querySelectorAll('[data-vehicle-preset]').forEach((chip) => {
+                chip.addEventListener('click', () => {
+                    const inp = document.getElementById('finderVehicleInput');
+                    if (inp) { inp.value = chip.dataset.vehiclePreset; inp.focus(); }
+                });
+            });
+
+            function bindRadioGroup(attr, key) {
+                const btns = finderForm.querySelectorAll(`[${attr}]`);
+                btns.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        btns.forEach((b) => { b.classList.remove('is-selected'); b.setAttribute('aria-checked', 'false'); });
+                        btn.classList.add('is-selected');
+                        btn.setAttribute('aria-checked', 'true');
+                        finderState[key] = btn.getAttribute(attr);
+                    });
+                });
+            }
+            bindRadioGroup('data-finder-cat', 'category');
+            bindRadioGroup('data-finder-cond', 'condition');
+            bindRadioGroup('data-finder-deliv', 'delivery');
+
+            backBtn?.addEventListener('click', () => showStep(currentStep - 1));
+            nextBtn?.addEventListener('click', () => {
+                if (currentStep === 1) {
+                    const vInp = document.getElementById('finderVehicleInput');
+                    if (vInp && !vInp.reportValidity()) return;
+                }
+                showStep(currentStep + 1);
+            });
+
+            finderForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (!finderForm.reportValidity()) return;
+                const vehicle = document.getElementById('finderVehicleInput')?.value.trim() || 'Unspecified vehicle';
+                const name = finderForm.querySelector('#inqName').value.trim();
+                const phone = finderForm.querySelector('#inqPhone').value.trim();
+                const email = finderForm.querySelector('#inqEmail').value.trim();
+                const extra = finderForm.querySelector('#inqNotes').value.trim();
+                const summaryLine = `${vehicle} | ${finderState.category} | ${finderState.condition} | Max ${formatPrice(finderState.budget)} | ${finderState.delivery} | ${name} (${phone})`;
+                let request = null;
+                let requestError = '';
+                progressButtons.inquiry.start(async (setProgress) => {
+                    setProgress(10);
+                    try {
+                        request = await window.NyumbaStore.addRequest({ type:'inquiry', customerName:name, phone, email, notes:extra ? `${summaryLine} - ${extra}` : summaryLine });
+                        setProgress(100);
+                        return true;
+                    } catch (error) { requestError=error.message; return false; }
+                }, { doneText:'Request Sent' }).then((ok) => {
+                    if (!ok) {
+                        if (requestError) toast.push({title:'Could not save request',desc:requestError,type:'danger'});
+                        return;
+                    }
+                    const box = document.getElementById('inquiryConfirmBox');
+                    const host = document.getElementById('inquiryCheckHost');
+                    const summaryEl = document.getElementById('finderStaffSummary');
+                    host.innerHTML = M.createCheckmarkSvg({ size:'md', playing:true, label:'Parts Request Sent' });
+                    if (summaryEl) summaryEl.textContent = `${request.id}: ${summaryLine}`;
+                    box.classList.add('is-visible');
+                    toast.push({title:'Parts finder request saved',desc:`${request.id} queued for yard staff.`,type:'success'});
+                    finderForm.reset();
+                    showStep(1);
+                });
+            });
+        }
 
         // Scroll AOS observer
         const observer = new IntersectionObserver((entries) => {
@@ -1886,6 +2197,45 @@
             });
         }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
         document.querySelectorAll('[data-aos]').forEach((el) => observer.observe(el));
+
+
+        const yardLoginForm = document.getElementById('yardDeskLoginForm');
+        yardLoginForm?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = document.getElementById('yardDeskLoginBtn');
+            const errorHost = document.getElementById('yardDeskLoginError');
+            button.disabled = true;
+            button.textContent = 'Signing in...';
+            errorHost.hidden = true;
+            try {
+                const response = await fetch('/api/admin/login', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: yardLoginForm.elements.email.value.trim(), password: yardLoginForm.elements.password.value })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Sign in failed.');
+                window.NyumbaStore.setToken(result.access_token);
+                const [requestRows, savedState] = await Promise.all([window.NyumbaStore.loadRequests(), window.NyumbaStore.loadYardState()]);
+                yardRevision = savedState.revision;
+                state.buildList = Array.isArray(savedState.state.buildList) ? savedState.state.buildList : [];
+                state.pickQueue = Array.isArray(savedState.state.pickQueue) ? savedState.state.pickQueue : [];
+                state.priorityJobs = Array.isArray(savedState.state.priorityJobs) ? savedState.state.priorityJobs : [];
+                state.archivedInquiries = Array.isArray(savedState.state.archivedInquiries) ? savedState.state.archivedInquiries : [];
+                state.orders = requestRows.filter((r) => ['car-purchase','parts-order'].includes(r.type) && !['Cancelled','Completed'].includes(r.status)).map((r) => ({ id:r.id, customer:r.customerName, summary:r.vehicle?.name || (r.items||[]).map((i) => i.name).join(', ') || r.type, total:Number(r.total)||0, status:r.status }));
+                state.quoteRequests = requestRows.filter((r) => r.type === 'quote' && !['Cancelled','Completed'].includes(r.status)).map((r) => ({ id:r.id, client:r.customerName, items:(r.items||[]).map((i) => i.name).join(', ') || 'Quote review', total:Number(r.total)||0, team:D.specialists }));
+                document.getElementById('yardDeskLogin').hidden = true;
+                document.getElementById('yardDeskPanel').hidden = false;
+                renderBuildList(); renderPickQueue(); renderPriorityJobs(); renderYardOrders(); renderQuoteRequests(); renderArchivedInquiries();
+                updateHeaderCounts();
+            } catch (error) {
+                window.NyumbaStore.setToken('');
+                errorHost.textContent = error.message;
+                errorHost.hidden = false;
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Sign in';
+            }
+        });
 
         // Initial render
         populateCarInterestOptions();
@@ -1902,5 +2252,6 @@
         renderArchivedInquiries();
         updateHeaderCounts();
         updateCalculatorOutputs();
+        restoreWishlist();
     });
 })();

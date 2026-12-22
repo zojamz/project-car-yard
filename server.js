@@ -5,9 +5,15 @@ const root = __dirname;
 const types = { '.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml' };
 const handlers = {
   '/api/requests': require('./api/requests'),
+  '/api/config': require('./api/config'),
+  '/api/fitment': require('./api/fitment'),
+  '/api/guest-session': require('./api/guest-session'),
+  '/api/shortlist': require('./api/shortlist'),
   '/api/admin/login': require('./api/admin/login'),
   '/api/admin/session': require('./api/admin/session'),
-  '/api/admin/requests': require('./api/admin/requests')
+  '/api/admin/requests': require('./api/admin/requests'),
+  '/api/admin/yard-state': require('./api/admin/yard-state'),
+  '/api/admin/attachment': require('./api/admin/attachment')
 };
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);

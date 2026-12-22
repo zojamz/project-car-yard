@@ -8,7 +8,7 @@
     const M = window.NyumbaMotion;
     const S = window.NyumbaStore;
 
-    const STATUSES = ['New', 'Reviewed', 'Approved', 'In Workshop', 'Dispatched', 'Completed'];
+    const STATUSES = ['New', 'Reviewed', 'Approved', 'In Workshop', 'Dispatched', 'Completed', 'Cancelled'];
     const TYPE_LABELS = {
         'car-purchase': 'Car & Custom Build',
         'parts-order': 'OEM Parts Order',
@@ -179,7 +179,7 @@
                     onClick: async () => {
                         try {
                             await S.updateRequest(req.id, { status: st });
-                            toast.push({ title: 'Status updated', desc: `${req.id} ? ${st}`, type: 'success' });
+                            toast.push({ title: 'Status updated', desc: `${req.id} | ${st}`, type: 'success' });
                         } catch (error) {
                             toast.push({ title: 'Could not update status', desc: error.message, type: 'danger' });
                         }
@@ -192,6 +192,7 @@
                 confirmedLabel: 'Deleted',
                 onConfirm: () => {
                     M.collapseAndRemove(card, {
+                        focusFallback: document.getElementById('adminSearchInput'),
                         onDone: async () => {
                             try {
                                 await S.deleteRequest(req.id);
@@ -201,6 +202,7 @@
                                 toast.push({ title: 'Could not remove request', desc: error.message, type: 'danger' });
                                 renderRequests();
                             }
+
                         }
                     });
                 }
@@ -260,6 +262,10 @@
                 </div>`;
         }
 
+        const attachmentHtml = req.attachmentPath
+            ? '<button type="button" class="btn btn-ghost btn-sm" id="openRequestAttachmentBtn"><i class="fas fa-file-arrow-up"></i><span>Open private attachment</span></button>'
+            : '';
+
         body.innerHTML = `
             <div class="admin-manifest-grid">
                 <div class="admin-manifest-item"><strong>Type</strong>${escapeHtml(TYPE_LABELS[req.type] || req.type)}</div>
@@ -272,6 +278,7 @@
             ${req.notes ? `<div class="admin-manifest-item"><strong>Customer Notes</strong>${escapeHtml(req.notes)}</div>` : ''}
             ${custHtml}
             ${itemsHtml}
+            ${attachmentHtml}
             <div>
                 <label class="filter-slider-label" for="adminNoteInput" style="margin-bottom:6px;">Internal Admin Notes</label>
                 <textarea id="adminNoteInput" class="admin-note-area" placeholder="Add bay assignment, payment ref, or follow-up notes...">${escapeHtml(req.adminNotes || '')}</textarea>
@@ -287,6 +294,23 @@
         document.getElementById('drawerBackdrop').classList.add('is-open');
         document.getElementById('adminDetailDrawer').classList.add('is-open');
         M.applySkeletonHandoff(body, 'drawer', 150);
+
+        body.querySelector('#openRequestAttachmentBtn')?.addEventListener('click', async (event) => {
+            const button = event.currentTarget;
+            const tab = window.open('about:blank', '_blank');
+            if (tab) tab.opener = null;
+            button.disabled = true;
+            try {
+                const url = await S.getAttachmentUrl(req.attachmentPath);
+                if (tab) tab.location.href = url;
+                else window.location.assign(url);
+            } catch (error) {
+                tab?.close();
+                toast.push({ title: 'Could not open attachment', desc: error.message, type: 'danger' });
+            } finally {
+                button.disabled = false;
+            }
+        });
 
         const saveBtn = foot.querySelector('#saveAdminNoteBtn');
         const prog = M.initProgressButton(saveBtn, { doneText: 'Saved' });

@@ -5,13 +5,18 @@
     let requests = [];
     const listeners = new Set();
     let pollTimer = null;
+    let guestToken = '';
+    let guestRefreshToken = '';
+    let guestSessionPromise = null;
+    let guestSessionFailure = null;
+    let guestRetryAt = 0;
 
-    async function api(path, options = {}) {
+    async function api(path, options = {}, bearerToken = token) {
         const response = await fetch(path, {
             ...options,
             headers: {
                 'Content-Type': 'application/json',
-                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
                 ...(options.headers || {})
             }
         });
@@ -29,6 +34,50 @@
     function startPolling() {
         if (pollTimer) clearInterval(pollTimer);
         pollTimer = setInterval(() => loadRequests().catch(() => {}), 10000);
+    }
+    async function loadYardState() {
+        return api('/api/admin/yard-state');
+    }
+    async function saveYardState(state, revision) {
+        return api('/api/admin/yard-state', { method: 'PUT', body: JSON.stringify({ state, revision }) });
+    }
+    async function getAttachmentUrl(path) {
+        const result = await api(`/api/admin/attachment?path=${encodeURIComponent(path)}`);
+        return result.url;
+    }
+    async function ensureGuestSession() {
+        if (guestToken) return guestToken;
+        if (guestSessionFailure && Date.now() < guestRetryAt) throw guestSessionFailure;
+        if (!guestSessionPromise) {
+            guestSessionPromise = (async () => {
+                try {
+                    try { guestRefreshToken = localStorage.getItem('project-car-yard-guest-refresh') || ''; } catch (_) {}
+                    const response = await api('/api/guest-session', {
+                        method: 'POST',
+                        body: JSON.stringify(guestRefreshToken ? { refreshToken: guestRefreshToken } : {})
+                    }, '');
+                    guestToken = response.access_token;
+                    guestRefreshToken = response.refresh_token;
+                    guestSessionFailure = null;
+                    try { localStorage.setItem('project-car-yard-guest-refresh', guestRefreshToken); } catch (_) {}
+                    return guestToken;
+                } catch (error) {
+                    guestSessionFailure = error;
+                    guestRetryAt = Date.now() + 60000;
+                    throw error;
+                }
+            })().finally(() => { guestSessionPromise = null; });
+        }
+        return guestSessionPromise;
+    }
+    async function loadShortlist() {
+        const guest = await ensureGuestSession();
+        const result = await api('/api/shortlist', {}, guest);
+        return Array.isArray(result.items) ? result.items : [];
+    }
+    async function saveShortlist(items) {
+        const guest = await ensureGuestSession();
+        return api('/api/shortlist', { method: 'PUT', body: JSON.stringify({ items }) }, guest);
     }
     async function addRequest(payload) {
         const result = await api('/api/requests', { method: 'POST', body: JSON.stringify(payload) });
@@ -54,8 +103,14 @@
     }
     global.NyumbaStore = {
         setToken(value) { token = value || ''; },
+        hasToken() { return !!token; },
         getRequests() { return requests.slice(); },
         loadRequests,
+        loadYardState,
+        saveYardState,
+        getAttachmentUrl,
+        loadShortlist,
+        saveShortlist,
         startPolling,
         addRequest,
         updateRequest,

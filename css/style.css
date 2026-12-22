@@ -1,5 +1,4 @@
 /* Modern Dual-Theme Stylesheet - Nyumba Motors Car Yard & Parts Desk */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 :root,
 [data-theme="dark"] {
@@ -71,12 +70,31 @@ html {
 }
 
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background: var(--bg-primary);
     color: var(--text-primary);
     line-height: 1.65;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
+}
+
+.hero-title,
+.section-title,
+.car-title,
+.part-title,
+.drawer-head h3,
+.sig-kit-title {
+    font-family: 'Inter Display', 'Inter Tight', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.028em;
+}
+
+.part-oem,
+.car-stock-code,
+.sku-badge {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
 
 .container {

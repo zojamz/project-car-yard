@@ -1908,6 +1908,656 @@
     .m-avatar-stack--sm:hover .m-avatar-item:not(:first-child) {
         margin-left: 4px;
     }
+
+    .sig-mag-type {
+        display: inline-block;
+        transition: transform 220ms var(--ease-mech);
+        will-change: transform;
+    }
+}
+
+/* ============================================================================
+   SIGNATURE VISUAL EFFECTS (Site B — Mechanical, Engineered, High-Precision)
+   ============================================================================ */
+
+/* Hero Layout & Top Meta */
+.hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: center;
+    gap: 36px;
+    position: relative;
+    z-index: 2;
+}
+
+.hero-grid .hero-content {
+    text-align: left;
+    max-width: 100%;
+    padding: 0;
+}
+
+.hero-grid .hero-buttons {
+    justify-content: flex-start;
+}
+
+.hero-top-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.hero-top-meta .hero-badge {
+    margin-bottom: 0;
+}
+
+/* Signature #5: Split-Flap Yard Board */
+.sig-split-flap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    background: #0d0e15;
+    border: 1px solid rgba(99, 102, 241, 0.45);
+    color: #e2e8f0;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+.sig-flap-prefix {
+    color: var(--accent-primary);
+}
+
+.sig-flap-cell {
+    display: inline-block;
+    min-width: 108px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #1a1c2b 0%, #141521 49%, #0f101a 50%, #171927 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    text-align: center;
+    transform-origin: center center;
+    will-change: transform, opacity;
+}
+
+.sig-flap-cell.is-flipping {
+    animation: sig-flap-turn 260ms var(--ease-mech);
+}
+
+@keyframes sig-flap-turn {
+    0%   { transform: perspective(260px) rotateX(0deg); opacity: 1; }
+    45%  { transform: perspective(260px) rotateX(-85deg); opacity: 0.35; }
+    100% { transform: perspective(260px) rotateX(0deg); opacity: 1; }
+}
+
+/* Signature #4: Clip-Path Hero Reveal */
+.sig-hero-reveal {
+    clip-path: inset(0 100% 0 0 round 16px);
+    opacity: 0.2;
+    transition: clip-path 680ms var(--ease-out-expo), opacity 420ms var(--ease-mech);
+    will-change: clip-path, opacity;
+}
+
+.sig-hero-reveal.is-revealed {
+    clip-path: inset(0 0% 0 0 round 16px);
+    opacity: 1;
+}
+
+/* Signature #2: Before / After Hero Divider */
+.sig-hero-showcase {
+    width: 100%;
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+}
+
+.sig-compare {
+    position: relative;
+    height: 310px;
+    user-select: none;
+    touch-action: pan-y;
+    cursor: ew-resize;
+    --split-pos: 54%;
+}
+
+.sig-compare-layer {
+    position: absolute;
+    inset: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.sig-compare-after {
+    background: radial-gradient(circle at 70% 45%, rgba(99, 102, 241, 0.22), var(--bg-secondary) 70%);
+}
+
+.sig-compare-before {
+    background: radial-gradient(circle at 30% 45%, rgba(100, 116, 139, 0.2), #0e1017 72%);
+    clip-path: inset(0 calc(100% - var(--split-pos)) 0 0);
+}
+
+.sig-compare-spec-tag {
+    align-self: flex-start;
+    font-size: 0.68rem;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: rgba(15, 23, 42, 0.85);
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sig-compare-after .sig-compare-spec-tag {
+    align-self: flex-end;
+    border-color: rgba(99, 102, 241, 0.55);
+    color: #c7d2fe;
+}
+
+.sig-compare-graphic {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+}
+
+.sig-compare-graphic svg {
+    width: 100%;
+    max-width: 300px;
+    height: auto;
+}
+
+.sig-compare-graphic img {
+    width: min(100%, 520px);
+    height: 178px;
+    object-fit: cover;
+    border-radius: 12px;
+}
+
+.sig-compare-caption {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.8rem;
+}
+
+.sig-compare-caption strong {
+    color: #ffffff;
+    font-family: 'Inter Display', 'Inter Tight', sans-serif;
+}
+
+.sig-compare-caption span {
+    color: #94a3b8;
+    font-size: 0.74rem;
+}
+
+.sig-compare-after .sig-compare-caption {
+    text-align: right;
+}
+
+.sig-compare-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--split-pos);
+    width: 2px;
+    background: var(--accent-primary);
+    box-shadow: 0 0 18px rgba(99, 102, 241, 0.7);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.sig-compare-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: var(--accent-primary);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* Signature #9: Halftone-to-Streak Dither Accent Band */
+.sig-dither-band {
+    height: 28px;
+    width: 100%;
+    background-image:
+        radial-gradient(circle, rgba(99, 102, 241, 0.45) 1.25px, transparent 1.25px),
+        linear-gradient(90deg, transparent 0%, rgba(99, 102, 241, 0.14) 50%, transparent 100%);
+    background-size: 14px 14px, 100% 100%;
+    background-position: var(--dither-shift, 0px) 0, 0 0;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    opacity: 0.75;
+}
+
+/* Signature #7: Cylinder Carousel (Desktop 3D, Mobile Flat Snap) */
+@media (min-width: 769px) {
+    .sig-cylinder .m-carousel-viewport {
+        perspective: 1200px;
+    }
+
+    .sig-cylinder .m-carousel-slide {
+        transform-style: preserve-3d;
+    }
+
+    .sig-cylinder .m-carousel-slide.is-near {
+        transform: scale(0.9) rotateY(14deg) translateZ(-28px);
+    }
+
+    .sig-cylinder .m-carousel-slide.is-far {
+        transform: scale(0.8) rotateY(24deg) translateZ(-64px);
+    }
+}
+
+/* Signature #1: Exploded View Parts Assembly */
+.sig-exploded-section {
+    padding: 72px 0;
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.sig-exploded-stage {
+    margin-top: 28px;
+    padding: 44px 20px;
+    border-radius: 16px;
+    background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.12), var(--bg-card) 75%);
+    border: 1px solid var(--border-color);
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.sig-exploded-stack {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: calc(var(--explode, 0) * 32px) 0;
+    transition: padding 120ms linear;
+}
+
+.sig-layer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    will-change: transform;
+    transition: transform 90ms linear;
+}
+
+.sig-layer--4 { transform: translate3d(0, calc(var(--explode, 0) * -28px), 0); }
+.sig-layer--3 { transform: translate3d(0, calc(var(--explode, 0) * -14px), 0); }
+.sig-layer--2 { transform: translate3d(0, 0, 0); }
+.sig-layer--1 { transform: translate3d(0, calc(var(--explode, 0) * 14px), 0); }
+.sig-layer--0 { transform: translate3d(0, calc(var(--explode, 0) * 28px), 0); }
+
+.sig-layer-plate {
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.sig-layer-plate .sku-badge {
+    font-size: 0.68rem;
+    color: var(--accent-primary);
+}
+
+.sig-layer-photo {
+    width: 76px;
+    height: 62px;
+    flex: 0 0 76px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.sig-layer-plate strong {
+    font-family: 'Inter Display', 'Inter Tight', sans-serif;
+    font-size: 0.94rem;
+}
+
+.sig-callout {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    opacity: calc(0.28 + var(--explode, 0) * 0.72);
+    white-space: nowrap;
+}
+
+.sig-callout-line {
+    width: 28px;
+    height: 1px;
+    background: var(--accent-primary);
+}
+
+/* Signature #3 (3D Product Flip) & #6 (Spotlight Inspection X-Ray) */
+.sig-engineering-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.sig-flip-wrap {
+    perspective: 1200px;
+    min-height: 250px;
+}
+
+.sig-flip-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 250px;
+    transform-style: preserve-3d;
+    transition: transform 540ms var(--ease-mech);
+}
+
+.sig-flip-wrap.is-flipped .sig-flip-inner {
+    transform: rotateY(180deg);
+}
+
+.sig-flip-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    padding: 20px;
+    border-radius: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.sig-flip-back {
+    transform: rotateY(180deg);
+    background: var(--bg-secondary);
+    border-color: rgba(99, 102, 241, 0.45);
+}
+
+.sig-eng-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.sig-eng-top .sku-badge {
+    font-size: 0.68rem;
+    color: var(--accent-primary);
+}
+
+.sig-eng-visual {
+    font-size: 2.6rem;
+    color: var(--accent-primary);
+    opacity: 0.88;
+    margin: 10px 0;
+}
+
+.sig-eng-visual img {
+    display: block;
+    width: 100%;
+    max-height: 138px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.footer-image-credits {
+    margin: 18px 0 0;
+    color: var(--text-secondary);
+    font-size: .78rem;
+}
+
+.footer-image-credits summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.footer-image-credits p { max-width: 920px; line-height: 1.65; }
+.footer-image-credits a { color: var(--accent-primary); }
+
+.sig-spec-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.sig-spec-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.82rem;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.sig-spec-list li span {
+    color: var(--text-secondary);
+}
+
+/* Signature #6: Spotlight Inspection X-Ray */
+.sig-xray-card {
+    position: relative;
+    min-height: 250px;
+    border-radius: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    --xray-x: 50%;
+    --xray-y: 50%;
+    --xray-r: 0px;
+}
+
+.sig-xray-base,
+.sig-xray-reveal {
+    padding: 20px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.sig-xray-reveal {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at var(--xray-x) var(--xray-y), rgba(99, 102, 241, 0.22), #0b0d17 72%);
+    color: #e2e8f0;
+    clip-path: circle(var(--xray-r) at var(--xray-x) var(--xray-y));
+    pointer-events: none;
+    transition: clip-path 180ms var(--ease-mech);
+}
+
+.sig-xray-card.is-xray-locked .sig-xray-reveal {
+    --xray-r: 140%;
+}
+
+/* One-Question-At-A-Time Guided Parts Finder Stepper */
+.finder-stepper {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 24px;
+}
+
+.finder-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.finder-head .sku-badge {
+    font-size: 0.7rem;
+    color: var(--accent-primary);
+    white-space: nowrap;
+}
+
+.finder-progress-track {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    overflow: hidden;
+}
+
+.finder-progress-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--gradient-primary);
+    transform-origin: left center;
+    transition: transform 280ms var(--ease-mech);
+}
+
+.finder-step {
+    display: none;
+}
+
+.finder-step.is-active {
+    display: block;
+    animation: finder-step-in 240ms var(--ease-mech);
+}
+
+@keyframes finder-step-in {
+    from { opacity: 0; transform: translateX(10px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+.finder-q {
+    font-family: 'Inter Display', 'Inter Tight', sans-serif;
+    font-size: 1.15rem;
+    margin-bottom: 6px;
+}
+
+.finder-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.finder-chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-mech), color var(--dur-fast) var(--ease-mech);
+}
+
+.finder-chip:hover {
+    border-color: var(--accent-primary);
+    color: var(--text-primary);
+}
+
+.finder-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.finder-cards--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.finder-card {
+    padding: 14px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 0.84rem;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-mech), background-color var(--dur-fast) var(--ease-mech);
+}
+
+.finder-card i {
+    color: var(--accent-primary);
+    font-size: 1.05rem;
+}
+
+.finder-card span {
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+}
+
+.finder-card.is-selected {
+    border-color: var(--accent-primary);
+    background: rgba(99, 102, 241, 0.14);
+}
+
+.finder-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+}
+
+.finder-staff-summary {
+    margin-top: 6px;
+    font-size: 0.8rem;
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    padding: 8px 10px;
+    border-radius: 8px;
+}
+
+@media (max-width: 960px) {
+    .hero-grid,
+    .sig-engineering-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sig-layer {
+        grid-template-columns: 1fr;
+    }
+
+    .sig-callout {
+        padding-left: 10px;
+    }
+}
+
+@media (max-width: 600px) {
+    .finder-cards--3 {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* ----------------------------------------------------------------------------
@@ -1990,6 +2640,31 @@
     .m-theme-icon {
         transition: opacity 100ms linear !important;
         transform: none !important;
+    }
+
+    .sig-hero-reveal {
+        clip-path: none !important;
+        opacity: 1 !important;
+        transition: none !important;
+    }
+
+    .sig-flap-cell.is-flipping,
+    .finder-step.is-active {
+        animation: none !important;
+    }
+
+    .sig-flip-inner {
+        transition: transform 140ms linear !important;
+    }
+
+    .sig-cylinder .m-carousel-slide.is-near,
+    .sig-cylinder .m-carousel-slide.is-far {
+        transform: scale(0.94) !important;
+    }
+
+    .sig-mag-type {
+        transform: none !important;
+        transition: none !important;
     }
 
     @keyframes m-reduced-fade-out {

@@ -19,6 +19,19 @@
         }[ch]));
     }
 
+    function defaultCustomization() {
+        return {
+            ambientLight: { name: 'Off', hex: '#64748b' },
+            seatStyle: { name: 'Factory seats' },
+            seatMaterial: { name: 'Factory material' },
+            seatColor: { name: 'Factory colour', hex: '#1e293b' },
+            screen: { name: 'Factory screen' },
+            bodyKit: { name: 'Factory exterior' },
+            wheels: { name: 'Factory wheels' },
+            wrap: { name: 'Factory paint', hex: '#e2e8f0' }
+        };
+    }
+
     function carPlaceholderSvg(car) {
         return `<div class="car-image-placeholder" style="display:none;flex-direction:column;gap:6px;padding:16px;text-align:center;">
             <i class="fas fa-car-side" style="font-size:2.4rem;color:var(--accent-primary);"></i>
@@ -33,11 +46,11 @@
     const state = {
         cars: D.cars.slice(),
         parts: D.parts.map((p) => Object.assign({}, p)),
-        wishlist: new Set(['P-101', 'CAR-3']),
-        cart: [
-            { id: 'P-102', qty: 2 },
-            { id: 'P-104', qty: 1 }
-        ],
+        wishlist: new Set(['CAR-3']),
+        cart: [],
+        vehicleCart: null,
+        customization: defaultCustomization(),
+        customerDraft: { name: '', phone: '', email: '', notes: '' },
         buildList: D.initialBuildList.map((b) => Object.assign({}, b)),
         pickQueue: D.initialPickQueue.map((q) => Object.assign({}, q)),
         priorityJobs: D.initialPriorityJobs.map((j) => Object.assign({}, j)),
@@ -62,7 +75,7 @@
        Counters & Live Stock Odometer Sync
        ------------------------------------------------------------------------ */
     function updateHeaderCounts() {
-        const cartQty = state.cart.reduce((sum, item) => sum + item.qty, 0);
+        const cartQty = state.cart.reduce((sum, item) => sum + item.qty, 0) + (state.vehicleCart ? 1 : 0);
         M.renderOdometer(document.getElementById('cartCount'), String(cartQty));
         M.renderOdometer(document.getElementById('wishlistCount'), String(state.wishlist.size));
         const liveUnits = state.parts.reduce((s, p) => s + p.stockCount, 0);
@@ -73,10 +86,17 @@
     function updateCartTotalOdo() {
         const total = state.cart.reduce((sum, entry) => {
             const p = state.parts.find((x) => x.id === entry.id);
-            return sum + (p ? p.price * entry.qty : 0);
+            return sum + (p && !p.quoteOnly ? p.price * entry.qty : 0);
         }, 0);
         const el = document.getElementById('cartTotalOdo');
-        if (el) M.renderOdometer(el, formatPrice(total));
+        if (el) {
+            const needsQuote = !!(state.vehicleCart && state.vehicleCart.priceOnRequest) ||
+                state.cart.some((entry) => {
+                    const part = state.parts.find((item) => item.id === entry.id);
+                    return part && part.quoteOnly;
+                });
+            M.renderOdometer(el, `${formatPrice(total)}${needsQuote ? ' · final quote required' : ''}`);
+        }
     }
 
     function updateBuildTotalOdo() {
@@ -116,7 +136,7 @@
     }
 
     /* ------------------------------------------------------------------------
-       #19 Carousel Depth: Recently Arrived Vehicles & Featured Parts
+       #19 Carousel Depth: Featured Vehicle Models & Parts
        ------------------------------------------------------------------------ */
     function renderArrivalsCarousel() {
         const track = document.getElementById('arrivalsTrack');
@@ -127,13 +147,13 @@
                     <div class="showcase-card-img">
                         <img src="${car.image}" alt="${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
                         ${carPlaceholderSvg(car)}
-                        <span class="car-badge ${car.inStock ? '' : 'car-badge--transit'}" style="position:absolute;top:12px;left:12px;">${car.inStock ? escapeHtml(car.grade) : 'IN TRANSIT'}</span>
+                        <span class="car-badge ${car.inStock ? '' : 'car-badge--transit'}" style="position:absolute;top:12px;left:12px;">${escapeHtml(car.availabilityLabel || (car.inStock ? car.grade : 'IN TRANSIT'))}</span>
                     </div>
                     <div class="showcase-card-body">
                         <div class="showcase-card-title">${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}</div>
                         <div class="showcase-card-meta">
                             <span class="tabular-nums">${escapeHtml(car.mileage)} · ${escapeHtml(car.transmission)}</span>
-                            <span class="showcase-price tabular-nums">${formatPrice(car.price)}</span>
+                            <span class="showcase-price tabular-nums">${car.priceOnRequest ? 'Price on request' : formatPrice(car.price)}</span>
                         </div>
                         <button type="button" class="btn btn-ghost btn-sm" data-open-car="${car.id}" style="margin-top:auto;">
                             <i class="fas fa-images"></i><span>Inspect Gallery &amp; Specs</span>
@@ -160,13 +180,13 @@
                     </div>
                     <div class="showcase-card-body">
                         <div class="part-oem-row">
-                            <span class="part-oem">${escapeHtml(part.oem)}</span>
+                            <span class="part-oem">${escapeHtml(part.quoteOnly ? 'VIN match required' : part.oem)}</span>
                             <span class="tag-chip">${escapeHtml(part.oemType)}</span>
                         </div>
                         <div class="showcase-card-title">${escapeHtml(part.name)}</div>
                         <div class="showcase-card-meta">
                             <span>${escapeHtml(part.category)}</span>
-                            <span class="showcase-price tabular-nums">${formatPrice(part.price)}</span>
+                            <span class="showcase-price tabular-nums">${part.quoteOnly ? 'Quote after VIN check' : formatPrice(part.price)}</span>
                         </div>
                         <button type="button" class="btn btn-primary btn-sm" data-quick-add-part="${part.id}" style="margin-top:auto;">
                             <i class="fas fa-plus"></i><span>Add to Quote</span>
@@ -193,9 +213,22 @@
             if (!existingValues.has(label)) {
                 const opt = document.createElement('option');
                 opt.value = label;
-                opt.textContent = `${label} (${formatPrice(car.price)})`;
+                opt.textContent = `${label} (${car.priceOnRequest ? 'price on request' : formatPrice(car.price)})`;
                 select.appendChild(opt);
             }
+        });
+    }
+
+    function populatePartVehicleOptions() {
+        const select = document.getElementById('partVehicleFilter');
+        if (!select) return;
+        select.innerHTML = '<option value="all">All Vehicles</option>';
+        const labels = Array.from(new Set(state.cars.map((car) => `${car.make} ${car.model}`)));
+        labels.forEach((label) => {
+            const option = document.createElement('option');
+            option.value = label;
+            option.textContent = label;
+            select.appendChild(option);
         });
     }
 
@@ -220,7 +253,7 @@
                     <img src="${car.image}" alt="${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
                     ${carPlaceholderSvg(car)}
                     <div class="car-card-topbar">
-                        <span class="car-badge ${car.inStock ? '' : 'car-badge--transit'}">${car.inStock ? escapeHtml(car.condition.toUpperCase() + ' · ' + car.grade) : 'IN TRANSIT'}</span>
+                        <span class="car-badge ${car.inStock ? '' : 'car-badge--transit'}">${escapeHtml(car.availabilityLabel || (car.inStock ? car.condition.toUpperCase() + ' · ' + car.grade : 'IN TRANSIT'))}</span>
                         <div class="car-top-actions">
                             ${M.renderLiquidHeart(liked, `Save ${car.year} ${car.make} ${car.model}`)}
                             <button type="button" class="card-menu-btn" data-car-menu="${car.id}" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">
@@ -246,19 +279,19 @@
                     <p class="car-description">${escapeHtml(car.description)}</p>
                     <div class="car-footer-meta">
                         ${M.renderAvatarFanOut(car.team, { small: true, label: 'Assigned specialists' })}
-                        <span class="tag-chip">${car.inStock ? 'Ready in Yard' : 'ETA 10 Days'}</span>
+                        <span class="tag-chip">${escapeHtml(car.availabilityLabel || (car.inStock ? 'Ready in Yard' : 'Availability on request'))}</span>
                     </div>
                     <div class="car-card-actions">
                         <button type="button" class="btn-inquire" data-open-car="${car.id}"><i class="fas fa-eye"></i><span>View Specs</span></button>
-                        <button type="button" class="btn btn-primary btn-sm" data-inquire-car="${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}">
-                            <i class="fas fa-calculator"></i><span>Estimate / Reserve</span>
+                        <button type="button" class="btn btn-primary btn-sm" data-customize-car="${car.id}">
+                            <i class="fas fa-wand-magic-sparkles"></i><span>Customize &amp; Add to Cart</span>
                         </button>
                     </div>
                 </div>`;
 
             carsGrid.appendChild(card);
 
-            M.renderOdometer(card.querySelector('[data-odo-price]'), formatPrice(car.price));
+            M.renderOdometer(card.querySelector('[data-odo-price]'), car.priceOnRequest ? 'Price on request' : formatPrice(car.price));
 
             // Liquid heart (#10)
             const heartBtn = card.querySelector('[data-heart-btn]');
@@ -278,6 +311,7 @@
             });
 
             card.querySelector('[data-open-car]')?.addEventListener('click', () => openDetailDrawer('car', car.id));
+            card.querySelector('[data-customize-car]')?.addEventListener('click', () => addCarToCart(car.id));
             card.querySelector('[data-inquire-car]')?.addEventListener('click', () => {
                 selectCarForCalculator(car);
                 inquireAboutCar(`${car.year} ${car.make} ${car.model}`);
@@ -319,24 +353,29 @@
 
         let filtered = state.cars.filter((car) => {
             if (makeVal !== 'all' && car.make !== makeVal) return false;
-            if (priceBracket === '0-600000' && car.price >= 600000) return false;
-            if (priceBracket === '600000-900000' && (car.price < 600000 || car.price > 900000)) return false;
-            if (priceBracket === '900000-1300000' && (car.price < 900000 || car.price > 1300000)) return false;
-            if (priceBracket === '1300000+' && car.price <= 1300000) return false;
+            if (car.price > 0 && priceBracket === '0-600000' && car.price >= 600000) return false;
+            if (car.price > 0 && priceBracket === '600000-900000' && (car.price < 600000 || car.price > 900000)) return false;
+            if (car.price > 0 && priceBracket === '900000-1300000' && (car.price < 900000 || car.price > 1300000)) return false;
+            if (car.price > 0 && priceBracket === '1300000+' && car.price <= 1300000) return false;
             if (yearVal === '2021-2024' && (car.year < 2021 || car.year > 2024)) return false;
+            if (yearVal === '2025-2026' && (car.year < 2025 || car.year > 2026)) return false;
             if (yearVal === '2018-2020' && (car.year < 2018 || car.year > 2020)) return false;
             if (yearVal === '2015-2017' && (car.year < 2015 || car.year > 2017)) return false;
             if (yearVal === '2012-2014' && (car.year < 2012 || car.year > 2014)) return false;
             if (inStockOnly && !car.inStock) return false;
             if (warrantyOnly && !car.warranty) return false;
             if (refubOnly && car.condition !== 'Refurbished') return false;
-            if (car.price > maxPrice) return false;
+            if (car.price > 0 && car.price > maxPrice) return false;
             if (car.mileageNum > maxMileage) return false;
             return true;
         });
 
-        if (sortVal === 'price-asc') filtered.sort((a, b) => a.price - b.price);
-        else if (sortVal === 'price-desc') filtered.sort((a, b) => b.price - a.price);
+        if (sortVal === 'price-asc' || sortVal === 'price-desc') {
+            filtered.sort((a, b) => {
+                if (!!a.priceOnRequest !== !!b.priceOnRequest) return a.priceOnRequest ? 1 : -1;
+                return sortVal === 'price-asc' ? a.price - b.price : b.price - a.price;
+            });
+        }
         else if (sortVal === 'mileage-asc') filtered.sort((a, b) => a.mileageNum - b.mileageNum);
 
         displayCars(filtered, withSkeleton);
@@ -396,8 +435,8 @@
 
         list.forEach((part, idx) => {
             const liked = state.wishlist.has(part.id);
-            const stockClass = part.stockCount === 0 ? 'stock-pill--out' : part.stockCount <= 4 ? 'stock-pill--low' : '';
-            const stockLabel = part.stockCount === 0 ? 'Out of Stock' : `${part.stockCount} in stock`;
+            const stockClass = !part.quoteOnly && part.stockCount === 0 ? 'stock-pill--out' : part.stockCount <= 4 ? 'stock-pill--low' : '';
+            const stockLabel = part.quoteOnly ? 'VIN quote' : part.stockCount === 0 ? 'Out of Stock' : `${part.stockCount} in stock`;
 
             const card = document.createElement('article');
             card.className = 'part-card';
@@ -405,7 +444,7 @@
                 <div class="part-visual">
                     ${D.partSchematicSvg(part.schema, '#6366f1')}
                     <div class="car-card-topbar">
-                        <span class="car-badge">${escapeHtml(part.oemType)} · ${escapeHtml(part.condition)}</span>
+                        <span class="car-badge">${escapeHtml(part.make || part.oemType)} · Genuine OEM</span>
                         <div class="car-top-actions">
                             ${M.renderLiquidHeart(liked, `Shortlist ${part.name}`)}
                             <button type="button" class="card-menu-btn" data-part-menu="${part.id}" aria-label="Part actions" aria-haspopup="menu" aria-expanded="false">
@@ -425,15 +464,15 @@
                         ${part.warranty ? '<span class="tag-chip">Warranty</span>' : ''}
                     </div>
                     <div class="part-suppliers-row">
-                        <span>Verified Suppliers</span>
+                        <span>OEM source requested</span>
                         ${M.renderAvatarFanOut(part.suppliers, { small: true, label: 'Supplier brands' })}
                     </div>
                     <div class="part-footer">
                         <div class="part-price" data-part-price></div>
-                        <button type="button" class="btn btn-primary btn-sm" data-order-part="${part.id}" data-motion="magnetic" data-mag-strength="0.2" data-mag-inner="0.14" ${part.stockCount === 0 ? 'disabled' : ''}>
+                        <button type="button" class="btn btn-primary btn-sm" data-order-part="${part.id}" data-motion="magnetic" data-mag-strength="0.2" data-mag-inner="0.14" ${part.stockCount === 0 && !part.quoteOnly ? 'disabled' : ''}>
                             <span class="m-magnetic-inner">
                                 <i class="fas fa-cart-plus"></i>
-                                <span>${part.stockCount === 0 ? 'Restocking' : 'Order Part'}</span>
+                                <span>${part.quoteOnly ? 'Add to Quote' : part.stockCount === 0 ? 'Restocking' : 'Order Part'}</span>
                             </span>
                         </button>
                     </div>
@@ -441,7 +480,7 @@
 
             grid.appendChild(card);
 
-            M.renderOdometer(card.querySelector('[data-part-price]'), formatPrice(part.price));
+            M.renderOdometer(card.querySelector('[data-part-price]'), part.quoteOnly ? 'Quote after VIN check' : formatPrice(part.price));
 
             card.querySelector('[data-heart-btn]')?.addEventListener('click', (e) => {
                 toggleWishlist(part.id, part.name, e.currentTarget);
@@ -504,13 +543,140 @@
     /* ------------------------------------------------------------------------
        Quote / Cart Drawer (#2, #6, #12, #18, #20)
        ------------------------------------------------------------------------ */
+    function customizationOptionsFor(car) {
+        const makeKits = {
+            Toyota: ['TRD-style aero package', 'Modellista-style body kit', 'Locally fitted lip & spoiler set'],
+            Nissan: ['NISMO-style aero package', 'Locally fitted lip & spoiler set'],
+            Honda: ['Modulo-style aero package', 'Locally fitted lip & spoiler set'],
+            Mazda: ['Mazda accessory-style aero', 'Locally fitted lip & spoiler set'],
+            Subaru: ['STI-style aero package', 'Locally fitted lip & spoiler set'],
+            Lexus: ['F SPORT-style exterior package', 'Locally fitted lip & spoiler set'],
+            'Mercedes-Benz': ['AMG-style exterior package', 'Locally fitted lip & spoiler set'],
+            Audi: ['S line-style exterior package', 'Locally fitted lip & spoiler set'],
+            BMW: ['M Sport-style aero package', 'Locally fitted lip & spoiler set'],
+            'Land Rover': ['Black exterior styling pack', 'Locally fitted running boards & trim'],
+            Volkswagen: ['R-Line-style exterior package', 'Locally fitted lip & spoiler set']
+        };
+        const kits = makeKits[car.make] || ['Model-specific local body kit'];
+        return {
+            ambientLight: [
+                { name: 'Off', hex: '#64748b' },
+                { name: 'Ice blue', hex: '#38bdf8' },
+                { name: 'Violet', hex: '#8b5cf6' },
+                { name: 'Warm amber', hex: '#f59e0b' },
+                { name: 'Red', hex: '#ef4444' }
+            ],
+            seatStyle: [{ name: 'Factory seats' }, { name: 'Sport bucket seats' }],
+            seatMaterial: [{ name: 'Factory material' }, { name: 'Leather' }, { name: 'Fabric' }, { name: 'Alcantara / suede' }],
+            seatColor: [
+                { name: 'Black', hex: '#1e293b' },
+                { name: 'Saddle tan', hex: '#9a5b32' },
+                { name: 'Cream', hex: '#e7dcc8' },
+                { name: 'Burgundy', hex: '#7f1d3f' },
+                { name: 'Grey', hex: '#64748b' }
+            ],
+            screen: [{ name: 'Factory screen' }, { name: '10-inch infotainment upgrade' }, { name: '12-inch infotainment upgrade' }],
+            bodyKit: [{ name: 'Factory exterior' }].concat(kits.map((name) => ({ name }))),
+            wheels: [{ name: 'Factory wheels' }, { name: '18-inch sport alloys' }, { name: '20-inch sport alloys' }],
+            wrap: [
+                { name: 'Factory paint', hex: '#e2e8f0' },
+                { name: 'Satin black wrap', hex: '#171717' },
+                { name: 'Deep blue wrap', hex: '#1e3a8a' },
+                { name: 'Pearl white wrap', hex: '#f8fafc' },
+                { name: 'British racing green wrap', hex: '#14532d' }
+            ]
+        };
+    }
+
+    function customizationGroup(key, title, options, selected, swatches = false) {
+        const className = swatches ? 'custom-swatch-btn' : 'custom-opt-btn';
+        const hostClass = swatches ? 'custom-swatch-row' : 'custom-option-grid';
+        return `<div>
+            <div class="custom-group-title">${escapeHtml(title)} <span class="custom-opt-sub">Local availability &amp; fitment quoted</span></div>
+            <div class="${hostClass}">
+                ${options.map((option) => {
+                    const active = selected && selected.name === option.name;
+                    return `<button type="button" class="${className}${active ? ' is-selected' : ''}" data-custom-key="${key}" data-custom-name="${escapeHtml(option.name)}" data-custom-hex="${option.hex || ''}" aria-pressed="${active ? 'true' : 'false'}">
+                        ${swatches ? `<span class="custom-swatch-circle" style="background:${escapeHtml(option.hex || '#64748b')};"></span>` : ''}
+                        <span>${escapeHtml(option.name)}</span>
+                        ${swatches ? '' : '<span class="custom-opt-price">Quote after fitment</span>'}
+                    </button>`;
+                }).join('')}
+            </div>
+        </div>`;
+    }
+
+    function renderCustomizationStudio(car) {
+        const options = customizationOptionsFor(car);
+        const selected = state.customization;
+        const wrapColor = selected.wrap.hex || '#e2e8f0';
+        const ambientColor = selected.ambientLight.hex || '#64748b';
+        return `<section class="custom-section" id="cartCustomizationSection" aria-labelledby="cartCustomizationTitle">
+            <div class="section-badge">CUSTOMIZATION</div>
+            <h4 id="cartCustomizationTitle" class="section-title" style="font-size:1.35rem;margin:6px 0;">Build your ${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}</h4>
+            <p class="section-subtitle" style="font-size:0.82rem;margin-bottom:16px;">Configure interior and exterior options before sending your purchase request. Fitment, local supply, and final prices are confirmed by the team.</p>
+            <div class="custom-studio-grid">
+                <div class="custom-stage">
+                    <div class="custom-stage-header"><strong>Build preview</strong><span class="desk-hint">${escapeHtml(car.modelCode || car.model)} · Reference image</span></div>
+                    <div class="custom-preview-viewport" style="--wrap-tint:${escapeHtml(wrapColor)};--wrap-opacity:${selected.wrap.name === 'Factory paint' ? '0' : '0.22'};--ambient-color:${escapeHtml(ambientColor)};--ambient-glow:${escapeHtml(ambientColor)};">
+                        <img id="customPreviewImage" src="${car.image}" alt="${escapeHtml(car.year + ' ' + car.make + ' ' + car.model + ' exterior reference')}" onerror="this.style.display='none';">
+                        <div class="custom-wrap-tint"></div><div class="custom-ambient-overlay"></div><div class="custom-ambient-strip"></div>
+                        <div class="custom-hud-bar">
+                            <span class="custom-hud-chip"><span class="custom-hud-dot" style="background:${escapeHtml(wrapColor)}"></span>${escapeHtml(selected.wrap.name)}</span>
+                            <span class="custom-hud-chip">${escapeHtml(selected.bodyKit.name)}</span>
+                        </div>
+                    </div>
+                    <div class="custom-stage-thumbs">
+                        <button type="button" class="custom-thumb-card" data-custom-view="images/custom_interior_cockpit_1797942171299.jpg" data-view-label="Interior style reference">
+                            <img src="images/custom_interior_cockpit_1797942171299.jpg" alt="Interior customization style reference"><span class="custom-thumb-label">Interior reference</span>
+                        </button>
+                        <button type="button" class="custom-thumb-card" data-custom-view="images/custom_bucket_seats_1797942181457.jpg" data-view-label="Bucket seat style reference">
+                            <img src="images/custom_bucket_seats_1797942181457.jpg" alt="Bucket seat style reference"><span class="custom-thumb-label">Seat reference</span>
+                        </button>
+                        <button type="button" class="custom-thumb-card" data-custom-view="images/custom_exterior_bodykit_1797942192213.jpg" data-view-label="Body kit style reference">
+                            <img src="images/custom_exterior_bodykit_1797942192213.jpg" alt="Exterior body kit style reference"><span class="custom-thumb-label">Body kit reference</span>
+                        </button>
+                    </div>
+                    <p class="desk-hint" style="padding:0 16px 14px;">Reference photos illustrate style only; final parts and fitment are confirmed for this exact vehicle.</p>
+                </div>
+                <div class="custom-controls-panel">
+                    <div class="custom-group-title">Interior</div>
+                    ${customizationGroup('ambientLight', 'Ambient lighting', options.ambientLight, selected.ambientLight, true)}
+                    ${customizationGroup('seatStyle', 'Seat style', options.seatStyle, selected.seatStyle)}
+                    ${customizationGroup('seatMaterial', 'Seat material', options.seatMaterial, selected.seatMaterial)}
+                    ${customizationGroup('seatColor', 'Seat colour', options.seatColor, selected.seatColor, true)}
+                    ${customizationGroup('screen', 'Infotainment screen', options.screen, selected.screen)}
+                    <div class="custom-group-title">Exterior · NFS-inspired street styling</div>
+                    ${customizationGroup('bodyKit', `${car.make}-specific body kit`, options.bodyKit, selected.bodyKit)}
+                    ${customizationGroup('wheels', 'Wheels', options.wheels, selected.wheels)}
+                    ${customizationGroup('wrap', 'Paint / wrap colour', options.wrap, selected.wrap, true)}
+                    <div class="custom-price-box">
+                        <div class="custom-price-line"><span>Vehicle</span><strong>${car.priceOnRequest ? 'Price on request' : formatPrice(car.price)}</strong></div>
+                        <div class="custom-price-line"><span>Selected upgrades</span><strong>Priced after fitment &amp; local availability check</strong></div>
+                        <div class="custom-price-line custom-price-line--total"><span>Final purchase quote</span><strong>Confirmed by the team</strong></div>
+                    </div>
+                </div>
+            </div>
+        </section>`;
+    }
+
+    function addCarToCart(carId) {
+        const car = state.cars.find((item) => item.id === Number(carId));
+        if (!car) return;
+        state.vehicleCart = car;
+        state.customization = defaultCustomization();
+        renderCartDrawer();
+        openDrawer('cartDrawer');
+        toast.push({ title: 'Vehicle added to cart', desc: `${car.year} ${car.make} ${car.model} · Customize before requesting a quote.`, type: 'success' });
+    }
+
     function addToCart(partId) {
         const part = state.parts.find((p) => p.id === partId);
-        if (!part || part.stockCount <= 0) return;
+        if (!part || (!part.quoteOnly && part.stockCount <= 0)) return;
 
         const existing = state.cart.find((c) => c.id === partId);
         if (existing) {
-            if (existing.qty >= part.stockCount) {
+            if (!part.quoteOnly && existing.qty >= part.stockCount) {
                 toast.push({ title: 'Stock limit reached', desc: `Only ${part.stockCount} units of ${part.oem} available.`, type: 'warning' });
                 return;
             }
@@ -523,10 +689,10 @@
         toast.push({
             title: 'Added to quote',
             desc: `${part.name} (${part.oem})`,
-            type: part.stockCount <= 4 ? 'warning' : 'success'
+            type: part.quoteOnly ? 'info' : part.stockCount <= 4 ? 'warning' : 'success'
         });
 
-        if (part.stockCount <= 4) {
+        if (!part.quoteOnly && part.stockCount <= 4) {
             toast.push({
                 title: 'Low stock warning',
                 desc: `Only ${part.stockCount} left in Westlands Bay.`,
@@ -550,96 +716,117 @@
     function renderCartDrawer() {
         const body = document.getElementById('cartDrawerBody');
         const foot = document.getElementById('cartDrawerFoot');
-        if (!body) return;
+        if (!body || !foot) return;
+
+        const hasItems = state.cart.length > 0 || !!state.vehicleCart;
         foot.style.display = 'flex';
         body.innerHTML = '';
+        if (!hasItems) {
+            body.innerHTML = `<div class="desk-empty">Your cart is empty. Add a vehicle or request a genuine OEM part quote from the catalog.</div>`;
+        }
 
-        if (!state.cart.length) {
-            body.innerHTML = `<div class="desk-empty">Your parts quote is empty. Add OEM parts or service kits from the catalog.</div>`;
-            updateCartTotalOdo();
-            return;
+        if (state.vehicleCart) {
+            const car = state.vehicleCart;
+            const vehicleRow = document.createElement('div');
+            vehicleRow.className = 'cart-item';
+            vehicleRow.innerHTML = `
+                <div class="cart-item-info">
+                    <div class="cart-item-title">${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}</div>
+                    <div class="cart-item-sub">${escapeHtml(car.modelCode || car.stockCode)} · ${car.priceOnRequest ? 'Price and availability to be confirmed' : formatPrice(car.price)}</div>
+                </div>
+                <button type="button" class="icon-btn" data-remove-car aria-label="Remove vehicle from cart"><i class="fas fa-trash-alt"></i></button>`;
+            body.appendChild(vehicleRow);
+            vehicleRow.querySelector('[data-remove-car]').addEventListener('click', () => {
+                state.vehicleCart = null;
+                state.customization = defaultCustomization();
+                updateHeaderCounts();
+                renderCartDrawer();
+            });
+            body.insertAdjacentHTML('beforeend', renderCustomizationStudio(car));
         }
 
         state.cart.forEach((entry) => {
-            const part = state.parts.find((p) => p.id === entry.id);
+            const part = state.parts.find((item) => item.id === entry.id);
             if (!part) return;
-            const isHighValue = part.highValue || part.price * entry.qty >= HIGH_VALUE_THRESHOLD;
-
             const row = document.createElement('div');
             row.className = 'cart-item';
             row.dataset.cartId = part.id;
             row.innerHTML = `
                 <div class="cart-item-info">
                     <div class="cart-item-title">${escapeHtml(part.name)}</div>
-                    <div class="cart-item-sub">${escapeHtml(part.oem)} · <span data-line-odo></span></div>
+                    <div class="cart-item-sub">${escapeHtml(part.make)} · ${escapeHtml(part.oem)} · ${part.quoteOnly ? 'Exact part number and price pending VIN check' : formatPrice(part.price * entry.qty)}</div>
                 </div>
                 <div class="qty-stepper" role="group" aria-label="Quantity for ${escapeHtml(part.name)}">
                     <button type="button" data-dec aria-label="Decrease quantity">−</button>
                     <span>${entry.qty}</span>
                     <button type="button" data-inc aria-label="Increase quantity">+</button>
                 </div>
-                ${isHighValue
-                    ? `<button type="button" class="m-hold-btn m-hold-btn--compact" data-hold-remove>
-                            <span class="m-hold-fill"></span>
-                            <span class="m-hold-content"><i class="fas fa-trash-alt"></i><span class="m-hold-text">Hold</span></span>
-                       </button>`
-                    : `<button type="button" class="icon-btn" data-remove-direct aria-label="Remove ${escapeHtml(part.name)}"><i class="fas fa-trash-alt m-collapse-trash-icon"></i></button>`
-                }`;
-
+                <button type="button" class="icon-btn" data-remove-part aria-label="Remove ${escapeHtml(part.name)}"><i class="fas fa-trash-alt"></i></button>`;
             body.appendChild(row);
-            M.renderOdometer(row.querySelector('[data-line-odo]'), formatPrice(part.price * entry.qty));
-
-            row.querySelector('[data-dec]')?.addEventListener('click', () => {
+            row.querySelector('[data-dec]').addEventListener('click', () => {
                 if (entry.qty > 1) {
                     entry.qty -= 1;
-                    row.querySelector('.qty-stepper span').textContent = String(entry.qty);
-                    M.renderOdometer(row.querySelector('[data-line-odo]'), formatPrice(part.price * entry.qty));
+                    renderCartDrawer();
                     updateHeaderCounts();
-                    updateCartTotalOdo();
-                } else if (isHighValue) {
-                    toast.push({ title: 'High-value item', desc: 'Press and hold "Hold" button to remove safely.', type: 'warning' });
-                } else {
-                    removeCartItemReversible(row, entry, part);
                 }
             });
-
-            row.querySelector('[data-inc]')?.addEventListener('click', () => {
-                if (entry.qty < part.stockCount) {
+            row.querySelector('[data-inc]').addEventListener('click', () => {
+                if (part.quoteOnly || entry.qty < part.stockCount) {
                     entry.qty += 1;
-                    row.querySelector('.qty-stepper span').textContent = String(entry.qty);
-                    M.renderOdometer(row.querySelector('[data-line-odo]'), formatPrice(part.price * entry.qty));
+                    renderCartDrawer();
                     updateHeaderCounts();
-                    updateCartTotalOdo();
                 } else {
-                    toast.push({ title: 'Max stock reached', desc: `${part.stockCount} available.`, type: 'warning' });
+                    toast.push({ title: 'Stock limit reached', desc: `${part.stockCount} units available.`, type: 'warning' });
                 }
             });
-
-            const holdBtn = row.querySelector('[data-hold-remove]');
-            if (holdBtn) {
-                M.attachHoldToConfirm(holdBtn, {
-                    holdingLabel: 'Hold…',
-                    confirmedLabel: 'Removed',
-                    onConfirm: () => {
-                        M.collapseAndRemove(row, {
-                            focusFallback: document.getElementById('cartNavBtn'),
-                            onDone: () => {
-                                state.cart = state.cart.filter((c) => c.id !== part.id);
-                                updateHeaderCounts();
-                                updateCartTotalOdo();
-                                toast.push({ title: 'High-value part removed', desc: `${part.name} cleared from quote.`, type: 'danger' });
-                                if (!state.cart.length) renderCartDrawer();
-                            }
-                        });
-                    }
-                });
-            }
-
-            row.querySelector('[data-remove-direct]')?.addEventListener('click', () => {
-                removeCartItemReversible(row, entry, part);
+            row.querySelector('[data-remove-part]').addEventListener('click', () => {
+                state.cart = state.cart.filter((item) => item.id !== part.id);
+                updateHeaderCounts();
+                renderCartDrawer();
             });
         });
 
+        if (hasItems) {
+            body.insertAdjacentHTML('beforeend', `<form class="checkout-fields" id="checkoutForm">
+                <strong>Customer details</strong>
+                <input id="checkoutName" name="name" type="text" placeholder="Full name" autocomplete="name" required value="${escapeHtml(state.customerDraft.name)}">
+                <input id="checkoutPhone" name="phone" type="tel" placeholder="Phone number" autocomplete="tel" required value="${escapeHtml(state.customerDraft.phone)}">
+                <input id="checkoutEmail" name="email" type="email" placeholder="Email (optional)" autocomplete="email" value="${escapeHtml(state.customerDraft.email)}">
+                <textarea id="checkoutNotes" name="notes" placeholder="Notes or preferred specifications" rows="3">${escapeHtml(state.customerDraft.notes)}</textarea>
+                <p class="desk-hint">Submitting creates a request for the team to confirm genuine part fitment, price, local supply, and delivery. It is not a payment or confirmed purchase.</p>
+            </form>`);
+            body.querySelectorAll('#checkoutForm input, #checkoutForm textarea').forEach((input) => {
+                input.addEventListener('input', () => {
+                    state.customerDraft = {
+                        name: body.querySelector('#checkoutName').value,
+                        phone: body.querySelector('#checkoutPhone').value,
+                        email: body.querySelector('#checkoutEmail').value,
+                        notes: body.querySelector('#checkoutNotes').value
+                    };
+                });
+            });
+
+            body.querySelectorAll('[data-custom-key]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const value = { name: button.dataset.customName };
+                    if (button.dataset.customHex) value.hex = button.dataset.customHex;
+                    state.customization[button.dataset.customKey] = value;
+                    renderCartDrawer();
+                });
+            });
+            body.querySelectorAll('[data-custom-view]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const image = body.querySelector('#customPreviewImage');
+                    image.src = button.dataset.customView;
+                    image.alt = button.dataset.viewLabel;
+                });
+            });
+        }
+
+        const submitButton = document.getElementById('submitOrderBtn');
+        const quoteButton = document.getElementById('requestQuoteDrawerBtn');
+        if (submitButton) submitButton.disabled = !hasItems;
+        if (quoteButton) quoteButton.disabled = !hasItems;
         updateCartTotalOdo();
     }
 
@@ -726,19 +913,19 @@
                     <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="delivery">Delivery</button>
                 </div>
                 <div class="detail-tab-pane" id="detailTabContent">
-                    <strong>${escapeHtml(car.stockCode)}</strong> · VIN <code>${escapeHtml(car.vin)}</code><br>${escapeHtml(car.description)}<br>Price: <strong>${formatPrice(car.price)}</strong> · Mileage: ${escapeHtml(car.mileage)}.
+                    <strong>${escapeHtml(car.stockCode)}</strong> · VIN <code>${escapeHtml(car.vin || 'confirmed after vehicle selection')}</code><br>${escapeHtml(car.description)}<br>Price: <strong>${car.priceOnRequest ? 'On request' : formatPrice(car.price)}</strong> · Mileage: ${escapeHtml(car.mileage)}.
                 </div>`;
             footHtml = `<button type="button" class="btn btn-primary btn-full" id="drawerReserveCarBtn" data-motion="magnetic" data-mag-strength="0.2" data-mag-inner="0.12">
-                <span class="m-magnetic-inner"><i class="fas fa-key"></i><span>Confirm Reservation</span></span>
+                <span class="m-magnetic-inner"><i class="fas fa-wand-magic-sparkles"></i><span>Customize &amp; Add to Cart</span></span>
             </button>`;
             body.innerHTML = html;
             foot.innerHTML = footHtml;
 
             const panes = {
-                overview: `<strong>${escapeHtml(car.stockCode)}</strong> · VIN <code>${escapeHtml(car.vin)}</code><br>${escapeHtml(car.description)}<br>Price: <strong>${formatPrice(car.price)}</strong> · Mileage: ${escapeHtml(car.mileage)}.`,
-                fitment: `Verified OEM parts stock available in Westlands for ${escapeHtml(car.make + ' ' + car.model)}: brake kits, filtration trios, shocks, and ignition sets.`,
+                overview: `<strong>${escapeHtml(car.stockCode)}</strong> · VIN <code>${escapeHtml(car.vin || 'confirmed after vehicle selection')}</code><br>${escapeHtml(car.description)}<br>Price: <strong>${car.priceOnRequest ? 'On request' : formatPrice(car.price)}</strong> · Mileage: ${escapeHtml(car.mileage)}.`,
+                fitment: `Genuine ${escapeHtml(car.make)} OEM part numbers and fitment are confirmed against the vehicle VIN before quotation.`,
                 warranty: car.warranty ? 'Includes 12-month powertrain inspection warranty covering engine block, gearbox, and hybrid/cooling seals.' : 'Standard pre-delivery yard inspection certificate included.',
-                delivery: 'Ready for Westlands showroom collection or insured flatbed carrier dispatch to Mombasa, Kisumu, Nakuru & Eldoret (24–48h).'
+                delivery: 'Collection, delivery timing, and availability are confirmed after a specific vehicle is selected.'
             };
             const detailTabsApi = M.initPillTabs(body.querySelector('#detailTabs'), (val) => {
                 body.querySelector('#detailTabContent').innerHTML = panes[val] || panes.overview;
@@ -747,10 +934,8 @@
             setTimeout(() => { detailTabsApi?.refresh(); detailGalApi?.refresh(); }, 80);
             M.initMagneticButtons(foot);
             foot.querySelector('#drawerReserveCarBtn')?.addEventListener('click', () => {
-                selectCarForCalculator(car);
-                closeAllDrawers();
-                toast.push({ title: 'Part Reserved / Vehicle Held', desc: `${car.year} ${car.make} ${car.model} loaded into Reservation Estimator.`, type: 'success' });
-                document.getElementById('calculator')?.scrollIntoView({ behavior: 'smooth' });
+                if (car.price > 0) selectCarForCalculator(car);
+                addCarToCart(car.id);
             });
         } else if (kind === 'part') {
             const part = state.parts.find((p) => p.id === id);
@@ -785,12 +970,12 @@
                     <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="delivery">Delivery</button>
                 </div>
                 <div class="detail-tab-pane" id="detailTabContent">${escapeHtml(part.description)}</div>`;
-            footHtml = `<button type="button" class="btn btn-primary btn-full" id="drawerAddPartBtn"><i class="fas fa-cart-plus"></i><span>Order Part · ${formatPrice(part.price)}</span></button>`;
+            footHtml = `<button type="button" class="btn btn-primary btn-full" id="drawerAddPartBtn"><i class="fas fa-cart-plus"></i><span>${part.quoteOnly ? 'Add genuine OEM quote request' : 'Order Part · ' + formatPrice(part.price)}</span></button>`;
             body.innerHTML = html;
             foot.innerHTML = footHtml;
 
             const panes = {
-                overview: `${escapeHtml(part.description)}<br><strong>OEM:</strong> ${escapeHtml(part.oem)} · <strong>Stock:</strong> ${part.stockCount}`,
+                overview: `${escapeHtml(part.description)}<br><strong>OEM reference:</strong> ${escapeHtml(part.oem)} · <strong>Availability:</strong> confirmed after VIN check`,
                 fitment: `Direct bolt-on fitment verified for: <strong>${escapeHtml(part.fits.join(', '))}</strong>.`,
                 warranty: escapeHtml(part.warrantyTerms),
                 delivery: escapeHtml(part.delivery)
@@ -831,69 +1016,51 @@
     /* ------------------------------------------------------------------------
        VIN Fitment Checker (#5, #6, #13, #18)
        ------------------------------------------------------------------------ */
-    function runVinLookup(rawVin, { silent = false } = {}) {
+    function runVinLookup(rawVin) {
         const vin = String(rawVin || '').trim().toUpperCase();
         const statusHeader = document.getElementById('fitmentStatusHeader');
         const statusIcon = document.getElementById('fitmentStatusIcon');
         const statusTitle = document.getElementById('fitmentStatusTitle');
         const decodedEl = document.getElementById('fitmentDecodedCode');
         const resultsGrid = document.getElementById('fitmentResultsGrid');
-
-        function paintResults() {
-            const match = D.vinDatabase[vin];
-            if (match) {
-                statusHeader.classList.add('is-verified');
-                statusIcon.innerHTML = M.createCheckmarkSvg({ size: 'md', playing: !silent, settled: silent, label: 'VIN Fitment Verified' });
-                if (silent) {
-                    statusTitle.textContent = 'Exact Fit Confirmed';
-                    decodedEl.textContent = `${vin} · ${match.vehicle}`;
-                } else {
-                    M.textDecode(statusTitle, 'Exact Fit Confirmed', { duration: 440 });
-                    M.textDecode(decodedEl, `${vin} · ${match.vehicle}`, { duration: 480 });
-                }
-
-                const matchedParts = match.partIds.map((id) => state.parts.find((p) => p.id === id)).filter(Boolean);
-                resultsGrid.innerHTML = matchedParts.map((part) => `
-                    <div class="fitment-row">
-                        <div class="fitment-row-icon">${D.partSchematicSvg(part.schema, '#10b981')}</div>
-                        <div class="fitment-row-info">
-                            <div class="fitment-row-name">${escapeHtml(part.name)}</div>
-                            <div class="fitment-row-sub">${escapeHtml(part.oem)} · <span class="tabular-nums">${part.stockCount}</span> in stock · <span class="tabular-nums">${formatPrice(part.price)}</span></div>
-                        </div>
-                        <button type="button" class="btn btn-primary btn-sm" data-fit-add="${part.id}">Order</button>
-                    </div>`).join('');
-
-                resultsGrid.querySelectorAll('[data-fit-add]').forEach((b) => {
-                    b.addEventListener('click', () => addToCart(b.dataset.fitAdd));
-                });
-
-                if (!silent) {
-                    resultsGrid.querySelectorAll('.fitment-row').forEach((row, i) => {
-                        M.applySkeletonHandoff(row, 'fitment-row', 110 + i * 55);
-                    });
-                    toast.push({ title: 'VIN matched', desc: `${matchedParts.length} verified parts found for ${match.vehicle}.`, type: 'success' });
-                }
-            } else {
-                statusHeader.classList.remove('is-verified');
-                statusIcon.innerHTML = '<i class="fas fa-circle-question" style="color:var(--accent-amber);"></i>';
-                M.textDecode(statusTitle, 'Manual Match Needed', { duration: 360 });
-                decodedEl.textContent = vin ? `${vin} — Try a sample VIN chip` : 'Enter a 17-character VIN';
-                resultsGrid.innerHTML = `<div class="desk-empty">No instant catalog record for <code>${escapeHtml(vin)}</code>. Upload your logbook photo for specialist lookup.</div>`;
-            }
-        }
-
-        if (silent) {
-            paintResults();
+        const nameInput = document.getElementById('vinRequestName');
+        const phoneInput = document.getElementById('vinRequestPhone');
+        const vinInput = document.getElementById('vinInput');
+        if (vin.length !== 17) {
+            vinInput.setCustomValidity('Enter a 17-character VIN or chassis number.');
+            vinInput.reportValidity();
+            vinInput.setCustomValidity('');
             return;
         }
+        if (!nameInput.reportValidity() || !phoneInput.reportValidity()) return;
 
         statusHeader.classList.remove('is-verified');
         statusIcon.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-        M.textDecode(statusTitle, 'Checking...', { duration: 300 });
-        M.textDecode(decodedEl, vin || 'UNKNOWN-CHASSIS', { duration: 420 });
+        statusTitle.textContent = 'Saving fitment request...';
+        decodedEl.textContent = vin;
 
-        progressButtons.fitment?.start(null, { doneText: 'Verified' });
-        setTimeout(paintResults, 580);
+        progressButtons.fitment?.start(null, { doneText: 'Request Saved' }).then((ok) => {
+            if (!ok) return;
+            try {
+                const request = window.NyumbaStore.addRequest({
+                    type: 'vin-upload',
+                    customerName: nameInput.value.trim(),
+                    phone: phoneInput.value.trim(),
+                    vin,
+                    notes: 'Please confirm exact genuine OEM part numbers, VIN fitment, and local availability.'
+                });
+                statusIcon.innerHTML = '<i class="fas fa-circle-question" style="color:var(--accent-amber);"></i>';
+                statusTitle.textContent = 'Fitment request saved';
+                decodedEl.textContent = `${request.id} · ${vin} · manual OEM catalog confirmation pending`;
+                resultsGrid.innerHTML = `<div class="desk-empty">No OEM part number or fitment is assumed. The parts advisor will verify the exact manufacturer catalog entry and confirm local supply for this VIN.</div>`;
+                toast.push({ title: 'VIN request saved', desc: `${request.id} is now visible in the admin requests page.`, type: 'success' });
+            } catch (error) {
+                statusIcon.innerHTML = '<i class="fas fa-triangle-exclamation" style="color:var(--accent-red);"></i>';
+                statusTitle.textContent = 'Could not save request';
+                resultsGrid.innerHTML = `<div class="desk-empty">${escapeHtml(error.message)}</div>`;
+                toast.push({ title: 'Could not save VIN request', desc: error.message, type: 'danger' });
+            }
+        });
     }
 
     /* ------------------------------------------------------------------------
@@ -902,12 +1069,17 @@
     function selectCarForCalculator(car) {
         state.calcVehicle = car;
         document.getElementById('calcVehicleName').textContent = `${car.year} ${car.make} ${car.model}`;
-        document.getElementById('calcVehiclePrice').textContent = formatPrice(car.price);
+        document.getElementById('calcVehiclePrice').textContent = car.priceOnRequest ? 'Price on request' : formatPrice(car.price);
         updateCalculatorOutputs();
     }
 
     function updateCalculatorOutputs() {
         const car = state.calcVehicle || state.cars[2];
+        if (!car.price || car.price <= 0) {
+            M.renderOdometer(document.getElementById('calcDepositOdo'), 'Quote required');
+            M.renderOdometer(document.getElementById('calcMonthlyOdo'), 'Quote required');
+            return;
+        }
         const pct = Number(document.getElementById('depositPctSlider').value || 30);
         const months = Number(document.getElementById('termMonthsSlider').value || 36);
         const deposit = Math.round(car.price * (pct / 100));
@@ -916,6 +1088,61 @@
         const monthly = Math.round((principal * r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1));
         M.renderOdometer(document.getElementById('calcDepositOdo'), formatPrice(deposit));
         M.renderOdometer(document.getElementById('calcMonthlyOdo'), formatPrice(monthly));
+    }
+
+    function createCartRequest(type) {
+        const form = document.getElementById('checkoutForm');
+        if (!form || !form.reportValidity()) return null;
+
+        const name = form.querySelector('#checkoutName').value.trim();
+        const phone = form.querySelector('#checkoutPhone').value.trim();
+        if (!name || !phone) return null;
+
+        const items = state.cart.map((entry) => {
+            const part = state.parts.find((item) => item.id === entry.id);
+            return part ? {
+                id: part.id,
+                oem: part.oem,
+                make: part.make,
+                name: part.name,
+                qty: entry.qty,
+                unitPrice: part.price,
+                fitment: 'Confirm by VIN',
+                availability: 'Confirm local supply'
+            } : null;
+        }).filter(Boolean);
+        const car = state.vehicleCart;
+        const total = (car && !car.priceOnRequest ? car.price : 0) +
+            items.reduce((sum, item) => sum + (Number(item.unitPrice) || 0) * item.qty, 0);
+
+        return window.NyumbaStore.addRequest({
+            type,
+            customerName: name,
+            phone,
+            email: form.querySelector('#checkoutEmail').value.trim(),
+            notes: form.querySelector('#checkoutNotes').value.trim(),
+            total,
+            vehicle: car ? {
+                id: car.id,
+                stockCode: car.stockCode,
+                name: `${car.year} ${car.make} ${car.model}`,
+                make: car.make,
+                modelCode: car.modelCode || '',
+                basePrice: car.price
+            } : null,
+            customization: car ? Object.assign({}, state.customization) : null,
+            items
+        });
+    }
+
+    function completeCartRequest(record, heading) {
+        state.cart = [];
+        state.vehicleCart = null;
+        state.customization = defaultCustomization();
+        state.customerDraft = { name: '', phone: '', email: '', notes: '' };
+        updateHeaderCounts();
+        showCartConfirmation(heading, `${record.id} saved. The team will confirm VIN fitment, local availability, and final pricing. No payment has been taken.`);
+        toast.push({ title: 'Request sent', desc: `${record.id} is now visible in the admin requests page.`, type: 'success' });
     }
 
     /* ------------------------------------------------------------------------
@@ -1356,8 +1583,8 @@
             html += `<div class="search-res-group">Parts &amp; OEM Codes</div>`;
             html += matchedParts.slice(0, 4).map((p) => `
                 <button type="button" class="search-res-item" data-search-kind="part" data-search-id="${p.id}">
-                    <div><div>${escapeHtml(p.name)}</div><div class="search-res-meta">${escapeHtml(p.oem)} · ${p.stockCount} in stock</div></div>
-                    <span class="search-res-price">${formatPrice(p.price)}</span>
+                    <div><div>${escapeHtml(p.name)}</div><div class="search-res-meta">${escapeHtml(p.make)} · VIN fitment check required</div></div>
+                    <span class="search-res-price">${p.quoteOnly ? 'Quote' : formatPrice(p.price)}</span>
                 </button>`).join('');
         }
         if (matchedCars.length) {
@@ -1365,7 +1592,7 @@
             html += matchedCars.slice(0, 3).map((c) => `
                 <button type="button" class="search-res-item" data-search-kind="car" data-search-id="${c.id}">
                     <div><div>${escapeHtml(c.year + ' ' + c.make + ' ' + c.model)}</div><div class="search-res-meta">${escapeHtml(c.stockCode)} · ${escapeHtml(c.mileage)}</div></div>
-                    <span class="search-res-price">${formatPrice(c.price)}</span>
+                    <span class="search-res-price">${c.priceOnRequest ? 'Price on request' : formatPrice(c.price)}</span>
                 </button>`).join('');
         }
         if (!html) {
@@ -1387,6 +1614,8 @@
        Bootstrap
        ------------------------------------------------------------------------ */
     document.addEventListener('DOMContentLoaded', () => {
+        populatePartVehicleOptions();
+
         // Loading screen fade
         window.addEventListener('load', () => {
             const screen = document.getElementById('loadingScreen');
@@ -1407,12 +1636,11 @@
         M.initSearchExpand(document.getElementById('headerSearch'), { onQuery: handleHeaderSearch });
 
         // #15 Avatar Fan-Out stacks
-        document.getElementById('heroBuyerReviews').innerHTML = M.renderAvatarFanOut(D.buyerReviews, { small: true, label: 'Verified buyer reviews' });
         document.getElementById('deskSpecialistsStack').innerHTML = M.renderAvatarFanOut(D.specialists, { label: 'Assigned yard specialists' });
 
         // #6 Button to Progress controls (initialized before #3 Magnetic so inner wrapper stays live)
-        progressButtons.fitment = M.initProgressButton(document.getElementById('checkFitmentBtn'), { doneText: 'Verified' });
-        progressButtons.upload = M.initProgressButton(document.getElementById('uploadLogbookBtn'), { doneText: 'Uploaded' });
+        progressButtons.fitment = M.initProgressButton(document.getElementById('checkFitmentBtn'), { doneText: 'Request Saved' });
+        progressButtons.upload = M.initProgressButton(document.getElementById('uploadLogbookBtn'), { doneText: 'File Selected' });
         progressButtons.submitOrder = M.initProgressButton(document.getElementById('submitOrderBtn'), { doneText: 'Order Sent' });
         progressButtons.requestQuote = M.initProgressButton(document.getElementById('requestQuoteDrawerBtn'), { doneText: 'Quote Sent' });
         progressButtons.inquiry = M.initProgressButton(document.getElementById('submitInquiryBtn'), { doneText: 'Inquiry Sent' });
@@ -1536,13 +1764,6 @@
         document.getElementById('checkFitmentBtn')?.addEventListener('click', () => {
             runVinLookup(document.getElementById('vinInput').value);
         });
-        document.querySelectorAll('.vin-chip').forEach((chip) => {
-            chip.addEventListener('click', () => {
-                document.getElementById('vinInput').value = chip.dataset.vin;
-                runVinLookup(chip.dataset.vin);
-            });
-        });
-
         const fileInput = document.getElementById('logbookFileInput');
         document.getElementById('uploadLogbookBtn')?.addEventListener('click', () => fileInput?.click());
         fileInput?.addEventListener('change', () => {
@@ -1571,11 +1792,23 @@
                 setTimeout(() => { if (!realDone) setProgress(45); }, 180);
             }), { doneText: 'Uploaded' }).then((ok) => {
                 if (ok) {
-                    statusEl.innerHTML = `${M.createCheckmarkSvg({ size: 'sm', playing: true, label: 'Logbook Uploaded' })} <span>${escapeHtml(file.name)} verified</span>`;
+                    statusEl.innerHTML = `${M.createCheckmarkSvg({ size: 'sm', playing: true, label: 'File Selected' })} <span>${escapeHtml(file.name)} selected (filename saved only)</span>`;
                     statusEl.style.display = 'inline-flex';
                     statusEl.style.alignItems = 'center';
                     statusEl.style.gap = '6px';
-                    toast.push({ title: 'Logbook uploaded', desc: `${file.name} queued for chassis decode.`, type: 'success' });
+                    try {
+                        const req = window.NyumbaStore.addRequest({
+                            type: 'vin-upload',
+                            customerName: document.getElementById('vinRequestName').value.trim() || 'Storefront visitor',
+                            phone: document.getElementById('vinRequestPhone').value.trim(),
+                            notes: 'Logbook file selected for VIN / fitment review. Only the filename is saved by this static demo.',
+                            vin: document.getElementById('vinInput').value.trim(),
+                            fileName: file.name
+                        });
+                        toast.push({ title: 'Logbook request saved', desc: `${req.id} · ${file.name} queued for specialist review.`, type: 'success' });
+                    } catch (error) {
+                        toast.push({ title: 'Could not save request', desc: error.message, type: 'danger' });
+                    }
                 }
             });
         });
@@ -1589,77 +1822,60 @@
 
         // Cart drawer submit order / request quote (#6 + #18)
         document.getElementById('submitOrderBtn')?.addEventListener('click', () => {
-            if (!state.cart.length) {
-                toast.push({ title: 'Cart is empty', desc: 'Add at least one part first.', type: 'warning' });
+            if (!state.cart.length && !state.vehicleCart) {
+                toast.push({ title: 'Cart is empty', desc: 'Add a vehicle or OEM part request first.', type: 'warning' });
                 return;
             }
-            progressButtons.submitOrder.start(null, { doneText: 'Order Sent' }).then(() => {
-                const total = state.cart.reduce((s, e) => {
-                    const p = state.parts.find((x) => x.id === e.id);
-                    return s + (p ? p.price * e.qty : 0);
-                }, 0);
-                const ordId = `ORD-${Math.floor(8830 + Math.random() * 160)}`;
-                state.orders.unshift({
-                    id: ordId,
-                    customer: 'Showroom Web Order',
-                    summary: `${state.cart.length} line item(s) · Parts Order`,
-                    vehicle: `${state.calcVehicle.make} ${state.calcVehicle.model}`,
-                    total,
-                    status: 'Pending Dispatch',
-                    date: 'Today',
-                    highValue: total >= HIGH_VALUE_THRESHOLD,
-                    team: [D.specialists[0], D.specialists[1]]
-                });
-                state.cart.forEach((entry) => {
-                    const p = state.parts.find((x) => x.id === entry.id);
-                    if (p) {
-                        p.stockCount = Math.max(0, p.stockCount - entry.qty);
-                        p.inStock = p.stockCount > 0;
-                    }
-                });
-                state.cart = [];
-                updateHeaderCounts();
-                filterParts(false);
-                renderYardOrders();
-                showCartConfirmation('Order Submitted', `${ordId} (${formatPrice(total)}) is now queued at Westlands Parts Desk.`);
-                toast.push({ title: 'Order submitted', desc: `${ordId} confirmed.`, type: 'success' });
+            if (!document.getElementById('checkoutForm')?.reportValidity()) return;
+            progressButtons.submitOrder.start(null, { doneText: 'Request Sent' }).then((ok) => {
+                if (!ok) return;
+                try {
+                    const record = createCartRequest(state.vehicleCart ? 'car-purchase' : 'parts-order');
+                    if (record) completeCartRequest(record, 'Purchase Request Sent');
+                } catch (error) {
+                    toast.push({ title: 'Could not save request', desc: error.message, type: 'danger' });
+                }
             });
         });
 
         document.getElementById('requestQuoteDrawerBtn')?.addEventListener('click', () => {
-            if (!state.cart.length) return;
-            progressButtons.requestQuote.start(null, { doneText: 'Quote Sent' }).then(() => {
-                const qtId = `QT-${Math.floor(415 + Math.random() * 90)}`;
-                const total = state.cart.reduce((s, e) => {
-                    const p = state.parts.find((x) => x.id === e.id);
-                    return s + (p ? p.price * e.qty : 0);
-                }, 0);
-                state.quoteRequests.unshift({
-                    id: qtId,
-                    client: 'Web Quote Request',
-                    items: `${state.cart.length} selected part line(s)`,
-                    total,
-                    status: 'Pending Review',
-                    highValue: total >= HIGH_VALUE_THRESHOLD,
-                    team: [D.specialists[1]]
-                });
-                renderQuoteRequests();
-                showCartConfirmation('Quote Request Sent', `${qtId} assigned to our OEM Parts Advisor.`);
-                toast.push({ title: 'Quote request sent', desc: `${qtId} logged in Yard Desk.`, type: 'success' });
+            if (!state.cart.length && !state.vehicleCart) return;
+            if (!document.getElementById('checkoutForm')?.reportValidity()) return;
+            progressButtons.requestQuote.start(null, { doneText: 'Quote Sent' }).then((ok) => {
+                if (!ok) return;
+                try {
+                    const record = createCartRequest('quote');
+                    if (record) completeCartRequest(record, 'Quote Request Sent');
+                } catch (error) {
+                    toast.push({ title: 'Could not save quote request', desc: error.message, type: 'danger' });
+                }
             });
         });
 
         // Inquiry form (#6 + #18 replacing alert)
         document.getElementById('inquiryForm')?.addEventListener('submit', (e) => {
             e.preventDefault();
-            progressButtons.inquiry.start(null, { doneText: 'Inquiry Sent' }).then(() => {
+            const form = e.currentTarget;
+            progressButtons.inquiry.start(null, { doneText: 'Inquiry Sent' }).then((ok) => {
+                if (!ok) return;
                 const box = document.getElementById('inquiryConfirmBox');
                 const host = document.getElementById('inquiryCheckHost');
-                host.innerHTML = M.createCheckmarkSvg({ size: 'md', playing: true, label: 'Quote Request Sent' });
-                box.classList.add('is-visible');
-                toast.push({ title: 'Quote Request Sent', desc: 'Asante sana! Westlands desk will contact you shortly.', type: 'success' });
-                e.target.reset();
-                document.getElementById('carInterest').value = 'general';
+                try {
+                    const request = window.NyumbaStore.addRequest({
+                        type: 'inquiry',
+                        customerName: form.querySelector('#inqName').value.trim(),
+                        phone: form.querySelector('#inqPhone').value.trim(),
+                        email: form.querySelector('#inqEmail').value.trim(),
+                        notes: `${form.querySelector('#carInterest').value}: ${form.querySelector('#inqNotes').value.trim()}`
+                    });
+                    host.innerHTML = M.createCheckmarkSvg({ size: 'md', playing: true, label: 'Quote Request Sent' });
+                    box.classList.add('is-visible');
+                    toast.push({ title: 'Inquiry saved', desc: `${request.id} is now visible in the admin requests page.`, type: 'success' });
+                    form.reset();
+                    document.getElementById('carInterest').value = 'general';
+                } catch (error) {
+                    toast.push({ title: 'Could not save inquiry', desc: error.message, type: 'danger' });
+                }
             });
         });
 
@@ -1686,6 +1902,5 @@
         renderArchivedInquiries();
         updateHeaderCounts();
         updateCalculatorOutputs();
-        runVinLookup('JTDKBRFU9J3064821', { silent: true });
     });
 })();

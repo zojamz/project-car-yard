@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nyumba Motors — Admin Requests &amp; Purchase Console</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('nyumba-theme');
+                if (saved === 'light' || saved === 'dark') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                }
+            } catch (_) {}
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/motion.css">
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <header class="header scrolled">
+        <nav class="navbar" aria-label="Admin navigation">
+            <div class="nav-container">
+                <a href="index.html" class="nav-logo">
+                    <h2><i class="fas fa-shield-halved"></i> Nyumba Admin</h2>
+                    <span class="nav-tagline">Requests &amp; Purchase Console</span>
+                </a>
+                <div class="nav-actions">
+                    <div class="m-search-expand" id="adminSearch">
+                        <div class="m-search-shell">
+                            <button type="button" class="m-search-icon-btn" aria-label="Search requests" aria-expanded="false" aria-controls="adminSearchInput">
+                                <i class="fas fa-search"></i>
+                            </button>
+                            <input type="text" id="adminSearchInput" class="m-search-input" placeholder="Search customer, OEM #, VIN, or ID..." autocomplete="off">
+                            <div class="m-search-actions">
+                                <button type="button" class="m-search-clear" aria-label="Clear search"><i class="fas fa-times"></i></button>
+                                <span class="m-search-kbd">Ctrl+K</span>
+                            </div>
+                        </div>
+                        <div class="m-search-results" id="adminSearchResults" style="display:none;"></div>
+                    </div>
+
+                    <a href="index.html" class="btn btn-ghost btn-sm">
+                        <i class="fas fa-store"></i>
+                        <span>Back to Showroom</span>
+                    </a>
+
+                    <button type="button" class="m-theme-btn" id="themeToggleBtn" aria-label="Toggle light or dark theme">
+                        <i class="fas fa-sun m-theme-icon m-theme-icon--sun" aria-hidden="true"></i>
+                        <i class="fas fa-moon m-theme-icon m-theme-icon--moon" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="admin-main">
+        <div class="container">
+            <div class="admin-hero">
+                <div>
+                    <div class="section-badge" style="margin-bottom:10px;">OPERATIONS CONSOLE</div>
+                    <h1 class="section-title" style="margin-bottom:6px;">Customer &amp; Purchase Requests</h1>
+                    <p class="section-subtitle">Requests submitted from the storefront are saved in this browser and sync across open tabs. This static demo does not connect to a shared server.</p>
+                </div>
+                <div class="admin-hero-actions">
+                    <span class="admin-live-pill"><span class="admin-live-dot"></span>Local Store Sync</span>
+                    <button type="button" class="btn btn-primary btn-sm" id="exportCsvBtn">
+                        <i class="fas fa-file-csv"></i><span>Export CSV</span>
+                    </button>
+                    <button type="button" class="m-hold-btn m-hold-btn--sm" id="resetDemoHoldBtn">
+                        <span class="m-hold-fill"></span>
+                        <span class="m-hold-content"><i class="fas fa-trash-alt"></i><span class="m-hold-text">Hold Clear Requests</span></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="admin-kpis">
+                <div class="admin-kpi-card">
+                    <span class="admin-kpi-label">Total Requests</span>
+                    <span class="admin-kpi-val" id="kpiTotal">0</span>
+                </div>
+                <div class="admin-kpi-card">
+                    <span class="admin-kpi-label">Total Purchase Value</span>
+                    <span class="admin-kpi-val admin-kpi-val--accent" id="kpiValue">Ksh 0</span>
+                </div>
+                <div class="admin-kpi-card">
+                    <span class="admin-kpi-label">Customized Builds</span>
+                    <span class="admin-kpi-val" id="kpiCustomBuilds">0</span>
+                </div>
+                <div class="admin-kpi-card">
+                    <span class="admin-kpi-label">Pending / New</span>
+                    <span class="admin-kpi-val" id="kpiPending">0</span>
+                </div>
+                <div class="admin-kpi-card">
+                    <span class="admin-kpi-label">Approved / Dispatched</span>
+                    <span class="admin-kpi-val" id="kpiActive">0</span>
+                </div>
+            </div>
+
+            <div class="admin-board">
+                <div class="admin-toolbar">
+                    <div class="m-pill-tabs" id="adminFilterTabs" role="tablist" aria-label="Filter requests by type">
+                        <span class="m-pill-indicator" aria-hidden="true"></span>
+                        <button type="button" class="m-pill-tab is-active" role="tab" aria-selected="true" data-value="all">All</button>
+                        <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="car-purchase">Car &amp; Custom</button>
+                        <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="parts-order">OEM Parts</button>
+                        <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="quote">Quotes</button>
+                        <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="inquiry">Inquiries</button>
+                        <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="vin-upload">VIN / Logbook</button>
+                    </div>
+
+                    <select id="adminStatusFilter" class="filter-select" aria-label="Filter by status">
+                        <option value="all">All Statuses</option>
+                        <option value="New">New</option>
+                        <option value="Reviewed">Reviewed</option>
+                        <option value="Approved">Approved</option>
+                        <option value="In Workshop">In Workshop</option>
+                        <option value="Dispatched">Dispatched</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+
+                <div class="admin-list" id="adminRequestsList"></div>
+            </div>
+        </div>
+    </main>
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <aside class="drawer" id="adminDetailDrawer" role="dialog" aria-modal="true" aria-labelledby="adminDetailTitle">
+        <div class="drawer-head">
+            <h3 id="adminDetailTitle">Request Details</h3>
+            <button type="button" class="icon-btn" id="closeAdminDrawerBtn" aria-label="Close request inspector"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="drawer-body" id="adminDetailBody"></div>
+        <div class="drawer-foot" id="adminDetailFoot"></div>
+    </aside>
+
+    <script src="js/motion.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>

@@ -79,37 +79,11 @@
         { name: 'Amina Hassan', role: 'Import & Logbook Desk', initials: 'AH', bg: 'linear-gradient(135deg,#059669,#10b981)' }
     ];
 
-    const buyerReviews = [
-        { name: 'David Kamau', role: 'Bought 2020 Harrier · 5.0★', initials: 'DK', bg: 'linear-gradient(135deg,#4f46e5,#818cf8)' },
-        { name: 'Grace Njeri', role: 'Ordered Brake Kit · 5.0★', initials: 'GN', bg: 'linear-gradient(135deg,#9333ea,#c084fc)' },
-        { name: 'Kevin Kipchoge', role: 'Bought 2019 Forester · 4.9★', initials: 'KK', bg: 'linear-gradient(135deg,#0f766e,#14b8a6)' },
-        { name: 'Mercy Achieng', role: 'Verified Workshop Client · 5.0★', initials: 'MA', bg: 'linear-gradient(135deg,#be123c,#fb7185)' },
-        { name: 'Joseph Mutua', role: 'Repeat Fleet Buyer · 5.0★', initials: 'JM', bg: 'linear-gradient(135deg,#b45309,#f59e0b)' }
-    ];
-
-    const supplierBrands = {
-        toyota: [
-            { name: 'Toyota Genuine', role: 'OEM Japan', initials: 'TG', bg: 'linear-gradient(135deg,#dc2626,#ef4444)' },
-            { name: 'Denso', role: 'Tier-1 Ignition/Cooling', initials: 'DN', bg: 'linear-gradient(135deg,#1d4ed8,#3b82f6)' },
-            { name: 'Aisin', role: 'Drivetrain OEM', initials: 'AI', bg: 'linear-gradient(135deg,#4f46e5,#6366f1)' }
-        ],
-        brakes: [
-            { name: 'Advics', role: 'OEM Brake Systems', initials: 'AD', bg: 'linear-gradient(135deg,#0f766e,#14b8a6)' },
-            { name: 'Brembo', role: 'Performance Ceramic', initials: 'BR', bg: 'linear-gradient(135deg,#dc2626,#f87171)' },
-            { name: 'Akebono', role: 'Low-Dust Pads', initials: 'AK', bg: 'linear-gradient(135deg,#334155,#64748b)' }
-        ],
-        suspension: [
-            { name: 'KYB', role: 'Gas-A-Just Shocks', initials: 'KY', bg: 'linear-gradient(135deg,#7c3aed,#8b5cf6)' },
-            { name: '555 Sankei', role: 'Made in Japan', initials: '55', bg: 'linear-gradient(135deg,#b45309,#f59e0b)' },
-            { name: 'Subaru Genuine', role: 'OEM AWD Spec', initials: 'SB', bg: 'linear-gradient(135deg,#1e40af,#3b82f6)' }
-        ]
-    };
-
     const cars = [
         {
             id: 1,
             stockCode: 'NM-2401',
-            vin: 'JTDKBRFU9J3064821',
+            vin: '',
             make: 'Toyota',
             model: 'Corolla',
             year: 2019,
@@ -124,10 +98,10 @@
             warranty: true,
             grade: '4.5 B',
             origin: 'Japan Import',
-            image: 'https://images.unsplash.com/photo-1623869675781-80aa31012a5a?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80',
+            modelCode: 'E210',
+            image: 'images/toyota-corolla-e210.jpg',
             gallery: [
-                { label: 'Front ¾ Profile', note: 'Pearl White · Alloy Wheels', url: 'https://images.unsplash.com/photo-1623869675781-80aa31012a5a?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80' },
-                { label: 'Cabin & Dash', note: 'Dual-Zone AC · Push Start', url: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80' },
+                { label: 'Front ¾ Profile', note: 'Toyota Corolla E210 reference image', url: 'images/toyota-corolla-e210.jpg' },
                 { label: 'Engine Bay', note: '1ZR-FE 1.6L · Inspected', kind: 'kit' }
             ],
             description: 'Elegantly refined Toyota Corolla with exceptional fuel economy. Perfect blend of comfort and reliability for Kenyan roads.',
@@ -136,10 +110,10 @@
         {
             id: 2,
             stockCode: 'NM-2402',
-            vin: 'JN8AT2MT4JW312456',
+            vin: '',
             make: 'Nissan',
             model: 'X-Trail',
-            year: 2018,
+            year: 2022,
             price: 950000,
             mileageNum: 72000,
             mileage: '72,000 km',
@@ -151,9 +125,10 @@
             warranty: true,
             grade: '4.0 B',
             origin: 'Japan Import',
-            image: 'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80',
+            modelCode: 'T33',
+            image: 'images/nissan-xtrail-t33.jpg',
             gallery: [
-                { label: 'Exterior Stance', note: 'Intelligent 4WD · 7-Seater', url: 'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80' },
+                { label: 'Exterior Stance', note: 'Nissan X-Trail T33 reference image', url: 'images/nissan-xtrail-t33.jpg' },
                 { label: 'Suspension Check', note: 'KYB Struts Verified', kind: 'shock' },
                 { label: 'Brake System', note: '88% Pad Life Remaining', kind: 'brake' }
             ],
@@ -163,7 +138,7 @@
         {
             id: 3,
             stockCode: 'NM-2403',
-            vin: '4T3BF1FK9LU891234',
+            vin: '',
             make: 'Toyota',
             model: 'Harrier',
             year: 2020,
@@ -178,9 +153,10 @@
             warranty: true,
             grade: '4.5 A',
             origin: 'Japan Import',
-            image: 'https://images.unsplash.com/photo-1542362567-b07e54358753?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80',
+            modelCode: 'XU80',
+            image: 'images/toyota-harrier-xu80.jpg',
             gallery: [
-                { label: 'Signature Exterior', note: 'Obsidian Metallic · LED Matrix', url: 'https://images.unsplash.com/photo-1542362567-b07e54358753?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80' },
+                { label: 'Signature Exterior', note: 'Toyota Harrier XU80 reference image', url: 'images/toyota-harrier-xu80.jpg' },
                 { label: 'LED Headlamp Unit', note: 'OEM Koito Adaptive', kind: 'light' },
                 { label: 'Service Kit Ready', note: 'Full 50k Service Included', kind: 'kit' }
             ],
@@ -190,24 +166,25 @@
         {
             id: 4,
             stockCode: 'NM-2404',
-            vin: 'JHMGD38507S019822',
+            vin: '',
             make: 'Honda',
             model: 'Fit',
-            year: 2017,
+            year: 2020,
             price: 650000,
             mileageNum: 68000,
             mileage: '68,000 km',
             transmission: 'Automatic',
             fuel: 'Petrol',
-            engine: '1.3L',
+            engine: '1.5L',
             condition: 'Used',
             inStock: true,
             warranty: false,
             grade: '4.0 C',
             origin: 'Japan Import',
-            image: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80',
+            modelCode: 'GR3',
+            image: 'images/honda-fit-gr3.jpg',
             gallery: [
-                { label: 'Urban Compact', note: 'Magic Seats · Econ Mode', url: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80' },
+                { label: 'Urban Compact', note: 'Honda Fit GR3 reference image', url: 'images/honda-fit-gr3.jpg' },
                 { label: 'CVT Inspection', note: 'Fluid Serviced at Yard', kind: 'filter' }
             ],
             description: 'Compact yet surprisingly spacious. Outstanding fuel efficiency makes it ideal for Nairobi\'s urban environment.',
@@ -216,24 +193,25 @@
         {
             id: 5,
             stockCode: 'NM-2405',
-            vin: 'JM1DJ5FE2J0418273',
+            vin: '',
             make: 'Mazda',
-            model: 'Demio',
-            year: 2018,
+            model: 'Mazda3',
+            year: 2020,
             price: 720000,
             mileageNum: 62000,
             mileage: '62,000 km',
             transmission: 'Automatic',
             fuel: 'Petrol',
-            engine: '1.3L',
+            engine: '2.0L',
             condition: 'Used',
             inStock: false,
             warranty: true,
             grade: '4.5 B',
             origin: 'In Transit · Mombasa',
-            image: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80',
+            modelCode: 'BP',
+            image: 'images/mazda3-bp.jpg',
             gallery: [
-                { label: 'KODO Profile', note: 'SkyActiv-G 1.3L', url: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80' },
+                { label: 'KODO Profile', note: 'Mazda3 BP reference image', url: 'images/mazda3-bp.jpg' },
                 { label: 'Steering Rack Spec', note: 'Zero Play · Verified', kind: 'rack' }
             ],
             description: 'Sporty hatchback with KODO design language. Engaging driving dynamics with remarkable fuel economy.',
@@ -242,7 +220,7 @@
         {
             id: 6,
             stockCode: 'NM-2406',
-            vin: 'JF2SJADC5KH420918',
+            vin: '',
             make: 'Subaru',
             model: 'Forester',
             year: 2019,
@@ -257,230 +235,168 @@
             warranty: true,
             grade: '4.5 A',
             origin: 'Japan Import',
-            image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80',
+            modelCode: 'SK5',
+            image: 'images/subaru-forester-sk5.jpg',
             gallery: [
-                { label: 'AWD Touring View', note: 'Symmetrical AWD · X-Mode', url: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80' },
+                { label: 'AWD Touring View', note: 'Subaru Forester SK reference image', url: 'images/subaru-forester-sk5.jpg' },
                 { label: 'Boxer Belt Assembly', note: 'New Gates Serpentine', kind: 'belt' },
                 { label: 'Coilover Strut Set', note: 'Heavy-Duty Kenyan Spec', kind: 'shock' }
             ],
             description: 'Legendary Symmetrical AWD capability. Rugged, reliable, and ready for any adventure on Kenyan terrain.',
             team: [specialists[0], specialists[2]]
+        },
+        {
+            id: 7, stockCode: 'NM-2407', vin: '', make: 'Toyota', model: 'Land Cruiser Prado', modelCode: 'J250', year: 2024,
+            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol', engine: '2.8L',
+            condition: 'New Generation', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'J250',
+            origin: 'Japan Import · Request listing', image: 'images/toyota-prado-j250.jpg',
+            gallery: [{ label: 'Exterior', note: 'Toyota Land Cruiser Prado J250 reference image', url: 'images/toyota-prado-j250.jpg' }],
+            description: '2024-generation Toyota Land Cruiser Prado J250. Price, mileage, grade, and local availability are confirmed for each specific vehicle.',
+            team: [specialists[0], specialists[3]]
+        },
+        {
+            id: 8, stockCode: 'NM-2408', vin: '', make: 'Toyota', model: 'RAV4', modelCode: 'XA50', year: 2022,
+            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol / Hybrid', engine: '2.0L / Hybrid',
+            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'XA50',
+            origin: 'Japan Import · Request listing', image: 'images/toyota-rav4-xa50.jpg',
+            gallery: [{ label: 'Exterior', note: 'Toyota RAV4 XA50 reference image', url: 'images/toyota-rav4-xa50.jpg' }],
+            description: '2022-generation Toyota RAV4 XA50. Exact grade, powertrain, price, and local availability are confirmed per vehicle.',
+            team: [specialists[0], specialists[3]]
+        },
+        {
+            id: 9, stockCode: 'NM-2409', vin: '', make: 'Lexus', model: 'RX 350', modelCode: 'RX', year: 2023,
+            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol', engine: '2.4L Turbo',
+            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'RX',
+            origin: 'Japan Import · Request listing', image: 'images/lexus-rx350-al30.jpg',
+            gallery: [{ label: 'Exterior', note: 'Lexus RX 350 reference image', url: 'images/lexus-rx350-al30.jpg' }],
+            description: '2023-generation Lexus RX 350. Vehicle grade, powertrain, price, and local availability are confirmed per listing.',
+            team: [specialists[0], specialists[3]]
+        },
+        {
+            id: 10, stockCode: 'NM-2410', vin: '', make: 'Mercedes-Benz', model: 'C 200', modelCode: 'W206', year: 2022,
+            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol', engine: '1.5L Turbo',
+            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'W206',
+            origin: 'Import · Request listing', image: 'images/mercedes-c200-w206.jpg',
+            gallery: [{ label: 'Exterior', note: 'Mercedes-Benz C 200 W206 reference image', url: 'images/mercedes-c200-w206.jpg' }],
+            description: '2022-generation Mercedes-Benz C 200 W206. Exact trim, engine, price, and local availability are confirmed per vehicle.',
+            team: [specialists[1], specialists[3]]
+        },
+        {
+            id: 11, stockCode: 'NM-2411', vin: '', make: 'Mercedes-Benz', model: 'GLC', modelCode: 'X254', year: 2023,
+            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol / Diesel', engine: '2.0L',
+            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'X254',
+            origin: 'Import · Request listing', image: 'images/mercedes-glc-x254.jpg',
+            gallery: [{ label: 'Exterior', note: 'Mercedes-Benz GLC X254 reference image', url: 'images/mercedes-glc-x254.jpg' }],
+            description: '2023-generation Mercedes-Benz GLC X254. Exact trim, engine, price, and local availability are confirmed per vehicle.',
+            team: [specialists[1], specialists[3]]
+        },
+        {
+            id: 12, stockCode: 'NM-2412', vin: '', make: 'Audi', model: 'Q5', modelCode: 'FY facelift', year: 2021,
+            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol', engine: '2.0L TFSI',
+            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'FY',
+            origin: 'Import · Request listing', image: 'images/audi-q5-fy-fl.jpg',
+            gallery: [{ label: 'Exterior', note: 'Audi Q5 FY reference image', url: 'images/audi-q5-fy-fl.jpg' }],
+            description: '2021-generation Audi Q5 FY facelift. Exact trim, engine, price, and local availability are confirmed per vehicle.',
+            team: [specialists[1], specialists[3]]
+        },
+        {
+            id: 13, stockCode: 'NM-2413', vin: '', make: 'BMW', model: '330i', modelCode: 'G20 LCI', year: 2023,
+            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol', engine: '2.0L Turbo',
+            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'G20 LCI',
+            origin: 'Import · Request listing', image: 'images/bmw-330i-g20-lci.jpg',
+            gallery: [{ label: 'Exterior', note: 'BMW 330i G20 LCI reference image', url: 'images/bmw-330i-g20-lci.jpg' }],
+            description: '2023-generation BMW 330i G20 LCI. Exact trim, engine, price, and local availability are confirmed per vehicle.',
+            team: [specialists[1], specialists[3]]
+        },
+        {
+            id: 14, stockCode: 'NM-2414', vin: '', make: 'BMW', model: 'X3', modelCode: 'G01 LCI', year: 2022,
+            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol / Diesel', engine: '2.0L',
+            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'G01 LCI',
+            origin: 'Import · Request listing', image: 'images/bmw-x3-g01-lci.jpg',
+            gallery: [{ label: 'Exterior', note: 'BMW X3 G01 LCI reference image', url: 'images/bmw-x3-g01-lci.jpg' }],
+            description: '2022-generation BMW X3 G01 LCI. Exact trim, engine, price, and local availability are confirmed per vehicle.',
+            team: [specialists[1], specialists[3]]
+        },
+        {
+            id: 15, stockCode: 'NM-2415', vin: '', make: 'Land Rover', model: 'Range Rover', modelCode: 'L460', year: 2023,
+            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol / Diesel', engine: '3.0L',
+            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'L460',
+            origin: 'Import · Request listing', image: 'images/rangerover-l460.jpg',
+            gallery: [{ label: 'Exterior', note: 'Range Rover L460 reference image', url: 'images/rangerover-l460.jpg' }],
+            description: '2023-generation Range Rover L460. Exact trim, engine, price, and local availability are confirmed per vehicle.',
+            team: [specialists[1], specialists[3]]
+        },
+        {
+            id: 16, stockCode: 'NM-2416', vin: '', make: 'Volkswagen', model: 'Tiguan', modelCode: 'MK2 facelift', year: 2022,
+            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol / Diesel', engine: '2.0L',
+            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'MK2 FL',
+            origin: 'Import · Request listing', image: 'images/vw-tiguan-mk2-fl.jpg',
+            gallery: [{ label: 'Exterior', note: 'Volkswagen Tiguan MK2 facelift reference image', url: 'images/vw-tiguan-mk2-fl.jpg' }],
+            description: '2022-generation Volkswagen Tiguan MK2 facelift. Exact trim, engine, price, and local availability are confirmed per vehicle.',
+            team: [specialists[1], specialists[3]]
         }
     ];
 
-    const parts = [
+    const oemMakes = [
+        { make: 'Toyota', slug: 'toyota', supplier: 'Toyota Genuine Parts', initials: 'TG', color: '#dc2626', models: ['Toyota Corolla', 'Toyota Harrier', 'Toyota Land Cruiser Prado', 'Toyota RAV4'] },
+        { make: 'Nissan', slug: 'nissan', supplier: 'Nissan Genuine Parts', initials: 'NG', color: '#b91c1c', models: ['Nissan X-Trail'] },
+        { make: 'Honda', slug: 'honda', supplier: 'Honda Genuine Parts', initials: 'HG', color: '#991b1b', models: ['Honda Fit'] },
+        { make: 'Mazda', slug: 'mazda', supplier: 'Mazda Genuine Parts', initials: 'MG', color: '#9f1239', models: ['Mazda Mazda3'] },
+        { make: 'Subaru', slug: 'subaru', supplier: 'Subaru Genuine Parts', initials: 'SG', color: '#1d4ed8', models: ['Subaru Forester'] },
+        { make: 'Lexus', slug: 'lexus', supplier: 'Lexus Genuine Parts', initials: 'LG', color: '#6d28d9', models: ['Lexus RX 350'] },
+        { make: 'Mercedes-Benz', slug: 'mercedes', supplier: 'Mercedes-Benz Genuine Parts', initials: 'MB', color: '#334155', models: ['Mercedes-Benz C 200', 'Mercedes-Benz GLC'] },
+        { make: 'Audi', slug: 'audi', supplier: 'Audi Genuine Parts', initials: 'AU', color: '#111827', models: ['Audi Q5'] },
+        { make: 'BMW', slug: 'bmw', supplier: 'BMW Genuine Parts', initials: 'BW', color: '#2563eb', models: ['BMW 330i', 'BMW X3'] },
+        { make: 'Land Rover', slug: 'land-rover', supplier: 'Land Rover Genuine Parts', initials: 'LR', color: '#166534', models: ['Land Rover Range Rover'] },
+        { make: 'Volkswagen', slug: 'volkswagen', supplier: 'Volkswagen Genuine Parts', initials: 'VW', color: '#1d4ed8', models: ['Volkswagen Tiguan'] }
+    ];
+
+    const parts = oemMakes.flatMap((brand) => [
         {
-            id: 'P-101',
-            oem: '04465-42190',
-            name: 'Front Ceramic Brake Pad & Rotor Kit',
+            id: `OEM-${brand.slug}-filter`,
+            oem: 'Confirm by VIN',
+            name: `${brand.make} Genuine Engine Oil Filter`,
             category: 'Service Kits',
             condition: 'New',
             oemType: 'OEM',
-            inStock: true,
-            warranty: true,
-            stockCount: 14,
-            price: 18500,
-            highValue: false,
-            fits: ['Toyota Harrier', 'Toyota Corolla'],
-            schema: 'brake',
-            suppliers: supplierBrands.brakes,
-            warrantyTerms: '24-month / 40,000 km anti-squeal & warp warranty.',
-            delivery: 'Same-day Nairobi courier · 24h nationwide G4S.',
-            featured: true,
-            description: 'Low-dust ceramic pads paired with zinc-coated vented rotors engineered for high-altitude descents.'
-        },
-        {
-            id: 'P-102',
-            oem: '90915-YZZF2',
-            name: 'OEM Oil, Air & Cabin Filter Trio',
-            category: 'Service Kits',
-            condition: 'New',
-            oemType: 'OEM',
-            inStock: true,
-            warranty: true,
-            stockCount: 38,
-            price: 6800,
-            highValue: false,
-            fits: ['Toyota Corolla', 'Toyota Harrier'],
-            schema: 'filter',
-            suppliers: supplierBrands.toyota,
-            warrantyTerms: '12-month seal integrity guarantee.',
-            delivery: 'Pickup ready in Westlands Bay B2.',
-            featured: true,
-            description: 'Complete 10,000 km filtration bundle with genuine drain washer and activated-carbon cabin filter.'
-        },
-        {
-            id: 'P-103',
-            oem: 'E4302-4BA0A',
-            name: 'KYB Gas-A-Just Heavy Duty Strut Pair',
-            category: 'Parts',
-            condition: 'New',
-            oemType: 'Aftermarket',
-            inStock: true,
-            warranty: true,
-            stockCount: 6,
-            price: 34500,
-            highValue: false,
-            fits: ['Nissan X-Trail', 'Subaru Forester'],
-            schema: 'shock',
-            suppliers: supplierBrands.suspension,
-            warrantyTerms: '18-month damping performance warranty.',
-            delivery: 'Next-day dispatch across Kenya.',
-            featured: true,
-            description: 'Monotube nitrogen-charged dampers tuned specifically for corrugated upcountry roads and full loads.'
-        },
-        {
-            id: 'P-104',
-            oem: '13568-29025',
-            name: 'Timing Belt & Water Pump Master Kit',
-            category: 'Service Kits',
-            condition: 'New',
-            oemType: 'OEM',
-            inStock: true,
-            warranty: true,
-            stockCount: 3,
-            price: 54000,
-            highValue: true,
-            fits: ['Subaru Forester', 'Toyota Harrier'],
-            schema: 'belt',
-            suppliers: supplierBrands.toyota,
-            warrantyTerms: '36-month / 60,000 km workshop-installed warranty.',
-            delivery: 'Insured courier or direct bay installation.',
-            featured: true,
-            description: 'Complete belt, tensioner, idler rollers, and Aisin aluminum water pump assembly.'
-        },
-        {
-            id: 'P-105',
-            oem: '81110-48A60',
-            name: 'Adaptive LED Matrix Headlamp Assembly',
-            category: 'Accessories',
-            condition: 'Refurbished',
-            oemType: 'OEM',
-            inStock: true,
-            warranty: true,
-            stockCount: 2,
-            price: 68000,
-            highValue: true,
-            fits: ['Toyota Harrier'],
-            schema: 'light',
-            suppliers: supplierBrands.toyota,
-            warrantyTerms: '12-month ballast & moisture-seal warranty.',
-            delivery: 'Fragile crate delivery · Insured.',
-            featured: true,
-            description: 'Professionally restored Koito LED projector unit with UV-cured polycarbonate lens.'
-        },
-        {
-            id: 'P-106',
-            oem: '45510-12470',
-            name: 'Electric Power Steering Rack Assembly',
-            category: 'Parts',
-            condition: 'Refurbished',
-            oemType: 'OEM',
-            inStock: true,
-            warranty: true,
-            stockCount: 4,
-            price: 58500,
-            highValue: true,
-            fits: ['Toyota Corolla', 'Mazda Demio'],
-            schema: 'rack',
-            suppliers: supplierBrands.suspension,
-            warrantyTerms: '12-month zero-leak & torque-sensor warranty.',
-            delivery: 'Westlands workshop install slot available.',
-            featured: false,
-            description: 'Bench-calibrated EPS rack with fresh inner tie rods, boots, and grease pack.'
-        },
-        {
-            id: 'P-107',
-            oem: '90919-01275',
-            name: 'Denso Iridium Long-Life Spark Plug Set (×4)',
-            category: 'Parts',
-            condition: 'New',
-            oemType: 'OEM',
-            inStock: true,
-            warranty: false,
-            stockCount: 29,
-            price: 9200,
-            highValue: false,
-            fits: ['Toyota Corolla', 'Honda Fit', 'Mazda Demio'],
-            schema: 'plug',
-            suppliers: supplierBrands.toyota,
-            warrantyTerms: '30-day authenticity & defect replacement.',
-            delivery: 'Same-day Nairobi rider delivery.',
-            featured: false,
-            description: '0.4mm iridium center electrode plugs delivering crisp cold starts and optimal fuel burn.'
-        },
-        {
-            id: 'P-108',
-            oem: 'KE900-90042',
-            name: 'All-Weather Trunk Liner & Roof Crossbar Set',
-            category: 'Accessories',
-            condition: 'Used',
-            oemType: 'Aftermarket',
+            quoteOnly: true,
             inStock: false,
             warranty: false,
             stockCount: 0,
-            price: 16400,
+            price: 0,
             highValue: false,
-            fits: ['Nissan X-Trail', 'Subaru Forester'],
-            schema: 'kit',
-            suppliers: supplierBrands.suspension,
-            warrantyTerms: 'Inspected grade A used accessory.',
-            delivery: 'Restocking in 5 business days.',
-            featured: false,
-            description: 'Molded TPE cargo tray plus lockable anodized aluminum touring crossbars.'
+            make: brand.make,
+            fits: brand.models,
+            schema: 'filter',
+            suppliers: [{ name: brand.supplier, role: 'Genuine OEM · supply on request', initials: brand.initials, bg: `linear-gradient(135deg,${brand.color},#64748b)` }],
+            warrantyTerms: 'Warranty is confirmed with the VIN-matched genuine part quotation.',
+            delivery: 'Nairobi and nationwide delivery options are confirmed with local availability.',
+            featured: true,
+            description: `Genuine ${brand.make} engine oil filter request. Exact OEM reference, engine fitment, price, and local availability are verified against the customer VIN before an order is accepted.`
         },
         {
-            id: 'P-109',
-            oem: '22401-1KT1B',
-            name: 'CVT Fluid & Pan Gasket Service Pack',
-            category: 'Service Kits',
+            id: `OEM-${brand.slug}-brakes`,
+            oem: 'Confirm by VIN',
+            name: `${brand.make} Genuine Front Brake Pad Set`,
+            category: 'Parts',
             condition: 'New',
             oemType: 'OEM',
-            inStock: true,
-            warranty: true,
-            stockCount: 11,
-            price: 14900,
+            quoteOnly: true,
+            inStock: false,
+            warranty: false,
+            stockCount: 0,
+            price: 0,
             highValue: false,
-            fits: ['Nissan X-Trail', 'Honda Fit'],
-            schema: 'filter',
-            suppliers: supplierBrands.toyota,
-            warrantyTerms: '12-month factory-sealed formulation.',
-            delivery: 'Same-day pickup or workshop flush.',
-            featured: false,
-            description: '4L NS-3 / HMMF equivalent synthetic transmission fluid with magnet pan gasket and strainer.'
+            make: brand.make,
+            fits: brand.models,
+            schema: 'brake',
+            suppliers: [{ name: brand.supplier, role: 'Genuine OEM · supply on request', initials: brand.initials, bg: `linear-gradient(135deg,${brand.color},#64748b)` }],
+            warrantyTerms: 'Warranty is confirmed with the VIN-matched genuine part quotation.',
+            delivery: 'Nairobi and nationwide delivery options are confirmed with local availability.',
+            featured: true,
+            description: `Genuine ${brand.make} front brake pad request. Exact axle, brake package, OEM reference, price, and local availability are confirmed against the customer VIN before an order is accepted.`
         }
-    ];
-
-    const vinDatabase = {
-        'JTDKBRFU9J3064821': {
-            vehicle: '2019 Toyota Corolla 1.6L (1ZR-FE)',
-            chassis: 'ZRE172R · RHD Japan',
-            plant: 'Takaoka Assembly, JP',
-            matchRate: '100%',
-            partIds: ['P-101', 'P-102', 'P-106', 'P-107']
-        },
-        'JN8AT2MT4JW312456': {
-            vehicle: '2018 Nissan X-Trail 2.0L 4WD (MR20DD)',
-            chassis: 'NT32 · Intelligent AWD',
-            plant: 'Kyushu Plant, JP',
-            matchRate: '100%',
-            partIds: ['P-103', 'P-108', 'P-109']
-        },
-        '4T3BF1FK9LU891234': {
-            vehicle: '2020 Toyota Harrier 2.0L (3ZR-FAE)',
-            chassis: 'ZSU60W · Elegance Trim',
-            plant: 'Takaoka Assembly, JP',
-            matchRate: '100%',
-            partIds: ['P-101', 'P-102', 'P-104', 'P-105']
-        },
-        'JF2SJADC5KH420918': {
-            vehicle: '2019 Subaru Forester 2.0L (FB20)',
-            chassis: 'SJ5 · Symmetrical AWD',
-            plant: 'Gunma Yajima, JP',
-            matchRate: '100%',
-            partIds: ['P-103', 'P-104', 'P-108']
-        }
-    };
+    ]);
 
     const initialBuildList = [
         { id: 'B-1', title: 'Timing Belt & Water Pump Master Kit', oem: '13568-29025', stage: 'Bay 2 · Install Step 1', price: 54000, highValue: true },
@@ -552,10 +468,8 @@
     global.NyumbaData = {
         partSchematicSvg,
         specialists,
-        buyerReviews,
         cars,
         parts,
-        vinDatabase,
         initialBuildList,
         initialPickQueue,
         initialPriorityJobs,

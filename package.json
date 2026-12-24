@@ -5,12 +5,21 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node -e \"const fs=require('fs'),cp=require('child_process');['server.js','js/motion.js','js/data.js','js/store.js','js/app.js','js/admin.js','js/scene-engine.js','js/cars-page.js','src/lib/fitment.js'].forEach(f=>cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'}));console.log('ALL_CHECKS_PASSED');\"",
-    "build": "node tools/verify-fleet.js && node -e \"const cp=require('child_process');['server.js','js/motion.js','js/data.js','js/store.js','js/app.js','js/admin.js','js/scene-engine.js','js/cars-page.js','src/lib/fitment.js'].forEach(f=>cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'}));console.log('BUILD_PASSED');\"",
-    "typecheck": "node tools/verify-fleet.js",
-    "lint": "node tools/verify-fleet.js"
+    "check": "node -e \"const cp=require('child_process');['server.js','js/motion.js','js/data.js','js/store.js','js/app.js','js/admin.js','js/scene-engine.js','js/cars-page.js','js/car-angle-tour.js','js/home-hero.js','js/motion-primitives.js','src/lib/fitment.js','src/lib/media-manifest.js','scripts/media-utils.mjs','scripts/fetch-car-images.mjs','scripts/fetch-terrain-videos.mjs','scripts/export-video-jobs.mjs','scripts/import-generated-videos.mjs'].forEach(f=>cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'}));console.log('ALL_CHECKS_PASSED');\"",
+    "build": "node tools/verify-fleet.js && node tools/verify-media.js && node tools/verify-integrations.js && node --test && npm run check && node tools/verify-design.js",
+    "typecheck": "node tools/verify-fleet.js && node tools/verify-media.js && node tools/verify-integrations.js",
+    "test": "node --test",
+    "lint": "npm run check",
+    "media:images": "node scripts/fetch-car-images.mjs",
+    "media:terrain": "node scripts/fetch-terrain-videos.mjs",
+    "media:video:export": "node scripts/export-video-jobs.mjs --flagships-only",
+    "media:video:import": "node scripts/import-generated-videos.mjs"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "sharp": "^0.35.6"
   }
 }

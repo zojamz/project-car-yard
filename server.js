@@ -29,8 +29,8 @@ loadEnvFile();
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '127.0.0.1';
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@nyumbamotors.co.ke').toLowerCase();
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'NyumbaAdmin2026!';
+const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || '');
 const AUTH_SECRET = process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex');
 const NOTIFY_WEBHOOK_URL = process.env.NOTIFY_WEBHOOK_URL || '';
 
@@ -442,6 +442,9 @@ const server = http.createServer(async (req, res) => {
             const body = await readJsonBody(req);
             const email = String(body.email || '').trim().toLowerCase();
             const password = String(body.password || '');
+            if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
+                return sendJson(res, 503, { error: 'Admin authentication is not configured.' });
+            }
             if (!safeCompare(email, ADMIN_EMAIL) || !safeCompare(password, ADMIN_PASSWORD)) {
                 return sendJson(res, 401, { error: 'Invalid admin email or password.' });
             }

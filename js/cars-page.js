@@ -10,6 +10,7 @@
     let globalMotion = true;
     let detailVehicle = null;
     let activeDetailTab = 'parts';
+    let activeTour = null;
 
     const qs = new URLSearchParams(location.search);
     region = qs.get('region') || 'all';
@@ -41,8 +42,33 @@
         }));
     }
 
+    function buildRibbon() {
+        const ribbon=document.getElementById('regionRibbon');
+        const scrubber=document.getElementById('regionScrubber');
+        const regionKeys=Object.keys(regionNames).filter((key)=>key!=='all');
+        const flagships=regionKeys.map((key)=>fleet.find((vehicle)=>vehicle.region===key)).filter(Boolean);
+        ribbon.innerHTML=flagships.map((vehicle,index)=>`<button type="button" class="region-ribbon-card" data-ribbon-region="${vehicle.region}" aria-label="Browse ${escapeHtml(vehicle.country)} fleet, flagship ${escapeHtml(vehicle.make+' '+vehicle.model)}"><span class="region-ribbon-art" data-ribbon-art="${escapeHtml(vehicle.slug)}" style="--ribbon-hue:${index*29}deg"></span><span class="region-ribbon-index">${String(index+1).padStart(2,'0')} / 12</span><strong>${escapeHtml(vehicle.country)}</strong><small>${escapeHtml(vehicle.make+' '+vehicle.model)}</small></button>`).join('');
+        scrubber.innerHTML=flagships.map((vehicle,index)=>`<button type="button" data-ribbon-region="${vehicle.region}" aria-label="${escapeHtml(vehicle.country)}, ${regionNames[vehicle.region].match(/\(([^)]+)\)/)?.[1]||''} vehicles"><span class="scrubber-bars" aria-hidden="true">${Array.from({length:7},(_,bar)=>`<i style="--bar-height:${16+((index*13+bar*17)%56)}%"></i>`).join('')}</span><small>${String(index+1).padStart(2,'0')}</small></button>`).join('');
+        document.querySelectorAll('[data-ribbon-region]').forEach((button)=>button.addEventListener('click',()=>{
+            region=button.dataset.ribbonRegion;page=1;
+            document.querySelectorAll('#regionTabs button').forEach((item)=>item.classList.toggle('active',item.dataset.region===region));
+            const params=new URLSearchParams(location.search);params.set('region',region);params.delete('vehicle');history.replaceState(null,'','./cars.html?'+params.toString());render();
+            document.getElementById('carsGrid').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+        }));
+        if(window.NyumbaMedia) window.NyumbaMedia.load().then((data)=>{
+            const mediaCount=Object.values(data.vehicles).filter((item)=>item.heroImage).length;
+            document.getElementById('fleetMediaCount').textContent=String(mediaCount);
+            flagships.forEach((vehicle)=>{
+                const src=data.vehicles[vehicle.slug]?.thumbImage||data.vehicles[vehicle.slug]?.heroImage;
+                if(!src)return;
+                const art=ribbon.querySelector(`[data-ribbon-art="${CSS.escape(vehicle.slug)}"]`);
+                if(art){const image=document.createElement('img');image.src=src;image.alt='';image.loading='lazy';art.appendChild(image);}
+            });
+        });
+    }
+
     function filteredFleet() {
-        const search=document.getElementById('fleetSearch').value.trim().toLower().toLowerCase();
+        const search=document.getElementById('fleetSearch').value.trim().toLowerCase();
         const classValue=document.getElementById('classFilter').value;
         const powerValue=document.getElementById('powerFilter').value;
         const eraValue=document.getElementById('eraFilter').value;
@@ -64,9 +90,9 @@
         return list;
     }
 
-    function cardTemplate(vehicle,index) {
-        const initialCondition=globalCondition==='auto'?vehicle.scenes[index%vehicle.scenes.length]:globalCondition;
-        const initialTime=globalTime==='auto'?(index%2?'night':'day'):globalTime;
+    function cardTemplate(vehicle) {
+        const initialCondition=globalCondition==='auto'?vehicle.scenes[0]:globalCondition;
+        const initialTime=globalTime==='auto'?'day':globalTime;
         const parts=window.NyumbaFitment.matchSpareParts(vehicle).length;
         const additions=window.NyumbaFitment.matchAdditionals(vehicle).length;
         return `<article class="fleet-card" data-slug="${escapeHtml(vehicle.slug)}">
@@ -78,7 +104,7 @@
             </div>
             <div class="fleet-card-body">
                 <h2>${escapeHtml(vehicle.make+' '+vehicle.model)}</h2>
-                <div class="fleet-meta"><span>${escapeHtml(vehicle.country)}</span><span>${escapeHtml(vehicle.yearLabel||vehicle.era)}</span><span>${escapeHtml(vehicle.powertrain)}</span><span>${escapeHtml(vehicle.vehicleClass)}</span><span>${escapeHtml(initialCondition)}</span><span>${escapeHtml(initialTime)}</span></div>
+                <div class="fleet-meta"><span>${escapeHtml(vehicle.country)}</span><span>${escapeHtml(vehicle.yearLabel||vehicle.era)}</span><span>${escapeHtml(vehicle.powertrain)}</span><span>${escapeHtml(vehicle.vehicleClass)}</span><span data-scene-condition-label>${escapeHtml(labelCondition(initialCondition))}</span><span data-scene-time-label>${escapeHtml(initialTime)}</span></div>
                 <div class="fleet-badges"><span>${parts} Parts</span><span>${additions} Additionals</span></div>
                 <button type="button" class="fleet-card-action" data-inspect="${escapeHtml(vehicle.slug)}">Inspect &amp; Parts &rarr;</button>
             </div>
@@ -112,17 +138,23 @@
             const condition=card.querySelector('[data-card-condition].active')?.dataset.cardCondition||vehicle.scenes[0];
             const timeButton=card.querySelector('[data-card-time]');
             const time=timeButton.dataset.cardTime==='night'?'day':'night';
-            const scene=new window.CarSceneStage(canvas,{color:vehicle.factoryColorHex,silhouette:vehicle.silhouette,condition,time,playing:globalMotion});
+            const scene=new window.CarSceneStage(canvas,{color:vehicle.factoryColorHex,silhouette:vehicle.silhouette,condition,time,isElectric:vehicle.isElectric,isCommercial:vehicle.isCommercial,playing:globalMotion});
+            canvas._autoSequence={condition:globalCondition==='auto',time:globalTime==='auto'};
+            if(!canvas._autoSequence.condition&&!canvas._autoSequence.time)canvas._autoSequence=null;
             canvas._scene=scene;
             card.querySelectorAll('[data-card-condition]').forEach((button)=>button.addEventListener('click',()=>{
                 card.querySelectorAll('[data-card-condition]').forEach((item)=>item.classList.toggle('active',item===button));
+                if(canvas._autoSequence){canvas._autoSequence.condition=false;if(!canvas._autoSequence.time)canvas._autoSequence=null;}
                 scene.setCondition(button.dataset.cardCondition);
+                card.querySelector('[data-scene-condition-label]').textContent=labelCondition(button.dataset.cardCondition);
             }));
             timeButton.addEventListener('click',()=>{
                 const next=timeButton.dataset.cardTime;
-                timeButton.textContent=next==='night'?'Night':'Day';
-                timeButton.dataset.cardTime=next==='night'?'day':'night';
                 scene.setTime(next==='night'?'night':'day');
+                timeButton.dataset.cardTime=next==='night'?'day':'night';
+                timeButton.textContent=timeButton.dataset.cardTime==='night'?'Night':'Day';
+                card.querySelector('[data-scene-time-label]').textContent=next;
+                if(canvas._autoSequence){canvas._autoSequence.time=false;if(!canvas._autoSequence.condition)canvas._autoSequence=null;}
             });
             card.querySelector('[data-card-motion]').addEventListener('click',(event)=>{
                 const isPause=event.currentTarget.textContent==='Pause';
@@ -133,13 +165,55 @@
         root.querySelectorAll('[data-inspect]').forEach((button)=>button.addEventListener('click',()=>openDetail(fleet.find((vehicle)=>vehicle.slug===button.dataset.inspect))));
     }
 
+    function cycleAutomaticScenes() {
+        if(document.hidden)return;
+        document.querySelectorAll('.fleet-card [data-car-scene]').forEach((canvas)=>{
+            const sequence=canvas._autoSequence;
+            const scene=canvas._scene;
+            if(!sequence||!scene?.visible||!scene.playing)return;
+            let condition=scene.condition;
+            let time=scene.time;
+            if(sequence.time){
+                if(time==='day')time='night';
+                else{
+                    time='day';
+                    if(sequence.condition){
+                        const vehicle=fleet.find((item)=>item.id===canvas.dataset.vehicleId);
+                        const index=vehicle.scenes.indexOf(condition);
+                        condition=vehicle.scenes[(index+1)%vehicle.scenes.length];
+                    }
+                }
+            }else if(sequence.condition){
+                const vehicle=fleet.find((item)=>item.id===canvas.dataset.vehicleId);
+                const index=vehicle.scenes.indexOf(condition);
+                condition=vehicle.scenes[(index+1)%vehicle.scenes.length];
+            }
+            const card=canvas.closest('.fleet-card');
+            if(condition!==scene.condition){
+                scene.setCondition(condition);
+                card.querySelectorAll('[data-card-condition]').forEach((button)=>button.classList.toggle('active',button.dataset.cardCondition===condition));
+                card.querySelector('[data-scene-condition-label]').textContent=labelCondition(condition);
+            }
+            if(time!==scene.time){
+                scene.setTime(time);
+                const timeButton=card.querySelector('[data-card-time]');
+                timeButton.dataset.cardTime=time==='day'?'night':'day';
+                timeButton.textContent=timeButton.dataset.cardTime==='night'?'Night':'Day';
+                card.querySelector('[data-scene-time-label]').textContent=time;
+            }
+        });
+    }
+
     function openDetail(vehicle) {
         if(!vehicle) return;
+        activeTour?.destroy();
         detailVehicle=vehicle;
         document.getElementById('detailRegion').textContent=`${vehicle.region} / ${vehicle.country}`;
         document.getElementById('detailTitle').textContent=`${vehicle.make} ${vehicle.model}`;
         document.getElementById('fleetDetail').classList.add('open');
+        activeTour=new window.CarAngleTour(document.getElementById('fleetDetailViewer'),vehicle);
         renderDetailTab(activeDetailTab);
+        document.getElementById('detailClose').focus();
         history.replaceState(null,'','./cars.html?vehicle='+encodeURIComponent(vehicle.slug));
     }
 
@@ -156,6 +230,7 @@
     }
 
     document.getElementById('detailClose').addEventListener('click',()=>{
+        activeTour?.destroy();activeTour=null;
         document.getElementById('fleetDetail').classList.remove('open');
         history.replaceState(null,'','./cars.html');
     });
@@ -171,8 +246,35 @@
         document.querySelectorAll('[data-car-scene]').forEach((canvas)=>canvas._scene?.setPlaying(globalMotion));
     });
 
+    const fleetNavMenu=document.getElementById('fleetNavMenu');
+    const fleetMenuToggle=document.getElementById('fleetMenuToggle');
+    function closeFleetMenu() {
+        fleetNavMenu?.classList.remove('active');
+        fleetMenuToggle?.classList.remove('active');
+        fleetMenuToggle?.setAttribute('aria-expanded','false');
+    }
+    if(fleetNavMenu&&fleetMenuToggle){
+        fleetMenuToggle.addEventListener('click',()=>{
+            const open=!fleetNavMenu.classList.contains('active');
+            fleetNavMenu.classList.toggle('active',open);
+            fleetMenuToggle.classList.toggle('active',open);
+            fleetMenuToggle.setAttribute('aria-expanded',String(open));
+        });
+        fleetNavMenu.querySelectorAll('a').forEach((link)=>link.addEventListener('click',closeFleetMenu));
+    }
+
+    document.addEventListener('keydown',(event)=>{
+        if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k') { event.preventDefault();document.getElementById('fleetSearch').focus(); }
+        if(event.key==='Escape'){
+            if(fleetNavMenu?.classList.contains('active'))closeFleetMenu();
+            if(document.getElementById('fleetDetail').classList.contains('open'))document.getElementById('detailClose').click();
+        }
+    });
+
     buildRegionTabs();
+    buildRibbon();
     render();
+    window.setInterval(cycleAutomaticScenes,5000);
 
     const slug=new URLSearchParams(location.search).get('vehicle');
     if(slug) openDetail(fleet.find((vehicle)=>vehicle.slug===slug));

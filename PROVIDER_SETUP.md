@@ -16,7 +16,7 @@ After the account exists and its email is confirmed, run this in the Supabase SQ
 insert into public.admin_users (user_id)
 select id
 from auth.users
-where lower(email) = lower('omarlattifs@gmail.com')
+where lower(email) = lower('your-admin-email')
   and email_confirmed_at is not null
 on conflict (user_id) do nothing;
 ```

@@ -118,7 +118,7 @@
 }
 
 .admin-req-card:hover {
-    border-color: rgba(99, 102, 241, 0.45);
+    border-color: rgba(0, 200, 240, 0.45);
 }
 
 .admin-req-top {
@@ -211,11 +211,11 @@
     letter-spacing: 0.6px;
 }
 
-.status-new { background: rgba(99, 102, 241, 0.16); color: #818cf8; }
+.status-new { background: rgba(0, 200, 240, 0.16); color: #525C68; }
 .status-reviewed { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
 .status-approved { background: rgba(16, 185, 129, 0.16); color: #10b981; }
 .status-in-workshop { background: rgba(245, 158, 11, 0.16); color: #f59e0b; }
-.status-dispatched { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+.status-dispatched { background: rgba(0, 200, 240, 0.18); color: #1E232A; }
 .status-completed { background: rgba(16, 185, 129, 0.22); color: #34d399; }
 
 .type-badge {

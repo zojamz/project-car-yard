@@ -8,26 +8,39 @@
     <link rel="stylesheet" href="./css/design-system.css">
     <link rel="stylesheet" href="./css/style.css">
     <link rel="stylesheet" href="./css/cars.css">
+    <link rel="stylesheet" href="./css/car-angle-tour.css">
+    <link rel="stylesheet" href="./css/motion-primitives.css">
+    <link rel="stylesheet" href="./css/strict-design.css">
 </head>
 <body class="cars-page">
     <header class="header">
         <nav class="nav-container" aria-label="Main navigation">
             <a class="nav-logo" href="./index.html"><h2>Project Car Yard</h2><span class="nav-tagline">Global Fleet & Parts</span></a>
-            <ul class="nav-menu"><li><a class="nav-link" href="./index.html">Home</a></li><li><a class="nav-link active" href="./cars.html">Cars</a></li><li><a class="nav-link" href="./index.html#parts">Spare Parts</a></li><li><a class="nav-link" href="./admin.html">Admin</a></li></ul>
+            <ul class="nav-menu" id="fleetNavMenu"><li><a class="nav-link" href="./index.html">Home</a></li><li><a class="nav-link active" href="./cars.html">Cars</a></li><li><a class="nav-link" href="./index.html#parts">Spare Parts</a></li><li><a class="nav-link" href="./admin.html">Admin</a></li></ul>
+            <button type="button" class="hamburger" id="fleetMenuToggle" aria-label="Toggle fleet navigation" aria-expanded="false" aria-controls="fleetNavMenu"><span class="bar"></span><span class="bar"></span><span class="bar"></span></button>
         </nav>
     </header>
     <main>
         <section class="cars-header">
             <div class="cars-header-inner">
-                <span class="detail-badge">GLOBAL FLEET / 343 VEHICLES</span>
-                <h1>Regional vehicles</h1>
-                <p>Browse 343 sourced regional models with live procedural scenes and make/model-matched catalog support.</p>
+                <div class="orbital-arc" aria-hidden="true"></div>
+                <div class="cars-header-copy">
+                    <span class="detail-badge">12 REGIONS / 343 MODELS</span>
+                    <h1>GLOBAL FLEET</h1>
+                    <p>Explore the regional catalogue, compare vehicle scenes, and inspect model-matched demo catalog items.</p>
+                </div>
+                <div class="fleet-live-counts" aria-label="Fleet counts"><span><strong>343</strong> VEHICLES</span><span><strong>12</strong> REGIONS</span><span><strong id="fleetMediaCount">0</strong> VERIFIED PHOTO SETS</span></div>
             </div>
+        </section>
+        <section class="fleet-ribbon-wrap" aria-label="Regional flagship ribbon">
+            <div class="fleet-ribbon-head"><span>REGIONAL FLAGSHIPS</span><span>SCROLL / SELECT REGION</span></div>
+            <div class="fleet-ribbon" id="regionRibbon"></div>
+            <div class="region-scrubber" id="regionScrubber" aria-label="Region catalogue scrubber"></div>
         </section>
         <section class="cars-toolbar" aria-label="Vehicle filters">
             <div class="region-tabs" id="regionTabs"></div>
             <div class="cars-filter-row">
-                <input id="fleetSearch" type="search" placeholder="Search make, model, region, country">
+                <input id="fleetSearch" type="search" placeholder="Search make, model, region, country · Ctrl/⌘ K" aria-label="Search the vehicle fleet">
                 <select id="classFilter" aria-label="Vehicle class"><option value="all">All Classes</option><option value="sedan">Sedan</option><option value="hatch">Hatch</option><option value="luxury">Luxury</option><option value="suv_offroad">SUV / 4x4</option><option value="pickup">Pickup</option><option value="muscle">Muscle</option><option value="supercar">Sports / Supercar</option><option value="ev">EV</option><option value="vintage">Vintage</option><option value="lorry_truck">Lorry / Commercial</option><option value="bus_coach">Bus / Coach</option></select>
                 <select id="powerFilter" aria-label="Powertrain"><option value="all">All Powertrains</option><option value="ICE">ICE</option><option value="Hybrid">Hybrid</option><option value="EV">EV</option><option value="Diesel Heavy">Diesel Heavy</option></select>
                 <select id="eraFilter" aria-label="Era"><option value="all">All Eras</option><option value="1950-1999">1950-1999</option><option value="2000-2014">2000-2014</option><option value="2015-2026">2015-2026</option></select>
@@ -41,9 +54,11 @@
         </section>
         <section class="cars-grid" id="carsGrid" aria-live="polite"></section>
         <nav class="cars-pagination" id="carsPagination" aria-label="Fleet pages"></nav>
+        <p class="cars-media-credit"><a href="https://coverr.co/?utm_source=project_car_yard&amp;utm_medium=referral&amp;utm_campaign=api" target="_blank" rel="noopener noreferrer">Videos by Coverr</a></p>
     </main>
     <aside class="fleet-detail" id="fleetDetail" aria-modal="true" role="dialog" aria-label="Vehicle details">
         <div class="fleet-detail-head"><div><span class="detail-badge" id="detailRegion"></span><h2 id="detailTitle"></h2></div><button type="button" id="detailClose">Close</button></div>
+        <div id="fleetDetailViewer"></div>
         <div class="fleet-detail-tabs"><button type="button" class="active" data-detail-tab="parts">Spare Parts</button><button type="button" data-detail-tab="additionals">Additionals</button><button type="button" data-detail-tab="specs">Specifications</button></div>
         <div class="fleet-detail-content" id="fleetDetailContent"></div>
     </aside>
@@ -62,7 +77,12 @@
     <script src="./src/data/cars/middle-east-sea.js"></script>
     <script src="./src/data/cars/index.js"></script>
     <script src="./src/lib/fitment.js"></script>
+    <script src="./src/lib/media-manifest.js"></script>
     <script src="./js/scene-engine.js"></script>
+    <script src="./js/car-angle-tour.js"></script>
+    <script src="./js/vendor/gsap.min.js"></script>
+    <script src="./js/vendor/ScrollTrigger.min.js"></script>
+    <script src="./js/motion-primitives.js"></script>
     <script src="./js/cars-page.js"></script>
 </body>
 </html>

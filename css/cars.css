@@ -223,6 +223,7 @@
 
 .cars-pagination {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     gap: 6px;
     padding: 0 24px 48px;

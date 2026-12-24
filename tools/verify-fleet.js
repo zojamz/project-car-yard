@@ -43,6 +43,27 @@ if (!Array.isArray(originalParts) || originalParts.length !== 22) {
   throw new Error(`Original parts array changed: expected 22, found ${Array.isArray(originalParts)?originalParts.length:'invalid'}`);
 }
 
+const fitmentSandbox = { window:{} };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','src','lib','fitment.js'),'utf8'),fitmentSandbox,{filename:'src/lib/fitment.js'});
+const fitment = fitmentSandbox.window.NyumbaFitment;
+let generatedSpareParts = 0;
+let generatedAdditionals = 0;
+for (const vehicle of all) {
+  const parts = fitment?.matchSpareParts(vehicle);
+  const additionals = fitment?.matchAdditionals(vehicle);
+  if (!Array.isArray(parts) || !parts.length) throw new Error(`No generated spare parts for ${vehicle.slug}`);
+  if (!Array.isArray(additionals) || !additionals.length) throw new Error(`No generated additionals for ${vehicle.slug}`);
+  for (const item of [...parts,...additionals]) {
+    if (!item.id || !item.name || !Array.isArray(item.compatible) || !item.compatible.includes(`${vehicle.make} ${vehicle.model}`)) {
+      throw new Error(`Invalid fitment record for ${vehicle.slug}: ${item.id || '(missing id)'}`);
+    }
+    if (!Number.isFinite(Number(item.estimatedPrice)) || Number(item.estimatedPrice) < 0) throw new Error(`Invalid catalog estimate for ${item.id}`);
+  }
+  if (additionals.some((item)=>!item.sku)) throw new Error(`Generated additional is missing a SKU for ${vehicle.slug}`);
+  generatedSpareParts += parts.length;
+  generatedAdditionals += additionals.length;
+}
+
 const requiredCss = fs.readFileSync(path.join(__dirname,'..','css','design-system.css'),'utf8');
 if (!requiredCss.includes('--color-ice-white: #F4F7FA')) throw new Error('Missing Ice White token');
 if (!requiredCss.includes('--color-graphite: #1E232A')) throw new Error('Missing Graphite token');
@@ -51,3 +72,4 @@ if (!requiredCss.includes('--color-electric-cyan: #00C8F0')) throw new Error('Mi
 console.log(`FLEET_VERIFIED: ${all.length} unique vehicles across ${Object.keys(expected).length} regions`);
 console.log(`SCENES_VERIFIED: ${all.filter((v)=>v.scenes.length).length}/${all.length}`);
 console.log(`PARTS_PRESERVED: ${originalParts.length} original parts`);
+console.log(`FITMENT_VERIFIED: ${generatedSpareParts} generated spare-part matches and ${generatedAdditionals} generated additional matches across ${all.length} vehicles`);

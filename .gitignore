@@ -1,0 +1,6 @@
+node_modules/
+npm-debug.log*
+.env*
+!.env.example
+data/media-cache/
+data/video-jobs/

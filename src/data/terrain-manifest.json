@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "terrains": {
+    "city_day": {
+      "src": "/public/media/terrains/city_day.mp4",
+      "poster": null,
+      "source": "Pixabay",
+      "assetId": "53902",
+      "license": "Pixabay Content License",
+      "author": "xat-ch",
+      "sourceUrl": "https://pixabay.com/videos/id-53902/",
+      "attributionText": "xat-ch / Pixabay",
+      "width": 1920,
+      "height": 1080,
+      "durationSec": null,
+      "local": true
+    }
+  },
+  "updatedAt": "2026-12-24T22:02:54.923Z"
+}

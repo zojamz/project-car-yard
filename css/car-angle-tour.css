@@ -1,0 +1,70 @@
+.cat-shell { color:var(--color-ice-white); background:var(--color-graphite-deep); border-top:1px solid var(--color-hairline); }
+.cat-viewport { position:relative; height:clamp(260px,38vw,460px); overflow:hidden; isolation:isolate; background:#18212A; }
+.cat-viewport > canvas { display:block; width:100%; height:100%; }
+.cat-photo,.cat-footprint { position:absolute; inset:0; z-index:1; overflow:hidden; background:#1E232A; }
+.cat-photo img { display:block; width:100%; height:100%; object-fit:cover; }
+.cat-photo.cat-shutter { animation:cat-shutter 420ms steps(5,end) both; }
+@keyframes cat-shutter { 0%{clip-path:inset(0 100% 0 0)} 100%{clip-path:inset(0 0 0 0)} }
+.cat-footprint { display:grid; place-items:center; background:#F4F7FA; color:#1E232A; }
+.cat-footprint svg { width:min(92%,620px); height:90%; }
+.cat-footprint text { fill:#525C68; font:600 13px "IBM Plex Mono",monospace; letter-spacing:1px; }
+.cat-terrain-video { position:absolute; inset:0; z-index:2; width:100%; height:100%; object-fit:cover; background:#11151A; }
+.cat-model-viewer { position:absolute; inset:0; z-index:3; width:100%; height:100%; background:#EAEFF4; }
+.cat-hotspots { position:absolute; z-index:4; inset:0; pointer-events:none; }
+.cat-hotspots button { position:absolute; left:var(--pin-x); top:var(--pin-y); width:36px; height:36px; padding:0; border:1px solid var(--color-electric-cyan); border-radius:5px; color:#0A1118; background:var(--color-electric-cyan); font:600 10px var(--font-mono); transform:translate(-50%,-50%); pointer-events:auto; cursor:pointer; transition:transform 180ms var(--ease-mech),background-color 180ms; }
+.cat-hotspots button span { display:grid; place-items:center; width:100%; height:100%; }
+.cat-hotspots button:hover,.cat-hotspots button:focus-visible { transform:translate(-50%,-50%) scale(1.08); background:#00D4FF; }
+.cat-zone-card { position:absolute; z-index:8; right:12px; bottom:12px; width:min(400px,calc(100% - 24px)); max-height:72%; overflow:auto; padding:12px; border:1px solid #D6DEE6; border-radius:5px; color:#1E232A; background:#F4F7FA; }
+.cat-zone-card[hidden],.cat-photo[hidden],.cat-footprint[hidden],.cat-terrain-video[hidden],.cat-quote-form[hidden] { display:none; }
+.cat-zone-card-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:8px; border-bottom:1px solid #D6DEE6; font:600 .76rem var(--font-mono); text-transform:uppercase; }
+.cat-zone-item { display:grid; grid-template-columns:1fr auto; align-items:center; gap:5px 10px; padding:10px 0; border-bottom:1px solid #D6DEE6; }
+.cat-zone-item strong,.cat-zone-item small { display:block; }
+.cat-zone-item strong { font-size:.8rem; }
+.cat-zone-item small,.cat-added-note { color:#525C68; font:500 .64rem var(--font-mono); }
+.cat-zone-item > span { font:600 .7rem var(--font-mono); font-variant-numeric:tabular-nums; }
+.cat-zone-item button,.cat-zone-card button { min-height:32px; border:1px solid #1E232A; border-radius:4px; padding:5px 9px; color:#F4F7FA; background:#1E232A; cursor:pointer; font:600 .68rem var(--font-body); }
+.cat-zone-item button { grid-column:1 / -1; justify-self:start; }
+.cat-zone-item button:disabled { color:#0A1118; background:#00C8F0; }
+.cat-added-note { display:block; padding:5px 0; }
+.cat-photo-credit { position:absolute; z-index:6; left:10px; bottom:10px; color:#F4F7FA; }
+.cat-photo-credit details { border:1px solid rgba(244,247,250,.55); border-radius:4px; padding:6px 8px; background:#1E232A; font:500 .62rem var(--font-mono); }
+.cat-photo-credit summary { cursor:pointer; }
+.cat-photo-credit details span,.cat-photo-credit details a,.cat-photo-credit details small { display:block; margin-top:5px; color:#F4F7FA; }
+.cat-photo-credit details a { text-decoration:underline; }
+.cat-vehicle-mark { position:absolute; z-index:0; right:2%; top:7%; max-width:90%; color:transparent; -webkit-text-stroke:1px rgba(244,247,250,.16); font:700 clamp(2rem,7vw,6rem)/.9 var(--font-display); letter-spacing:-.04em; text-align:right; pointer-events:none; }
+.cat-hud { padding:10px; border-top:1px solid #525C68; background:#1E232A; }
+.cat-hud-top,.cat-hud-bottom { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.cat-hud-top > div { display:grid; gap:3px; min-width:0; }
+.cat-hud-top strong { font:500 .64rem var(--font-mono); text-transform:uppercase; }
+.cat-kicker,.cat-key-help { color:#BCC6D1; font:500 .6rem var(--font-mono); letter-spacing:.08em; }
+.cat-hud button { min-height:38px; border:1px solid #525C68; border-radius:4px; padding:7px 10px; color:#F4F7FA; background:#1E232A; cursor:pointer; font:500 .68rem var(--font-mono); text-transform:capitalize; }
+.cat-hud button:hover,.cat-hud button:focus-visible { border-color:#00C8F0; outline:2px solid #00C8F0; outline-offset:1px; }
+.cat-hud-top [data-cat-quote-open],.cat-quote-form [type=submit] { border-color:#00C8F0; color:#0A1118; background:#00C8F0; font-weight:700; }
+.cat-angle-rail { display:flex; gap:5px; overflow:auto; padding:9px 0; scrollbar-width:thin; }
+.cat-angle-rail button { flex:0 0 auto; min-width:98px; text-align:left; text-transform:capitalize; }
+.cat-angle-rail button span { display:block; margin-bottom:3px; color:#BCC6D1; font-size:.57rem; }
+.cat-angle-rail button[aria-pressed=true] { border-color:#00C8F0; box-shadow:inset 0 -2px #00C8F0; }
+.cat-zone-chips { display:flex; gap:5px; overflow:auto; padding:5px 0; }
+.cat-zone-chips button { flex:0 0 auto; }
+.cat-zone-chips button.active { color:#0A1118; background:#00C8F0; }
+.cat-key-help { margin:8px 0 0; }
+.cat-quote-form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:10px 0 0; }
+.cat-quote-form label { display:grid; gap:4px; color:#BCC6D1; font:500 .62rem var(--font-mono); }
+.cat-quote-form input { min-height:40px; width:100%; border:1px solid #525C68; border-radius:4px; padding:7px; color:#F4F7FA; background:#11151A; font:500 .78rem var(--font-body); }
+.cat-quote-form button { min-height:40px; }
+.cat-quote-form p { grid-column:1/-1; margin:0; color:#F4F7FA; font-size:.72rem; }
+.cat-photo-credit details,.cat-zone-card,.cat-quote-form input { box-shadow:none; }
+@media (max-width:760px) {
+    .cat-viewport { height:280px; }
+    .cat-hud-top { flex-wrap:wrap; }
+    .cat-hud-top > div { flex:1 1 100%; }
+    .cat-hud-bottom { display:grid; }
+    .cat-zone-chips { width:100%; }
+    .cat-quote-form { grid-template-columns:1fr; }
+    .cat-quote-form p { grid-column:auto; }
+    .cat-hotspots button { width:34px; height:34px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .cat-photo.cat-shutter { animation:none; }
+    .cat-hotspots button { transition:none; }
+}

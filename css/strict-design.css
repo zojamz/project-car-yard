@@ -1,0 +1,13 @@
+/* Flat, shared finishing rules for the existing customer, fleet, and admin pages. */
+:where(*) { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+:where(*):not(:focus-visible) { box-shadow:none !important; }
+:where(button,input,select,textarea) { border-radius:5px !important; }
+:where([class*="card"],[class*="panel"],[class*="drawer"],[class*="modal"]) { border-radius:6px !important; }
+[class*="badge"]:not([class*="avatar"]):not([class*="dot"]),[class*="pill"]:not([class*="avatar"]):not([class*="dot"]),[class*="chip"]:not([class*="avatar"]):not([class*="dot"]) { border-radius:4px !important; }
+:where(button,input,select,textarea,a,[tabindex]):focus-visible { outline:2px solid #00C8F0 !important; outline-offset:2px; }
+.btn-primary,.fleet-card-action,.hero-rail-cta,[data-cat-quote-open],[data-cat-add],.cat-quote-form [type="submit"] { border-color:#00C8F0 !important; color:#0A1118 !important; background:#00C8F0 !important; }
+.btn-primary:hover,.fleet-card-action:hover,.hero-rail-cta:hover,[data-cat-quote-open]:hover,[data-cat-add]:hover { background:#00D4FF !important; }
+button:disabled { cursor:not-allowed; }
+@media (prefers-reduced-motion:reduce) {
+    *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}

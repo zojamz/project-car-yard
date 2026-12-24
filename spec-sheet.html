@@ -1,43 +1,212 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark light">
-    <title>Shared reference | Project Car Yard</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nyumba Motors — Public Spec &amp; Request Reference Sheet</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('nyumba-theme');
+                if (saved === 'light' || saved === 'dark') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                }
+            } catch (_) {}
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/motion.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
-        body { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-        main { width: min(100%, 680px); padding: clamp(24px, 6vw, 52px); border: 1px solid var(--border-color); border-radius: 20px; background: var(--bg-card); box-shadow: var(--shadow-card); }
-        .reference-label { margin: 0 0 12px; color: var(--accent-primary); font-size: .78rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
-        h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.7rem); line-height: 1.12; color: var(--text-primary); }
-        dl { margin: 28px 0; padding: 0; }
-        dl div { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border-color); }
-        dt { color: var(--text-secondary); }
-        dd { margin: 0; color: var(--text-primary); font-weight: 700; text-align: right; overflow-wrap: anywhere; }
-        .notice { margin: 0 0 24px; color: var(--text-secondary); line-height: 1.6; }
-        .actions { display: flex; flex-wrap: wrap; gap: 12px; }
-        @media (max-width: 480px) { dl div { align-items: flex-start; flex-direction: column; gap: 4px; } dd { text-align: left; } }
+        .spec-main {
+            padding: 108px 0 72px;
+            min-height: 100vh;
+        }
+        .spec-card {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 32px;
+            border-radius: 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-card);
+        }
+        .spec-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .spec-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+            margin: 22px 0;
+        }
+        .spec-cell {
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+        }
+        .spec-cell-label {
+            display: block;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 6px;
+        }
+        .spec-cell-val {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+        .spec-notice {
+            padding: 14px 16px;
+            border-radius: 10px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.32);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        .spec-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 22px;
+        }
+        @media (max-width: 640px) {
+            .spec-grid { grid-template-columns: 1fr; }
+        }
+        @media print {
+            .header, .spec-actions, .m-theme-btn { display: none !important; }
+            .spec-main { padding: 0; }
+            .spec-card { border: 1px solid #cbd5e1; box-shadow: none; }
+        }
     </style>
 </head>
 <body>
-    <main>
-        <p class="reference-label">Project Car Yard · Shared reference</p>
-        <h1 id="itemTitle">Parts request</h1>
-        <dl>
-            <div><dt>Reference</dt><dd id="itemReference">Pending</dd></div>
-            <div><dt>Request status</dt><dd>Supplier confirmation required</dd></div>
-        </dl>
-        <p class="notice">This shared page identifies a vehicle or parts request. It does not confirm OEM part numbers, VIN fitment, pricing, or availability.</p>
-        <div class="actions">
-            <a class="btn btn-primary" href="index.html#fitment">Request VIN fitment</a>
-            <a class="btn btn-ghost" href="index.html#parts">Browse parts</a>
+    <header class="header scrolled">
+        <nav class="navbar" aria-label="Spec sheet navigation">
+            <div class="nav-container">
+                <a href="index.html" class="nav-logo">
+                    <h2><i class="fas fa-car"></i> Nyumba Motors</h2>
+                    <span class="nav-tagline">Spec &amp; Reference Sheet</span>
+                </a>
+                <div class="nav-actions">
+                    <a href="index.html" class="btn btn-ghost btn-sm">
+                        <i class="fas fa-arrow-left"></i><span>Back to Showroom</span>
+                    </a>
+                    <button type="button" class="m-theme-btn" id="themeToggleBtn" aria-label="Toggle light or dark theme">
+                        <i class="fas fa-sun m-theme-icon m-theme-icon--sun" aria-hidden="true"></i>
+                        <i class="fas fa-moon m-theme-icon m-theme-icon--moon" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="spec-main">
+        <div class="container">
+            <article class="spec-card">
+                <div class="spec-head">
+                    <div>
+                        <span class="section-badge sku-badge" id="specRefBadge">REF PENDING</span>
+                        <h1 class="section-title" id="specTitle" style="margin:10px 0 6px;">Parts &amp; Vehicle Reference</h1>
+                        <p class="section-subtitle" style="margin:0;">Nyumba Motors · Westlands, Nairobi Showroom &amp; Parts Desk</p>
+                    </div>
+                    <div id="specCheckHost"></div>
+                </div>
+
+                <div class="spec-grid tabular-nums">
+                    <div class="spec-cell">
+                        <span class="spec-cell-label">Item / Model</span>
+                        <span class="spec-cell-val" id="specItemVal">—</span>
+                    </div>
+                    <div class="spec-cell">
+                        <span class="spec-cell-label">Reference / OEM Code</span>
+                        <span class="spec-cell-val sku-badge" id="specCodeVal">—</span>
+                    </div>
+                    <div class="spec-cell">
+                        <span class="spec-cell-label">Verification Status</span>
+                        <span class="spec-cell-val">VIN &amp; local supply review before confirmation</span>
+                    </div>
+                    <div class="spec-cell">
+                        <span class="spec-cell-label">Generated</span>
+                        <span class="spec-cell-val" id="specDateVal">—</span>
+                    </div>
+                </div>
+
+                <div class="spec-notice">
+                    <strong>Reference Summary:</strong> This public spec sheet carries no personal customer details. Final OEM fitment, pricing, and delivery timelines are confirmed by our Westlands parts desk against your 17-character VIN.
+                </div>
+
+                <div class="spec-actions">
+                    <button type="button" class="btn btn-primary" id="printSpecBtn" data-motion="magnetic" data-mag-strength="0.2" data-mag-inner="0.12">
+                        <span class="m-magnetic-inner"><i class="fas fa-print"></i><span>Print / Save PDF</span></span>
+                    </button>
+                    <button type="button" class="btn btn-ghost" id="copySpecLinkBtn">
+                        <i class="fas fa-link"></i><span>Copy Share Link</span>
+                    </button>
+                    <a href="index.html#contact" class="btn btn-ghost">
+                        <i class="fas fa-magnifying-glass"></i><span>Open Parts Finder</span>
+                    </a>
+                </div>
+            </article>
         </div>
     </main>
+
+    <script src="js/motion.js"></script>
     <script>
-        const params = new URLSearchParams(window.location.search);
-        document.getElementById('itemTitle').textContent = (params.get('title') || 'Parts request').slice(0, 120);
-        document.getElementById('itemReference').textContent = (params.get('reference') || 'Pending').slice(0, 80);
+        (function () {
+            'use strict';
+            const M = window.NyumbaMotion;
+            const toast = M.createToastStack();
+            M.initThemeToggle(document.getElementById('themeToggleBtn'));
+            M.initMagneticButtons(document);
+
+            const params = new URLSearchParams(window.location.search);
+            const title = (params.get('title') || 'Vehicle / OEM Part Request').slice(0, 120);
+            const ref = (params.get('reference') || 'PENDING').slice(0, 80);
+
+            document.getElementById('specTitle').textContent = title;
+            document.getElementById('specItemVal').textContent = title;
+            document.getElementById('specRefBadge').textContent = ref;
+            document.getElementById('specCodeVal').textContent = ref;
+            document.getElementById('specDateVal').textContent = new Date().toLocaleString('en-KE', {
+                dateStyle: 'medium',
+                timeStyle: 'short'
+            });
+            document.getElementById('specCheckHost').innerHTML = M.createCheckmarkSvg({
+                size: 'md',
+                playing: true,
+                label: 'Reference Ready'
+            });
+
+            document.getElementById('printSpecBtn')?.addEventListener('click', () => window.print());
+            document.getElementById('copySpecLinkBtn')?.addEventListener('click', () => {
+                const href = window.location.href;
+                if (navigator.clipboard?.writeText) {
+                    navigator.clipboard.writeText(href).then(() => {
+                        toast.push({ title: 'Link copied', desc: 'Spec reference URL copied to clipboard.', type: 'success' });
+                    }).catch(() => {
+                        toast.push({ title: 'Link ready', desc: href, type: 'info' });
+                    });
+                } else {
+                    toast.push({ title: 'Link ready', desc: href, type: 'info' });
+                }
+            });
+        })();
     </script>
 </body>
 </html>

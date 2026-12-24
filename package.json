@@ -1,0 +1,13 @@
+{
+  "name": "project-car-yard",
+  "version": "1.0.0",
+  "description": "Nyumba Motors Car Yard & Genuine Parts storefront, yard desk, and local Node.js backend.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node -e \"const fs=require('fs'),cp=require('child_process');['server.js','js/motion.js','js/data.js','js/store.js','js/app.js','js/admin.js'].forEach(f=>cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'}));console.log('ALL_CHECKS_PASSED');\""
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

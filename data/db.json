@@ -1,0 +1,135 @@
+{
+  "nextSeq": 1001,
+  "requests": [],
+  "shortlists": {},
+  "yardRevision": 1,
+  "yardState": {
+    "buildList": [
+      {
+        "id": "B-1",
+        "title": "Timing Belt & Water Pump Master Kit",
+        "oem": "13568-29025",
+        "stage": "Bay 2 · Install Step 1",
+        "price": 54000,
+        "highValue": true
+      },
+      {
+        "id": "B-2",
+        "title": "KYB Gas-A-Just Heavy Duty Strut Pair",
+        "oem": "E4302-4BA0A",
+        "stage": "Alignment Bench",
+        "price": 34500,
+        "highValue": false
+      },
+      {
+        "id": "B-3",
+        "title": "Front Ceramic Brake Pad & Rotor Kit",
+        "oem": "04465-42190",
+        "stage": "Brake Dyno Check",
+        "price": 18500,
+        "highValue": false
+      },
+      {
+        "id": "B-4",
+        "title": "OEM Oil, Air & Cabin Filter Trio",
+        "oem": "90915-YZZF2",
+        "stage": "Final Inspection",
+        "price": 6800,
+        "highValue": false
+      }
+    ],
+    "pickQueue": [
+      {
+        "id": "Q-1",
+        "title": "Harrier LED Headlamp Assembly",
+        "bin": "Aisle C · Rack 04",
+        "qty": 1,
+        "priority": "Urgent",
+        "orderRef": "ORD-8821"
+      },
+      {
+        "id": "Q-2",
+        "title": "Corolla Front Brake Pad Kit",
+        "bin": "Aisle A · Rack 12",
+        "qty": 2,
+        "priority": "Standard",
+        "orderRef": "ORD-8824"
+      },
+      {
+        "id": "Q-3",
+        "title": "X-Trail CVT Service Pack",
+        "bin": "Aisle B · Rack 07",
+        "qty": 1,
+        "priority": "Same-Day",
+        "orderRef": "ORD-8827"
+      },
+      {
+        "id": "Q-4",
+        "title": "Denso Iridium Spark Plug Set",
+        "bin": "Aisle D · Drawer 02",
+        "qty": 3,
+        "priority": "Standard",
+        "orderRef": "ORD-8829"
+      }
+    ],
+    "priorityJobs": [
+      {
+        "id": "J-1",
+        "title": "NM-2403 Harrier · Pre-Delivery Service",
+        "assignee": {
+          "name": "Samuel Mwangi",
+          "role": "Lead Toyota Specialist",
+          "initials": "SM",
+          "bg": "linear-gradient(135deg,#4f46e5,#6366f1)"
+        },
+        "status": "In Bay 1",
+        "eta": "Today 16:00"
+      },
+      {
+        "id": "J-2",
+        "title": "Fleet Quote #QT-409 · 6× Corolla Pads",
+        "assignee": {
+          "name": "Faith Wanjiku",
+          "role": "OEM Parts Advisor",
+          "initials": "FW",
+          "bg": "linear-gradient(135deg,#7c3aed,#a855f7)"
+        },
+        "status": "Awaiting Approval",
+        "eta": "Today 17:30"
+      },
+      {
+        "id": "J-3",
+        "title": "NM-2406 Forester · NTSA Logbook Transfer",
+        "assignee": {
+          "name": "Amina Hassan",
+          "role": "Import & Logbook Desk",
+          "initials": "AH",
+          "bg": "linear-gradient(135deg,#059669,#10b981)"
+        },
+        "status": "Docs Verified",
+        "eta": "Tomorrow 10:00"
+      }
+    ],
+    "archivedInquiries": [
+      {
+        "id": "ARC-101",
+        "client": "Peter Omondi",
+        "subject": "2017 Honda Fit trade-in appraisal",
+        "date": "14 Dec 2026"
+      },
+      {
+        "id": "ARC-102",
+        "client": "Kilimani Auto Spa",
+        "subject": "Bulk wiper blade & cabin filter quote",
+        "date": "11 Dec 2026"
+      },
+      {
+        "id": "ARC-103",
+        "client": "Hannah Wambui",
+        "subject": "Mombasa road carrier quote (Harrier)",
+        "date": "08 Dec 2026"
+      }
+    ]
+  },
+  "notifications": []
+}

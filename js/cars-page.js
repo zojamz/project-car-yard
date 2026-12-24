@@ -36,7 +36,7 @@
             tabs.querySelectorAll('button').forEach((item)=>item.classList.toggle('active',item===button));
             const params=new URLSearchParams(location.search);
             if(region==='all') params.delete('region'); else params.set('region',region);
-            history.replaceState(null,'','/cars'+(params.toString()?'?'+params.toString():''));
+            history.replaceState(null,'','./cars.html'+(params.toString()?'?'+params.toString():''));
             render();
         }));
     }
@@ -140,7 +140,7 @@
         document.getElementById('detailTitle').textContent=`${vehicle.make} ${vehicle.model}`;
         document.getElementById('fleetDetail').classList.add('open');
         renderDetailTab(activeDetailTab);
-        history.replaceState(null,'','/cars/'+vehicle.slug);
+        history.replaceState(null,'','./cars.html?vehicle='+encodeURIComponent(vehicle.slug));
     }
 
     function renderDetailTab(tab) {
@@ -157,7 +157,7 @@
 
     document.getElementById('detailClose').addEventListener('click',()=>{
         document.getElementById('fleetDetail').classList.remove('open');
-        history.replaceState(null,'','/cars');
+        history.replaceState(null,'','./cars.html');
     });
     document.querySelectorAll('[data-detail-tab]').forEach((button)=>button.addEventListener('click',()=>renderDetailTab(button.dataset.detailTab)));
     ['fleetSearch','classFilter','powerFilter','eraFilter','sortFilter'].forEach((id)=>{
@@ -174,6 +174,6 @@
     buildRegionTabs();
     render();
 
-    const slug=location.pathname.startsWith('/cars/')?location.pathname.split('/').filter(Boolean).pop():null;
+    const slug=new URLSearchParams(location.search).get('vehicle');
     if(slug) openDetail(fleet.find((vehicle)=>vehicle.slug===slug));
 })();

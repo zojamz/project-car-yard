@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Redirecting | Project Car Yard</title>
+</head>
+<body>
+    <p>Redirecting to the vehicle fleet...</p>
+    <script>
+        (function () {
+            var path = location.pathname.replace(/\/+$/, '');
+            var base = path.indexOf('/project-car-yard') === 0 ? '/project-car-yard' : '';
+            var parts = path.split('/');
+            var slug = parts[parts.length - 1];
+            if (slug === 'cars' || parts.indexOf('cars') !== -1) {
+                var target = base + '/cars.html';
+                if (slug && slug !== 'cars') target += '?vehicle=' + encodeURIComponent(slug);
+                location.replace(target);
+            } else {
+                location.replace(base + '/index.html');
+            }
+        })();
+    </script>
+</body>
+</html>

@@ -6,7 +6,7 @@
     'use strict';
 
     /** Crisp inline SVG technical blueprints for parts (always sharp, zero broken imgs). */
-    function partSchematicSvg(kind, accent = '#6366f1') {
+    function partSchematicSvg(kind, accent = '#00C8F0') {
         const drawings = {
             brake: `
                 <circle cx="90" cy="60" r="40" fill="none" stroke="${accent}" stroke-width="2.5" opacity="0.9"/>
@@ -73,10 +73,10 @@
     }
 
     const specialists = [
-        { name: 'Samuel Mwangi', role: 'Lead Toyota Specialist', initials: 'SM', bg: 'linear-gradient(135deg,#4f46e5,#6366f1)' },
-        { name: 'Faith Wanjiku', role: 'OEM Parts Advisor', initials: 'FW', bg: 'linear-gradient(135deg,#7c3aed,#a855f7)' },
-        { name: 'Brian Otieno', role: 'Master Technician', initials: 'BO', bg: 'linear-gradient(135deg,#0284c7,#3b82f6)' },
-        { name: 'Amina Hassan', role: 'Import & Logbook Desk', initials: 'AH', bg: 'linear-gradient(135deg,#059669,#10b981)' }
+        { name: 'Samuel Mwangi', role: 'Lead Toyota Specialist', initials: 'SM', bg: '#525C68' },
+        { name: 'Faith Wanjiku', role: 'OEM Parts Advisor', initials: 'FW', bg: '#525C68' },
+        { name: 'Brian Otieno', role: 'Master Technician', initials: 'BO', bg: '#525C68' },
+        { name: 'Amina Hassan', role: 'Import & Logbook Desk', initials: 'AH', bg: '#525C68' }
     ];
 
     const cars = [
@@ -368,7 +368,7 @@
             make: brand.make,
             fits: brand.models,
             schema: 'filter',
-            suppliers: [{ name: `${brand.make} parts reference`, role: 'Demo entry; supplier not connected', initials: brand.initials, bg: `linear-gradient(135deg,${brand.color},#64748b)` }],
+            suppliers: [{ name: `${brand.make} parts reference`, role: 'Demo entry; supplier not connected', initials: brand.initials, bg: '#525C68' }],
             warrantyTerms: 'This sample listing makes no warranty claim. Confirm any terms with a supplier.',
             delivery: 'Delivery and local availability are not connected in this demo.',
             featured: true,
@@ -390,7 +390,7 @@
             make: brand.make,
             fits: brand.models,
             schema: 'brake',
-            suppliers: [{ name: `${brand.make} parts reference`, role: 'Demo entry; supplier not connected', initials: brand.initials, bg: `linear-gradient(135deg,${brand.color},#64748b)` }],
+            suppliers: [{ name: `${brand.make} parts reference`, role: 'Demo entry; supplier not connected', initials: brand.initials, bg: '#525C68' }],
             warrantyTerms: 'This sample listing makes no warranty claim. Confirm any terms with a supplier.',
             delivery: 'Delivery and local availability are not connected in this demo.',
             featured: true,

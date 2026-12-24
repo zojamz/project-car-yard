@@ -1384,7 +1384,7 @@
        ------------------------------------------------------------------------ */
     function renderAvatarFanOut(people, { small = false, label = 'Team' } = {}) {
         const itemsHtml = people.map((p) => {
-            const bg = p.bg || 'linear-gradient(135deg, #4f46e5, #7c3aed)';
+            const bg = p.bg || '#525C68';
             const initials = p.initials || p.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
             const tip = p.role ? `${p.name} · ${p.role}` : p.name;
             return `<button type="button" class="m-avatar-item" style="background:${bg};color:#fff;" aria-label="${escapeHtml(tip)}">

@@ -1,0 +1,327 @@
+/* Nyumba Motors - Phase 1 design system */
+:root {
+    --color-ice-white: #F4F7FA;
+    --color-neutral-white: #FFFFFF;
+    --color-neutral-cool: #EAEFF4;
+    --color-hairline: #D6DEE6;
+    --color-graphite: #1E232A;
+    --color-graphite-deep: #11151A;
+    --color-slate-muted: #525C68;
+    --color-electric-cyan: #00C8F0;
+    --color-electric-cyan-hover: #00D4FF;
+    --color-in-stock: #1F8A5B;
+    --color-low-stock: #C97A10;
+    --color-out-stock: #C93636;
+
+    --font-display: "Archivo", "Arial Narrow", sans-serif;
+    --font-body: "Manrope", Arial, sans-serif;
+    --font-mono: "IBM Plex Mono", Consolas, monospace;
+    --font-regional: "Barlow Condensed", "Arial Narrow", sans-serif;
+
+    --radius-card: 6px;
+    --radius-control: 5px;
+    --radius-badge: 3px;
+    --border-hairline: 1px solid var(--color-hairline);
+    --ease-mech: cubic-bezier(0.22, 1, 0.36, 1);
+
+    --bg-primary: var(--color-ice-white);
+    --bg-secondary: var(--color-neutral-cool);
+    --bg-card: var(--color-neutral-white);
+    --bg-elevated: var(--color-neutral-white);
+    --text-primary: var(--color-graphite);
+    --text-secondary: var(--color-slate-muted);
+    --text-muted: #697482;
+    --border-color: var(--color-hairline);
+    --accent-primary: var(--color-electric-cyan);
+    --accent-secondary: var(--color-electric-cyan-hover);
+    --accent-green: var(--color-in-stock);
+    --accent-amber: var(--color-low-stock);
+    --accent-red: var(--color-out-stock);
+    --motion-focus-ring: 0 0 0 2px var(--color-neutral-white), 0 0 0 4px var(--color-electric-cyan);
+}
+
+[data-theme="dark"] {
+    --bg-primary: var(--color-graphite-deep);
+    --bg-secondary: var(--color-graphite);
+    --bg-card: #181D23;
+    --bg-elevated: #222831;
+    --text-primary: var(--color-ice-white);
+    --text-secondary: #BCC6D1;
+    --text-muted: #98A4B0;
+    --border-color: #36414D;
+    --border-hairline: 1px solid #36414D;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 84px;
+}
+
+body {
+    font-family: var(--font-body);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+.hero-title,
+.section-title,
+.car-title,
+.part-title,
+.drawer-head h3,
+.sig-kit-title,
+h1,
+h2,
+h3,
+.nav-logo h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+}
+
+.part-oem,
+.car-stock-code,
+.sku-badge,
+.year,
+.price,
+.stock,
+.tabular-nums,
+code,
+kbd {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+.container,
+.nav-container {
+    max-width: 1320px;
+}
+
+.header {
+    background: var(--color-neutral-white);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom: var(--border-hairline);
+    box-shadow: none;
+}
+
+[data-theme="dark"] .header {
+    background: var(--color-graphite-deep);
+}
+
+.header.scrolled {
+    background: var(--bg-card);
+    box-shadow: none;
+}
+
+.nav-menu {
+    gap: 4px;
+}
+
+.nav-link,
+.nav-logo,
+.nav-logo h2,
+.nav-tagline {
+    text-decoration: none;
+}
+
+.nav-link {
+    border-radius: var(--radius-control);
+}
+
+.nav-link:hover,
+.nav-link.active {
+    color: var(--color-graphite-deep);
+    background: var(--color-electric-cyan);
+}
+
+.btn,
+.nav-pill-btn,
+.m-theme-btn,
+.m-search-shell,
+.m-toggle,
+.sig-badge,
+.stock-status,
+.filter-chip,
+input,
+select,
+textarea,
+.drawer,
+.modal,
+.stat-card,
+.part-card,
+.car-card {
+    border-radius: var(--radius-control);
+}
+
+.btn-primary,
+.nav-pill-btn--primary,
+.m-search-icon-btn,
+.primary-action {
+    background: var(--color-electric-cyan);
+    color: var(--color-graphite-deep);
+    border: 1px solid var(--color-electric-cyan);
+}
+
+.btn-primary:hover,
+.nav-pill-btn--primary:hover,
+.m-search-icon-btn:hover,
+.primary-action:hover {
+    background: var(--color-electric-cyan-hover);
+    border-color: var(--color-electric-cyan-hover);
+}
+
+.btn-ghost,
+.btn-secondary,
+.nav-pill-btn,
+.m-theme-btn,
+.secondary-action {
+    background: var(--color-neutral-white);
+    color: var(--color-graphite);
+    border: var(--border-hairline);
+}
+
+[data-theme="dark"] .btn-ghost,
+[data-theme="dark"] .btn-secondary,
+[data-theme="dark"] .nav-pill-btn,
+[data-theme="dark"] .m-theme-btn,
+[data-theme="dark"] .secondary-action {
+    background: var(--color-graphite);
+    color: var(--color-ice-white);
+}
+
+.btn,
+.nav-pill-btn,
+.m-theme-btn,
+.filter-chip,
+.m-search-icon-btn {
+    box-shadow: none;
+}
+
+.loading-screen {
+    background: var(--color-graphite-deep);
+}
+
+.loading-logo {
+    background: none;
+    -webkit-text-fill-color: var(--color-ice-white);
+    color: var(--color-ice-white);
+    font-family: var(--font-display);
+}
+
+.loading-logo i,
+.loading-progress {
+    color: var(--color-electric-cyan);
+    background: var(--color-electric-cyan);
+}
+
+.loading-bar {
+    border-radius: 0;
+}
+
+.hero {
+    background: var(--color-ice-white);
+}
+
+.hero-bg {
+    background: none;
+}
+
+.stats,
+.section {
+    border-top: var(--border-hairline);
+    border-bottom: var(--border-hairline);
+}
+
+.stat-card,
+.part-card,
+.car-card,
+.inventory-card {
+    border: var(--border-hairline);
+    box-shadow: none;
+}
+
+[data-theme="dark"] .hero,
+[data-theme="dark"] .stats,
+[data-theme="dark"] .section {
+    background: var(--color-graphite-deep);
+}
+
+.m-search-shell {
+    background: var(--bg-card);
+    border: var(--border-hairline);
+    box-shadow: none;
+}
+
+.m-toggle-track,
+.m-toggle-thumb,
+.nav-pill-badge,
+.status-dot {
+    border-radius: var(--radius-badge);
+}
+
+.nav-pill-badge {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+}
+
+.regional-fleet-band {
+    background: var(--color-neutral-white);
+    border-bottom: var(--border-hairline);
+    padding: 56px 0;
+}
+
+.regional-fleet-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: var(--border-hairline);
+    border-left: var(--border-hairline);
+}
+
+.regional-fleet-grid a {
+    min-height: 92px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px;
+    border-right: var(--border-hairline);
+    border-bottom: var(--border-hairline);
+    color: var(--color-graphite);
+    text-decoration: none;
+}
+
+.regional-fleet-grid a:hover {
+    background: var(--color-electric-cyan);
+}
+
+.regional-fleet-grid strong {
+    font-family: var(--font-display);
+}
+
+.regional-fleet-grid span {
+    font-family: var(--font-mono);
+    color: var(--color-slate-muted);
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 800px) {
+    .regional-fleet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -11,19 +11,19 @@
     --bg-header-scrolled: rgba(10, 10, 15, 0.96);
     --bg-tooltip: #09090f;
     --border-color: #252535;
-    --border-glow: #6366f1;
+    --border-glow: #00C8F0;
     --text-primary: #ffffff;
     --text-secondary: #a1a1aa;
     --text-muted: #7b7b8a;
-    --accent-primary: #6366f1;
-    --accent-secondary: #8b5cf6;
-    --accent-tertiary: #a855f7;
+    --accent-primary: #00C8F0;
+    --accent-secondary: #525C68;
+    --accent-tertiary: #525C68;
     --accent-red: #ef4444;
     --accent-green: #10b981;
     --accent-amber: #f59e0b;
     --accent-blue: #3b82f6;
-    --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
-    --gradient-secondary: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%);
+    --gradient-primary: #525C68;
+    --gradient-secondary: #525C68;
     --shadow-glow: 0 0 50px rgba(99, 102, 241, 0.28);
     --shadow-card: 0 20px 40px rgba(0, 0, 0, 0.4);
     --hero-overlay-alpha: 0.42;
@@ -42,15 +42,15 @@
     --bg-header-scrolled: rgba(255, 255, 255, 0.96);
     --bg-tooltip: #0f172a;
     --border-color: #d6dbe7;
-    --border-glow: #4f46e5;
+    --border-glow: #00C8F0;
     --text-primary: #0f111a;
     --text-secondary: #475569;
     --text-muted: #64748b;
-    --accent-primary: #4f46e5;
-    --accent-secondary: #7c3aed;
-    --accent-tertiary: #9333ea;
-    --gradient-primary: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #9333ea 100%);
-    --gradient-secondary: linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%);
+    --accent-primary: #00C8F0;
+    --accent-secondary: #525C68;
+    --accent-tertiary: #525C68;
+    --gradient-primary: #525C68;
+    --gradient-secondary: #525C68;
     --shadow-glow: 0 0 40px rgba(79, 70, 229, 0.16);
     --shadow-card: 0 14px 32px rgba(15, 23, 42, 0.08);
     --hero-overlay-alpha: 0.78;
@@ -70,7 +70,7 @@ html {
 }
 
 body {
-    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-body);
     background: var(--bg-primary);
     color: var(--text-primary);
     line-height: 1.65;
@@ -84,16 +84,16 @@ body {
 .part-title,
 .drawer-head h3,
 .sig-kit-title {
-    font-family: 'Inter Display', 'Inter Tight', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.028em;
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
 }
 
 .part-oem,
 .car-stock-code,
 .sku-badge {
-    font-family: 'Orbitron', sans-serif;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
 }
 
@@ -135,7 +135,7 @@ body {
     align-items: center;
     justify-content: center;
     gap: 15px;
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 2.2rem;
     font-weight: 800;
     letter-spacing: 3px;
@@ -190,8 +190,8 @@ body {
     top: 0;
     width: 100%;
     background: var(--bg-header);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     border-bottom: 1px solid var(--border-color);
     z-index: 1000;
     transition: background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -221,7 +221,7 @@ body {
 }
 
 .nav-logo h2 {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1.38rem;
     font-weight: 700;
     display: flex;
@@ -392,7 +392,7 @@ body {
 }
 
 .search-res-price {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 0.8rem;
     font-weight: 700;
     color: var(--accent-primary);
@@ -432,12 +432,12 @@ body {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(10, 10, 15, 0.3) 0%, var(--bg-primary) 100%);
+    background: #525C68;
     z-index: 1;
 }
 
 [data-theme="light"] .hero::before {
-    background: linear-gradient(180deg, rgba(244, 245, 248, 0.18) 0%, var(--bg-primary) 100%);
+    background: #525C68;
 }
 
 .hero-content {
@@ -459,11 +459,11 @@ body {
     font-weight: 700;
     letter-spacing: 2.5px;
     margin-bottom: 24px;
-    backdrop-filter: blur(10px);
+    backdrop-filter: none;
 }
 
 .hero-title {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: clamp(2.4rem, 5.6vw, 4.3rem);
     font-weight: 800;
     line-height: 1.08;
@@ -605,7 +605,7 @@ body {
 }
 
 .stat-number {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 2.3rem;
     font-weight: 800;
     background: var(--gradient-primary);
@@ -652,7 +652,7 @@ body {
 }
 
 .section-title {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: clamp(1.8rem, 3.6vw, 2.7rem);
     font-weight: 700;
     margin-bottom: 10px;
@@ -707,7 +707,7 @@ body {
 }
 
 .showcase-card-title {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1.12rem;
     font-weight: 700;
 }
@@ -722,7 +722,7 @@ body {
 }
 
 .showcase-price {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-weight: 700;
     color: var(--accent-primary);
     font-size: 1.05rem;
@@ -851,7 +851,7 @@ body {
 .car-badge {
     padding: 5px 11px;
     background: rgba(15, 23, 42, 0.78);
-    backdrop-filter: blur(8px);
+    backdrop-filter: none;
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 999px;
@@ -876,7 +876,7 @@ body {
     border-radius: 50%;
     border: 1px solid rgba(255, 255, 255, 0.22);
     background: rgba(10, 10, 15, 0.65);
-    backdrop-filter: blur(8px);
+    backdrop-filter: none;
     color: #ffffff;
     display: inline-flex;
     align-items: center;
@@ -907,7 +907,7 @@ body {
 }
 
 .car-title {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1.22rem;
     font-weight: 700;
     color: var(--text-primary);
@@ -917,12 +917,12 @@ body {
 .car-subcode {
     font-size: 0.74rem;
     color: var(--text-muted);
-    font-family: 'Space Grotesk', monospace;
+    font-family: var(--font-mono);
     margin-top: 2px;
 }
 
 .car-price {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1.2rem;
     font-weight: 700;
     color: var(--accent-primary);
@@ -1057,7 +1057,7 @@ body {
 .part-visual {
     position: relative;
     height: 164px;
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(168, 85, 247, 0.06));
+    background: #525C68;
     border-bottom: 1px solid var(--border-color);
     display: flex;
     align-items: center;
@@ -1088,7 +1088,7 @@ body {
 }
 
 .part-oem {
-    font-family: 'Space Grotesk', monospace;
+    font-family: var(--font-mono);
     font-size: 0.75rem;
     font-weight: 700;
     color: var(--accent-primary);
@@ -1119,7 +1119,7 @@ body {
 }
 
 .part-title {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1.05rem;
     font-weight: 700;
     line-height: 1.3;
@@ -1151,7 +1151,7 @@ body {
 }
 
 .part-price {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1.18rem;
     font-weight: 700;
     color: var(--text-primary);
@@ -1199,7 +1199,7 @@ body {
     background: var(--bg-secondary);
     border: 1px solid var(--border-color);
     color: var(--text-primary);
-    font-family: 'Space Grotesk', monospace;
+    font-family: var(--font-mono);
     font-size: 0.92rem;
     letter-spacing: 1px;
     text-transform: uppercase;
@@ -1216,7 +1216,7 @@ body {
     border: 1px solid var(--border-color);
     background: var(--bg-secondary);
     color: var(--text-secondary);
-    font-family: 'Space Grotesk', monospace;
+    font-family: var(--font-mono);
     font-size: 0.72rem;
     font-weight: 600;
     padding: 5px 10px;
@@ -1256,14 +1256,14 @@ body {
 }
 
 .fitment-status-title {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1rem;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .fitment-decoded-code {
-    font-family: 'Space Grotesk', monospace;
+    font-family: var(--font-mono);
     font-size: 0.82rem;
     color: var(--accent-primary);
     font-weight: 700;
@@ -1306,7 +1306,7 @@ body {
 }
 
 .fitment-row-name {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 0.92rem;
     font-weight: 700;
 }
@@ -1364,7 +1364,7 @@ body {
 }
 
 .calc-metric-val {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1.55rem;
     font-weight: 800;
     color: var(--accent-primary);
@@ -1406,7 +1406,7 @@ body {
 }
 
 .desk-row-title {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 0.96rem;
     font-weight: 700;
     color: var(--text-primary);
@@ -1514,7 +1514,7 @@ body {
 }
 
 .service-card h3 {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1.15rem;
     margin-bottom: 8px;
 }
@@ -1568,7 +1568,7 @@ body {
 }
 
 .contact-details h4 {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1rem;
     margin-bottom: 4px;
 }
@@ -1661,7 +1661,7 @@ body {
 }
 
 .footer-logo h3 {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1.4rem;
     display: flex;
     align-items: center;
@@ -1692,7 +1692,7 @@ body {
 }
 
 .footer-section h4 {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     margin-bottom: 14px;
     font-size: 1rem;
 }
@@ -1767,7 +1767,7 @@ body {
     position: fixed;
     inset: 0;
     background: rgba(5, 5, 12, 0.62);
-    backdrop-filter: blur(4px);
+    backdrop-filter: none;
     z-index: 8400;
     opacity: 0;
     pointer-events: none;
@@ -1809,7 +1809,7 @@ body {
 }
 
 .drawer-head h3 {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1.15rem;
 }
 
@@ -1847,7 +1847,7 @@ body {
 }
 
 .cart-item-title {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 0.9rem;
     font-weight: 700;
 }
@@ -1900,7 +1900,7 @@ body {
 
 .confirmation-panel h4 {
     color: var(--text-primary);
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 1.25rem;
 }
 
@@ -2016,7 +2016,7 @@ body {
     inset: 0;
     pointer-events: none;
     background: radial-gradient(circle at 50% 82%, var(--ambient-glow, rgba(99, 102, 241, 0.42)) 0%, transparent 62%),
-                linear-gradient(to right, var(--ambient-glow, rgba(99, 102, 241, 0.25)) 0%, transparent 22%, transparent 78%, var(--ambient-glow, rgba(99, 102, 241, 0.25)) 100%);
+                #525C68;
     opacity: var(--ambient-opacity, 0.55);
     mix-blend-mode: screen;
     transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -2029,7 +2029,7 @@ body {
     bottom: 62px;
     height: 3px;
     border-radius: 999px;
-    background: var(--ambient-color, #6366f1);
+    background: var(--ambient-color, #00C8F0);
     box-shadow: 0 0 18px 4px var(--ambient-glow, rgba(99, 102, 241, 0.65));
     opacity: var(--ambient-opacity, 0.9);
     pointer-events: none;
@@ -2063,7 +2063,7 @@ body {
     padding: 5px 10px;
     border-radius: 999px;
     background: rgba(10, 10, 15, 0.78);
-    backdrop-filter: blur(8px);
+    backdrop-filter: none;
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.16);
     font-size: 0.72rem;
@@ -2111,7 +2111,7 @@ body {
     font-size: 0.65rem;
     font-weight: 700;
     color: #fff;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+    background: #525C68;
 }
 
 .custom-controls-panel {
@@ -2125,7 +2125,7 @@ body {
 }
 
 .custom-group-title {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-display);
     font-size: 0.84rem;
     font-weight: 700;
     text-transform: uppercase;

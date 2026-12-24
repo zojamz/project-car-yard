@@ -5,7 +5,10 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node -e \"const fs=require('fs'),cp=require('child_process');['server.js','js/motion.js','js/data.js','js/store.js','js/app.js','js/admin.js'].forEach(f=>cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'}));console.log('ALL_CHECKS_PASSED');\""
+    "check": "node -e \"const fs=require('fs'),cp=require('child_process');['server.js','js/motion.js','js/data.js','js/store.js','js/app.js','js/admin.js','js/scene-engine.js','js/cars-page.js','src/lib/fitment.js'].forEach(f=>cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'}));console.log('ALL_CHECKS_PASSED');\"",
+    "build": "node tools/verify-fleet.js && node -e \"const cp=require('child_process');['server.js','js/motion.js','js/data.js','js/store.js','js/app.js','js/admin.js','js/scene-engine.js','js/cars-page.js','src/lib/fitment.js'].forEach(f=>cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'}));console.log('BUILD_PASSED');\"",
+    "typecheck": "node tools/verify-fleet.js",
+    "lint": "node tools/verify-fleet.js"
   },
   "engines": {
     "node": ">=18.0.0"

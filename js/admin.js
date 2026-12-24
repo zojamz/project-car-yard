@@ -81,7 +81,7 @@
         if (!cust) return '';
         const chips = [];
         if (cust.ambientLight) {
-            chips.push(`<span class="admin-swatch-chip"><span class="admin-swatch-dot" style="background:${escapeHtml(cust.ambientLight.hex || '#6366f1')};"></span>Ambient: ${escapeHtml(cust.ambientLight.name)}</span>`);
+            chips.push(`<span class="admin-swatch-chip"><span class="admin-swatch-dot" style="background:${escapeHtml(cust.ambientLight.hex || '#00C8F0')};"></span>Ambient: ${escapeHtml(cust.ambientLight.name)}</span>`);
         }
         if (cust.seatMaterial) {
             chips.push(`<span class="admin-swatch-chip">Seats: ${escapeHtml(cust.seatMaterial.name)}</span>`);
@@ -232,7 +232,7 @@
                 ['Lighting / Stance', req.customization.stance]
             ].filter(([, v]) => !!v);
             custHtml = `
-                <h4 style="font-family:'Space Grotesk',sans-serif;font-size:0.92rem;">Customization Manifest</h4>
+                <h4 style="font-family:var(--font-display);font-size:0.92rem;">Customization Manifest</h4>
                 <div class="admin-manifest-grid">
                     ${entries.map(([k, v]) => `
                         <div class="admin-manifest-item">
@@ -248,7 +248,7 @@
         let itemsHtml = '';
         if ((req.items || []).length) {
             itemsHtml = `
-                <h4 style="font-family:'Space Grotesk',sans-serif;font-size:0.92rem;">OEM Parts Line Items</h4>
+                <h4 style="font-family:var(--font-display);font-size:0.92rem;">OEM Parts Line Items</h4>
                 <div style="display:flex;flex-direction:column;gap:8px;">
                     ${req.items.map((i) => `
                         <div class="admin-manifest-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">

@@ -35,7 +35,7 @@
     function carPlaceholderSvg(car) {
         return `<div class="car-image-placeholder" style="display:none;flex-direction:column;gap:6px;padding:16px;text-align:center;">
             <i class="fas fa-car-side" style="font-size:2.4rem;color:var(--accent-primary);"></i>
-            <span style="font-family:'Space Grotesk',sans-serif;font-size:0.88rem;color:var(--text-primary);">${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}</span>
+            <span style="font-family:var(--font-display);font-size:0.88rem;color:var(--text-primary);">${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}</span>
             <span style="font-size:0.72rem;color:var(--text-muted);">${escapeHtml(car.stockCode)}</span>
         </div>`;
     }
@@ -286,7 +286,7 @@
             <div class="m-carousel-slide">
                 <article class="showcase-card">
                     <div class="part-visual">
-                        ${D.partSchematicSvg(part.schema, '#6366f1')}
+                        ${D.partSchematicSvg(part.schema, '#00C8F0')}
                     </div>
                     <div class="showcase-card-body">
                         <div class="part-oem-row">
@@ -549,7 +549,7 @@
             card.className = 'part-card';
             card.innerHTML = `
                 <div class="part-visual">
-                    ${D.partSchematicSvg(part.schema, '#6366f1')}
+                    ${D.partSchematicSvg(part.schema, '#00C8F0')}
                     <div class="car-card-topbar">
                         <span class="car-badge">${escapeHtml(part.make || part.oemType)} · sample reference</span>
                         <div class="car-top-actions">
@@ -672,7 +672,7 @@
             ambientLight: [
                 { name: 'Off', hex: '#64748b' },
                 { name: 'Ice blue', hex: '#38bdf8' },
-                { name: 'Violet', hex: '#8b5cf6' },
+                { name: 'Graphite', hex: '#525C68' },
                 { name: 'Warm amber', hex: '#f59e0b' },
                 { name: 'Red', hex: '#ef4444' }
             ],
@@ -1020,7 +1020,7 @@
                                 <div class="m-carousel-slide">
                                     <div class="showcase-card" style="min-height:190px;">
                                         <div class="showcase-card-img" style="height:150px;">
-                                            ${g.url ? `<img src="${g.url}" alt="${escapeHtml(g.label)}" onerror="this.style.display='none';">` : D.partSchematicSvg(g.kind || 'kit', '#6366f1')}
+                                            ${g.url ? `<img src="${g.url}" alt="${escapeHtml(g.label)}" onerror="this.style.display='none';">` : D.partSchematicSvg(g.kind || 'kit', '#00C8F0')}
                                         </div>
                                         <div style="padding:10px 12px;font-size:0.78rem;">
                                             <strong>${escapeHtml(g.label)}</strong> · <span style="color:var(--text-secondary);">${escapeHtml(g.note)}</span>
@@ -1082,7 +1082,7 @@
                                 { label: 'Hardware & Seals', kind: 'filter' }
                             ].map((g) => `
                                 <div class="m-carousel-slide">
-                                    <div class="showcase-card"><div class="part-visual">${D.partSchematicSvg(g.kind, '#6366f1')}</div>
+                                    <div class="showcase-card"><div class="part-visual">${D.partSchematicSvg(g.kind, '#00C8F0')}</div>
                                     <div style="padding:10px 12px;font-size:0.78rem;"><strong>${escapeHtml(g.label)}</strong> · ${escapeHtml(part.oem)}</div></div>
                                 </div>`).join('')}
                         </div>

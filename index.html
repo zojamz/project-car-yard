@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,9 +18,10 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/motion.css">
+    <link rel="stylesheet" href="css/design-system.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
@@ -47,11 +48,11 @@
                 </a>
                 <ul class="nav-menu" id="navMenu">
                     <li class="nav-item"><a href="#home" class="nav-link">Home</a></li>
-                    <li class="nav-item"><a href="#inventory" class="nav-link">Inventory</a></li>
-                    <li class="nav-item"><a href="#parts" class="nav-link">Parts</a></li>
-                    <li class="nav-item"><a href="#fitment" class="nav-link">Fitment</a></li>
-                    <li class="nav-item"><a href="#desk" class="nav-link">Yard Desk</a></li>
-                    <li class="nav-item"><a href="#contact" class="nav-link">Contact</a></li>
+                    <li class="nav-item"><a href="/cars" class="nav-link">Cars</a></li>
+                    <li class="nav-item"><a href="#parts" class="nav-link">Spare Parts</a></li>
+                    <li class="nav-item"><a href="#fitment" class="nav-link">Additionals</a></li>
+                    <li class="nav-item"><a href="#contact" class="nav-link">Quote</a></li>
+                    <li class="nav-item"><a href="/admin.html" class="nav-link">Admin</a></li>
                 </ul>
                 <div class="nav-actions">
                     <!-- #8 Search Expand -->
@@ -181,8 +182,8 @@
             <div class="container">
                 <div class="stats-grid">
                     <div class="stat-card" data-aos="fade-up">
-                        <div class="stat-number" id="statCarsSold">16</div>
-                        <div class="stat-label">Vehicle Model Listings</div>
+                        <div class="stat-number" id="statCarsSold">343</div>
+                        <div class="stat-label">Regional Vehicle Catalogue</div>
                     </div>
                     <div class="stat-card" data-aos="fade-up">
                         <div class="stat-number" id="statPartsInStock">107</div>
@@ -196,6 +197,32 @@
                         <div class="stat-number">Quote</div>
                         <div class="stat-label">Delivery quoted on request</div>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="regional-fleet-band" aria-label="Regional fleet gateway">
+            <div class="container">
+                <div class="section-header section-header--split">
+                    <div>
+                        <div class="section-badge">12 GLOBAL REGIONS</div>
+                        <h2 class="section-title">Browse the Regional Fleet</h2>
+                    </div>
+                    <a href="/cars" class="btn btn-primary">Explore All 343 Cars <span aria-hidden="true">&rarr;</span></a>
+                </div>
+                <div class="regional-fleet-grid">
+                    <a href="/cars?region=germany"><strong>Germany</strong><span>26 vehicles</span></a>
+                    <a href="/cars?region=usa"><strong>USA</strong><span>36 vehicles</span></a>
+                    <a href="/cars?region=japan"><strong>Japan</strong><span>35 vehicles</span></a>
+                    <a href="/cars?region=china"><strong>China</strong><span>26 vehicles</span></a>
+                    <a href="/cars?region=europe"><strong>Europe</strong><span>45 vehicles</span></a>
+                    <a href="/cars?region=south-korea"><strong>South Korea</strong><span>25 vehicles</span></a>
+                    <a href="/cars?region=india"><strong>India</strong><span>25 vehicles</span></a>
+                    <a href="/cars?region=australia"><strong>Australia</strong><span>25 vehicles</span></a>
+                    <a href="/cars?region=africa"><strong>Africa</strong><span>25 vehicles</span></a>
+                    <a href="/cars?region=south-america"><strong>South &amp; Latin America</strong><span>25 vehicles</span></a>
+                    <a href="/cars?region=eurasia"><strong>Eurasia</strong><span>25 vehicles</span></a>
+                    <a href="/cars?region=middle-east-sea"><strong>Middle East &amp; SEA</strong><span>25 vehicles</span></a>
                 </div>
             </div>
         </section>
@@ -707,9 +734,9 @@
                     </div>
 
                     <div class="desk-panel" data-panel="quotes">
-                        <h4 style="font-family:'Space Grotesk',sans-serif;margin-bottom:10px;">Pending Quote Requests</h4>
+                        <h4 style="font-family:var(--font-display);margin-bottom:10px;">Pending Quote Requests</h4>
                         <div id="quoteRequestsList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:22px;"></div>
-                        <h4 style="font-family:'Space Grotesk',sans-serif;margin-bottom:10px;">Shortlisted / Wishlist Items</h4>
+                        <h4 style="font-family:var(--font-display);margin-bottom:10px;">Shortlisted / Wishlist Items</h4>
                         <div id="wishlistRowsList" style="display:flex;flex-direction:column;gap:10px;"></div>
                     </div>
 
@@ -1005,6 +1032,20 @@
     </aside>
 
     <script src="js/motion.js"></script>
+    <script src="src/data/cars/germany.js"></script>
+    <script src="src/data/cars/usa.js"></script>
+    <script src="src/data/cars/japan.js"></script>
+    <script src="src/data/cars/china.js"></script>
+    <script src="src/data/cars/europe.js"></script>
+    <script src="src/data/cars/south-korea.js"></script>
+    <script src="src/data/cars/india.js"></script>
+    <script src="src/data/cars/australia.js"></script>
+    <script src="src/data/cars/africa.js"></script>
+    <script src="src/data/cars/south-america.js"></script>
+    <script src="src/data/cars/eurasia.js"></script>
+    <script src="src/data/cars/middle-east-sea.js"></script>
+    <script src="src/data/cars/index.js"></script>
+    <script src="src/lib/fitment.js"></script>
     <script src="js/data.js"></script>
     <script src="js/store.js"></script>
     <script src="js/app.js"></script>

@@ -267,7 +267,9 @@ async function dispatchOutboundNotification(reqRecord) {
 }
 
 function serveStatic(req, res, pathname) {
-    let rel = pathname === '/' ? '/index.html' : pathname;
+    let rel = pathname === '/' || pathname === '/parts' || pathname === '/additionals' || pathname === '/quote' ? '/index.html'
+        : pathname === '/cars' || pathname.startsWith('/cars/') ? '/cars.html'
+        : pathname;
     try {
         rel = decodeURIComponent(rel);
     } catch (_) {

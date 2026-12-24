@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>343 Vehicle Fleet | Project Car Yard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/design-system.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/cars.css">
+</head>
+<body class="cars-page">
+    <header class="header">
+        <nav class="nav-container" aria-label="Main navigation">
+            <a class="nav-logo" href="/"><h2>Project Car Yard</h2><span class="nav-tagline">Global Fleet & Parts</span></a>
+            <ul class="nav-menu"><li><a class="nav-link" href="/">Home</a></li><li><a class="nav-link active" href="/cars">Cars</a></li><li><a class="nav-link" href="/#parts">Spare Parts</a></li><li><a class="nav-link" href="/admin.html">Admin</a></li></ul>
+        </nav>
+    </header>
+    <main>
+        <section class="cars-header">
+            <div class="cars-header-inner">
+                <span class="detail-badge">GLOBAL FLEET / 343 VEHICLES</span>
+                <h1>Regional vehicles</h1>
+                <p>Browse 343 sourced regional models with live procedural scenes and make/model-matched catalog support.</p>
+            </div>
+        </section>
+        <section class="cars-toolbar" aria-label="Vehicle filters">
+            <div class="region-tabs" id="regionTabs"></div>
+            <div class="cars-filter-row">
+                <input id="fleetSearch" type="search" placeholder="Search make, model, region, country">
+                <select id="classFilter" aria-label="Vehicle class"><option value="all">All Classes</option><option value="sedan">Sedan</option><option value="hatch">Hatch</option><option value="luxury">Luxury</option><option value="suv_offroad">SUV / 4x4</option><option value="pickup">Pickup</option><option value="muscle">Muscle</option><option value="supercar">Sports / Supercar</option><option value="ev">EV</option><option value="vintage">Vintage</option><option value="lorry_truck">Lorry / Commercial</option><option value="bus_coach">Bus / Coach</option></select>
+                <select id="powerFilter" aria-label="Powertrain"><option value="all">All Powertrains</option><option value="ICE">ICE</option><option value="Hybrid">Hybrid</option><option value="EV">EV</option><option value="Diesel Heavy">Diesel Heavy</option></select>
+                <select id="eraFilter" aria-label="Era"><option value="all">All Eras</option><option value="1950-1999">1950-1999</option><option value="2000-2014">2000-2014</option><option value="2015-2026">2015-2026</option></select>
+                <select id="sortFilter" aria-label="Sort"><option value="region">Region</option><option value="year">Year</option><option value="name">Name</option></select>
+            </div>
+            <div class="cars-global-controls">
+                <select id="globalCondition" aria-label="Global condition"><option value="auto">Auto Sequence</option><option value="city">City</option><option value="suburban">Suburban</option><option value="countryside">Countryside</option><option value="offroad">Off-road</option><option value="highway">Highway</option><option value="coastal">Coastal</option><option value="mountain_pass">Mountain</option><option value="industrial_yard">Industrial</option><option value="wet_rain">Wet / Rain</option><option value="desert_dunes">Desert</option></select>
+                <select id="globalTime" aria-label="Global time"><option value="auto">Auto</option><option value="day">Day</option><option value="night">Night</option></select>
+                <button type="button" id="globalMotion">Pause Motion</button>
+            </div>
+        </section>
+        <section class="cars-grid" id="carsGrid" aria-live="polite"></section>
+        <nav class="cars-pagination" id="carsPagination" aria-label="Fleet pages"></nav>
+    </main>
+    <aside class="fleet-detail" id="fleetDetail" aria-modal="true" role="dialog" aria-label="Vehicle details">
+        <div class="fleet-detail-head"><div><span class="detail-badge" id="detailRegion"></span><h2 id="detailTitle"></h2></div><button type="button" id="detailClose">Close</button></div>
+        <div class="fleet-detail-tabs"><button type="button" class="active" data-detail-tab="parts">Spare Parts</button><button type="button" data-detail-tab="additionals">Additionals</button><button type="button" data-detail-tab="specs">Specifications</button></div>
+        <div class="fleet-detail-content" id="fleetDetailContent"></div>
+    </aside>
+
+    <script src="/src/data/cars/germany.js"></script>
+    <script src="/src/data/cars/usa.js"></script>
+    <script src="/src/data/cars/japan.js"></script>
+    <script src="/src/data/cars/china.js"></script>
+    <script src="/src/data/cars/europe.js"></script>
+    <script src="/src/data/cars/south-korea.js"></script>
+    <script src="/src/data/cars/india.js"></script>
+    <script src="/src/data/cars/australia.js"></script>
+    <script src="/src/data/cars/africa.js"></script>
+    <script src="/src/data/cars/south-america.js"></script>
+    <script src="/src/data/cars/eurasia.js"></script>
+    <script src="/src/data/cars/middle-east-sea.js"></script>
+    <script src="/src/data/cars/index.js"></script>
+    <script src="/src/lib/fitment.js"></script>
+    <script src="/js/scene-engine.js"></script>
+    <script src="/js/cars-page.js"></script>
+</body>
+</html>

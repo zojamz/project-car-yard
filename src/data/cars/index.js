@@ -1,0 +1,12 @@
+(function(global){'use strict';global.NyumbaFleet=global.NyumbaFleet||{};global.NyumbaFleet.regions={"germany":"Germany","usa":"USA","japan":"Japan","china":"China","europe":"Europe","south-korea":"South Korea","india":"India","australia":"Australia","africa":"Africa","south-america":"South & Latin America","eurasia":"Eurasia","middle-east-sea":"Middle East & SEA"};global.NyumbaFleet.all=[];global.NyumbaFleet.all=global.NyumbaFleet.all.concat(global.NyumbaFleetRegions["germany"]||[]);
+global.NyumbaFleet.all=global.NyumbaFleet.all.concat(global.NyumbaFleetRegions["usa"]||[]);
+global.NyumbaFleet.all=global.NyumbaFleet.all.concat(global.NyumbaFleetRegions["japan"]||[]);
+global.NyumbaFleet.all=global.NyumbaFleet.all.concat(global.NyumbaFleetRegions["china"]||[]);
+global.NyumbaFleet.all=global.NyumbaFleet.all.concat(global.NyumbaFleetRegions["europe"]||[]);
+global.NyumbaFleet.all=global.NyumbaFleet.all.concat(global.NyumbaFleetRegions["south-korea"]||[]);
+global.NyumbaFleet.all=global.NyumbaFleet.all.concat(global.NyumbaFleetRegions["india"]||[]);
+global.NyumbaFleet.all=global.NyumbaFleet.all.concat(global.NyumbaFleetRegions["australia"]||[]);
+global.NyumbaFleet.all=global.NyumbaFleet.all.concat(global.NyumbaFleetRegions["africa"]||[]);
+global.NyumbaFleet.all=global.NyumbaFleet.all.concat(global.NyumbaFleetRegions["south-america"]||[]);
+global.NyumbaFleet.all=global.NyumbaFleet.all.concat(global.NyumbaFleetRegions["eurasia"]||[]);
+global.NyumbaFleet.all=global.NyumbaFleet.all.concat(global.NyumbaFleetRegions["middle-east-sea"]||[]);})(window);

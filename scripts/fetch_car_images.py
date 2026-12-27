@@ -25,6 +25,7 @@ import unicodedata
 import urllib.error
 import urllib.request
 from pathlib import Path
+import base64
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = ROOT / "data" / "media-manifest.json"
@@ -33,9 +34,25 @@ REGISTRY_JS = ROOT / "src/lib/media-manifest.js"
 MEDIA_DIR = ROOT / "media" / "cars"
 CACHE_DIR = ROOT / "data" / "media-cache"
 USER_AGENT = None  # set from MEDIA_CONTACT_EMAIL when available
+OPENVERSE_CLIENT_ID = None   # set from OPENVERSE_CLIENT_ID env
+OPENVERSE_CLIENT_SECRET = None  # set from OPENVERSE_CLIENT_SECRET env
 
 EXPECTED_REGIONS = ["germany", "usa", "japan", "china", "europe", "south-korea",
                     "india", "australia", "africa", "south-america", "eurasia", "middle-east-sea"]
+
+# Canonical extra angles beyond the hero (front 3/4). For each we craft an
+# angle-specific Commons query so every view shows the same vehicle.
+ANGLE_QUERY_MODIFIERS = {
+    "front": "front view",
+    "rear": "rear view back",
+    "left_side": "left side view",
+    "right_side": "right side view",
+    "engine": "engine bay",
+    "trunk": "trunk boot luggage",
+    "dashboard": "dashboard interior steering wheel",
+}
+CANONICAL_ANGLES = ["front", "rear", "left_side", "right_side", "engine", "trunk", "dashboard"]
+ANGLE_ORDER = ["hero", "front", "left_side", "right_side", "rear", "dashboard", "trunk", "engine"]
 
 EXCLUDE_MARKERS = ["diagram", "schematic", "blueprint", "drawing", "illustration",
                    "toy car", "scale model", "miniature", "diecast", "logo", "map of",
@@ -570,6 +587,52 @@ def wiki_article_candidates(vehicle):
     return out
 
 
+def openverse_candidates(query: str):
+    """Search Openverse for a vehicle image. Returns Commons-style candidate
+    dicts with page/title and info (url, width, height, mime, license, credit)."""
+    if not OPENVERSE_CLIENT_ID or not OPENVERSE_CLIENT_SECRET:
+        return []
+    ov_cache_name = "openverse-" + slugify(query)
+    p = cache_key(ov_cache_name)
+    if p.exists():
+        try:
+            data = json.loads(p.read_text())
+            if time.time() - data.get("_at", 0) < 24 * 3600:
+                return data["body"]
+        except Exception:
+            pass
+    auth = base64.b64encode(f"{OPENVERSE_CLIENT_ID}:{OPENVERSE_CLIENT_SECRET}".encode()).decode()
+    params = {"q": query, "page_size": "10", "license_type": "all", "mime_type": "image"}
+    url = "https://api.openverse.org/v1/images/?" + urllib.parse.urlencode(params)
+    try:
+        req = urllib.request.Request(url, headers={"Authorization": f"Basic {auth}", "User-Agent": USER_AGENT or "ProjectCarYardMediaPipeline"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            body = json.loads(resp.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as err:
+        if err.code in (429, 503):
+            raise RuntimeError(f"API error: HTTP {err.code}")
+        raise
+    except Exception:
+        return []
+    p.write_text(json.dumps({"_at": time.time(), "body": body}))
+    out = []
+    for res in body.get("results", []) or []:
+        out.append({
+            "page": {"title": res.get("title", "")},
+            "info": {
+                "url": res.get("url"),
+                "width": res.get("width", 0),
+                "height": res.get("height", 0),
+                "mime": res.get("mime_type", "image/jpeg"),
+                "extmetadata": {
+                    "LicenseShortName": {"value": res.get("license", "") or ""},
+                    "Artist": {"value": res.get("creator", "") or ""},
+                },
+            },
+        })
+    return out
+
+
 def find_photo_pass2(vehicle):
     best = None
     sources = []
@@ -650,7 +713,117 @@ def find_photo(vehicle, dry_run=False):
                 tried.append("(pass2: wikipedia/intitle)")
         except Exception as e:
             print(f"    pass2 failed: {e}", flush=True)
+    if not best or best[0] < 45:
+        # Third pass: Openverse image search fallback.
+        try:
+            make, model = vehicle["make"], clean_model(vehicle["model"])
+            year = vehicle.get("year")
+            ov_queries = []
+            if year:
+                ov_queries.append(f"{make} {model} {year}")
+            ov_queries.append(f"{make} {model}")
+            for q in ov_queries:
+                tried.append(f"(openverse: {q})")
+                for cand in openverse_candidates(q):
+                    s, why = score_candidate(vehicle, cand)
+                    if s > 0 and (best is None or s > best[0]):
+                        best = (s, cand, why)
+                time.sleep(0.2)
+        except Exception as e:
+            print(f"    openverse fallback failed: {e}", flush=True)
     return best, tried
+
+
+def fetch_angle(vehicle, angle, hero_score, dry_run=False):
+    """Fetch one extra angle view for `vehicle`. Reuses Commons but adds an
+    angle-specific query modifier so the same model is targeted from a
+    different viewpoint. Returns a manifest-style angle entry or None."""
+    mod = ANGLE_QUERY_MODIFIERS.get(angle, angle.replace("_", " "))
+    make, model = vehicle["make"], clean_model(vehicle["model"])
+    year = vehicle.get("year")
+    core_toks = [t for t in tokens(model) if len(t) >= 2 and t not in DESCRIPTOR_TOKENS and t not in EXT_DESCRIPTOR_TOKENS]
+    if not core_toks:
+        core_toks = [t for t in tokens(model) if t not in DESCRIPTOR_TOKENS] or tokens(model)
+    core = " ".join(core_toks[:3])
+    queries = []
+    if year:
+        queries.append(f"{make} {core} {year} {mod}")
+    queries.append(f"{make} {core} {mod}")
+    queries.append(f"{make} {model} {mod}")
+    # de-dupe preserving order
+    seen, out = set(), []
+    for q in queries:
+        if q not in seen:
+            seen.add(q); out.append(q)
+
+    best = None; tried = []
+    for q in out:
+        tried.append(q)
+        try:
+            cands = commons_candidates(q, with_filetype=True)
+        except Exception as e:
+            print(f"    commons angle query failed ({angle} {q}): {e}", flush=True)
+            continue
+        for cand in cands:
+            # Angle views still must pass the identity gate (same vehicle).
+            s, why = score_candidate(vehicle, cand)
+            if s > 0 and (best is None or s > best[0]):
+                best = (s, cand, why)
+        time.sleep(0.12)
+
+    # Openverse fallback for angles when Commons is rate-limited.
+    if not best or best[0] < 40:
+        try:
+            make, model = vehicle["make"], clean_model(vehicle["model"])
+            year = vehicle.get("year")
+            mod = ANGLE_QUERY_MODIFIERS.get(angle, angle.replace("_", " "))
+            ov_queries = []
+            if year:
+                ov_queries.append(f"{make} {model} {year} {mod}")
+            ov_queries.append(f"{make} {model} {mod}")
+            for q in ov_queries:
+                tried.append(f"(openverse angle: {angle} {q})")
+                for cand in openverse_candidates(q):
+                    s, why = score_candidate(vehicle, cand)
+                    if s > 0 and (best is None or s > best[0]):
+                        best = (s, cand, why)
+                time.sleep(0.2)
+        except Exception as e:
+            print(f"    openverse angle fallback failed ({angle}): {e}", flush=True)
+
+    if not best or best[0] < 40:
+        return None
+    score, cand, why = best
+    page, info = cand["page"], cand["info"]
+    lic = license_of(info)
+    if not COMMERCIAL_RE.search(lic or ""):
+        return None
+    credit = credit_of(info, page)
+    source = info.get("descriptionurl") or info.get("url")
+    thumb_url = info.get("thumburl") or info.get("url")
+    rel = f"media/cars/{vehicle['slug']}/{angle}.jpg"
+    dest = ROOT / rel
+    if not args_global.dry_run:
+        try:
+            data, _ = http_get_bytes(thumb_url)
+        except Exception as e:
+            print(f"    angle {angle}: download failed {e}", flush=True)
+            return None
+        if not normalize_to_jpeg(data, dest):
+            print(f"    angle {angle}: image rejected after download", flush=True)
+            return None
+    return {
+        "src": rel, "license": lic, "credit": credit, "source": source,
+        "matchScore": score, "matchedTitle": page.get("title"),
+        "width": info.get("width"), "height": info.get("height"),
+    }
+
+
+# Dry-run flag accessible to fetch_angle (set in main before the vehicle loop).
+class _G:
+    dry_run = False
+args_global = _G()
+
 
 
 def fetch_vehicles(args):
@@ -694,12 +867,28 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--refresh", action="store_true", help="refetch even if already in manifest")
     ap.add_argument("--resume", action="store_true", help="skip vehicles already in manifest (default)")
+    ap.add_argument("--angles", default="", help="comma-separated extra angles to fetch, e.g. front,rear,engine,trunk,dashboard")
     args = ap.parse_args()
 
     contact = os.environ.get("MEDIA_CONTACT_EMAIL", "")
     USER_AGENT = f"ProjectCarYardMediaPipeline ({contact})" if contact else "ProjectCarYardMediaPipeline (contact via MEDIA_CONTACT_EMAIL)"
     if not contact:
         print("warning: MEDIA_CONTACT_EMAIL not set — Commons requests still run but Wikimedia prefers a contact in the User-Agent.", flush=True)
+
+    global OPENVERSE_CLIENT_ID, OPENVERSE_CLIENT_SECRET
+    OPENVERSE_CLIENT_ID = os.environ.get("OPENVERSE_CLIENT_ID", "").strip()
+    OPENVERSE_CLIENT_SECRET = os.environ.get("OPENVERSE_CLIENT_SECRET", "").strip()
+    if OPENVERSE_CLIENT_ID and OPENVERSE_CLIENT_SECRET:
+        print("Openverse credentials configured — Openverse fallback enabled.", flush=True)
+    else:
+        print("Openverse credentials not set — Openverse fallback disabled.", flush=True)
+
+    args_global.dry_run = bool(args.dry_run)
+    angle_list = [a.strip() for a in args.angles.split(",") if a.strip()]
+    unknown = [a for a in angle_list if a not in ANGLE_QUERY_MODIFIERS]
+    if unknown:
+        print(f"warning: unknown angles ignored: {', '.join(unknown)}. Valid: {', '.join(ANGLE_QUERY_MODIFIERS)}", flush=True)
+    angles_to_fetch = [a for a in angle_list if a in ANGLE_QUERY_MODIFIERS]
 
     vehicles = fetch_vehicles(args)
     manifest = load_manifest()
@@ -758,6 +947,15 @@ def main():
             "provider": "commons", "matchScore": score, "matchedTitle": page.get("title"),
             "width": info.get("width"), "height": info.get("height"),
         }
+        # Fetch extra angle views for this vehicle.
+        angle_entries = {}
+        if angles_to_fetch and not args.dry_run:
+            for angle in angles_to_fetch:
+                entry = fetch_angle(v, angle, score)
+                if entry:
+                    angle_entries[angle] = entry
+                    print(f"    angle {angle}: OK score={entry['matchScore']} {entry['matchedTitle']}", flush=True)
+        manifest["vehicles"][slug]["angles"] = angle_entries
         audit[slug] = {"status": "accepted", "score": score, "title": page.get("title"),
                        "license": lic, "credit": credit, "source": source, "queries": tried}
         accepted += 1

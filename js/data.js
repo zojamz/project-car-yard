@@ -247,6 +247,35 @@
     /* ------------------------------------------------------------------ */
     var HOME_MAKES = ['Toyota', 'Nissan', 'Honda', 'Mazda', 'Subaru', 'Mercedes-Benz', 'Audi', 'BMW', 'Land Rover', 'Volkswagen'];
 
+    var KENYA_TOWNS = ['Nairobi', 'Mombasa', 'Nakuru', 'Kisumu', 'Eldoret', 'Thika', 'Nyeri', 'Naivasha', 'Meru', 'Kitale'];
+
+    var BODY_TYPES = {
+        suv_offroad: 'SUV',
+        pickup: 'Pickup/Truck',
+        lorry_truck: 'Van/Bus',
+        bus_coach: 'Van/Bus',
+        supercar: 'Sports Car',
+        muscle: 'Sports Car',
+        ev: 'SUV',
+        sedan: 'Saloon',
+        hatch: 'Hatchback (Dudu)',
+        luxury: 'Saloon',
+        vintage: 'Saloon'
+    };
+
+    function fuelFromPowertrain(powertrain) {
+        if (powertrain === 'EV') return 'Electric';
+        if (powertrain === 'Diesel Heavy' || powertrain === 'Diesel') return 'Diesel';
+        return 'Petrol';
+    }
+
+    function ccFromEngine(engine) {
+        var m = String(engine || '').match(/(\d+(?:[.,]\d+)?)\s*L/i);
+        if (!m) return null;
+        var v = parseFloat(m[1].replace(',', '.'));
+        return Math.round(v * 1000);
+    }
+
     function buildDemoInventory(vehicles) {
         var pool = (vehicles || []).filter(function (v) {
             return HOME_MAKES.indexOf(v.make) !== -1 && v.vehicleClass !== 'lorry_truck' && v.vehicleClass !== 'bus_coach';
@@ -268,6 +297,11 @@
             var price = 450000 + (h % 40) * 50000;
             var mileage = 18000 + (h % 17) * 5000;
             var conditions = ['New', 'Used', 'Refurbished'];
+            var originRoll = h % 100;
+            var origin = originRoll < 40 ? 'Kenyan Used' : originRoll < 75 ? 'Foreign Used Import' : 'Brand New';
+            var sellerRoll = h % 7;
+            var isPrivate = sellerRoll === 0;
+            var pro = sellerRoll === 1;
             return {
                 id: 'INV-' + v.id,
                 vehicleSlug: v.slug,
@@ -284,7 +318,16 @@
                 vehicleClass: v.vehicleClass,
                 silhouette: v.silhouette,
                 factoryColorHex: v.factoryColorHex,
-                summary: v.summary
+                summary: v.summary,
+                bodyType: BODY_TYPES[v.vehicleClass] || 'Saloon',
+                fuel: fuelFromPowertrain(v.powertrain),
+                transmission: (v.specs && v.specs.transmission) || '—',
+                cc: ccFromEngine(v.specs && v.specs.engine),
+                origin: origin,
+                location: KENYA_TOWNS[h % KENYA_TOWNS.length],
+                seller: isPrivate ? 'Private seller' : 'Nyumba Motors',
+                sellerType: isPrivate ? 'Private seller' : 'Dealer',
+                proSeller: pro
             };
         });
     }

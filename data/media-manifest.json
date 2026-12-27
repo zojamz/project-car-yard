@@ -3,35 +3,28 @@
     "porsche-911-gt3-rs-992": {
       "heroImage": "media/cars/porsche-911-gt3-rs-992/hero.jpg",
       "thumbImage": "media/cars/porsche-911-gt3-rs-992/hero.jpg",
-      "angles": {},
+      "angles": {
+        "front": {
+          "src": "media/cars/porsche-911-gt3-rs-992/front.jpg",
+          "license": "CC BY-SA 4.0",
+          "credit": "Matti Blume",
+          "source": "https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS,_EMS_2024,_Essen_(P1031699).jpg",
+          "matchScore": 178,
+          "matchedTitle": "File:Porsche 911 GT3 RS, EMS 2024, Essen (P1031699).jpg",
+          "width": 5184,
+          "height": 3888
+        }
+      },
       "videos": {},
       "model3dUrl": null,
       "license": "CC BY-SA 4.0",
       "credit": "Calreyn88",
       "source": "https://commons.wikimedia.org/wiki/File:2024_Porsche_911_GT3_RS_992.jpg",
       "provider": "commons",
-      "matchScore": 148,
+      "matchScore": 178,
       "matchedTitle": "File:2024 Porsche 911 GT3 RS 992.jpg",
       "width": 12776,
-      "height": 8060,
-      "povs": {
-        "extFront": {
-          "src": "media/cars/porsche-911-gt3-rs-992/ext-front.jpg",
-          "license": "CC BY-SA 4.0",
-          "credit": "Aos.1905",
-          "source": "https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_(992)_front_view_at_Japan_Mobility_Show_Kansai_2025.jpg",
-          "matchedTitle": "File:Porsche 911 GT3 RS (992) front view at Japan Mobility Show Kansai 2025.jpg",
-          "matchScore": 117
-        },
-        "extRear": {
-          "src": "media/cars/porsche-911-gt3-rs-992/ext-rear.jpg",
-          "license": "CC BY-SA 4.0",
-          "credit": "Aos.1905",
-          "source": "https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_(992)_rear_view_at_Japan_Mobility_Show_Kansai_2025.jpg",
-          "matchedTitle": "File:Porsche 911 GT3 RS (992) rear view at Japan Mobility Show Kansai 2025.jpg",
-          "matchScore": 92
-        }
-      }
+      "height": 8060
     },
     "dodge-charger-r-t": {
       "heroImage": "media/cars/dodge-charger-r-t/hero.jpg",
@@ -171,147 +164,158 @@
     "porsche-911-carrera-992": {
       "heroImage": "media/cars/porsche-911-carrera-992/hero.jpg",
       "thumbImage": "media/cars/porsche-911-carrera-992/hero.jpg",
-      "angles": {},
+      "angles": {
+        "front": {
+          "src": "media/cars/porsche-911-carrera-992/front.jpg",
+          "license": "CC BY-SA 4.0",
+          "credit": "Matti Blume",
+          "source": "https://commons.wikimedia.org/wiki/File:Porsche_911_Carrera_3.0,_Rallye_Monte_Carlo_Historique_2025,_Bad_Homburg_(P1032881).jpg",
+          "matchScore": 161,
+          "matchedTitle": "File:Porsche 911 Carrera 3.0, Rallye Monte Carlo Historique 2025, Bad Homburg (P1032881).jpg",
+          "width": 4134,
+          "height": 3101
+        },
+        "rear": {
+          "src": "media/cars/porsche-911-carrera-992/rear.jpg",
+          "license": "CC BY-SA 4.0",
+          "credit": "Matti Blume",
+          "source": "https://commons.wikimedia.org/wiki/File:Porsche_911_Carrera_RS,_EMS_2023,_Essen_(P1160557-RR).jpg",
+          "matchScore": 161,
+          "matchedTitle": "File:Porsche 911 Carrera RS, EMS 2023, Essen (P1160557-RR).jpg",
+          "width": 4450,
+          "height": 2967
+        }
+      },
       "videos": {},
       "model3dUrl": null,
       "license": "CC BY-SA 4.0",
-      "credit": "Matti Blume",
-      "source": "https://commons.wikimedia.org/wiki/File:Porsche_911_Carrera_4S_Cabrio,_GIMS_2019,_Le_Grand-Saconnex_(GIMS0860).jpg",
+      "credit": "Alexander-93",
+      "source": "https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Carrera_convertible_Auto_Zuerich_2024_DSC_6527.jpg",
       "provider": "commons",
-      "matchScore": 118,
-      "matchedTitle": "File:Porsche 911 Carrera 4S Cabrio, GIMS 2019, Le Grand-Saconnex (GIMS0860).jpg",
-      "width": 5768,
-      "height": 4152,
-      "povs": {
-        "extRear": {
-          "src": "media/cars/porsche-911-carrera-992/ext-rear.jpg",
-          "license": "CC BY-SA 4.0",
-          "credit": "MrWalkr",
-          "source": "https://commons.wikimedia.org/wiki/File:2020_Porsche_911_Carrera_4_992_White_rear.jpg",
-          "matchedTitle": "File:2020 Porsche 911 Carrera 4 992 White rear.jpg",
-          "matchScore": 136
-        }
-      }
+      "matchScore": 123,
+      "matchedTitle": "File:2025 Porsche 992 Carrera convertible Auto Zuerich 2024 DSC 6527.jpg",
+      "width": 5594,
+      "height": 3257
     },
     "porsche-taycan-turbo-s": {
       "heroImage": "media/cars/porsche-taycan-turbo-s/hero.jpg",
       "thumbImage": "media/cars/porsche-taycan-turbo-s/hero.jpg",
-      "angles": {},
+      "angles": {
+        "front": {
+          "src": "media/cars/porsche-taycan-turbo-s/front.jpg",
+          "license": "CC BY 2.0",
+          "credit": "Charles from Port Chester, New York",
+          "source": "https://commons.wikimedia.org/wiki/File:Porsche_Taycan_Turbo_S_(2024)_(53623960673).jpg",
+          "matchScore": 178,
+          "matchedTitle": "File:Porsche Taycan Turbo S (2024) (53623960673).jpg",
+          "width": 4896,
+          "height": 3672
+        }
+      },
       "videos": {},
       "model3dUrl": null,
       "license": "CC BY-SA 4.0",
-      "credit": "MarcelX42",
-      "source": "https://commons.wikimedia.org/wiki/File:Porsche_Carrera_Cup_Deutschland_2023_Spa-Francorchamps_Manthey-Racing_Porsche_Taycan_Turbo_S_Safety_Car_(DSC08756).jpg",
+      "credit": "Calreyn88",
+      "source": "https://commons.wikimedia.org/wiki/File:2020_Porsche_Taycan_Turbo_S_(21742).jpg",
       "provider": "commons",
-      "matchScore": 161,
-      "matchedTitle": "File:Porsche Carrera Cup Deutschland 2023 Spa-Francorchamps Manthey-Racing Porsche Taycan Turbo S Safety Car (DSC08756).jpg",
-      "width": 5659,
-      "height": 3184,
-      "povs": {}
+      "matchScore": 115,
+      "matchedTitle": "File:2020 Porsche Taycan Turbo S (21742).jpg",
+      "width": 2882,
+      "height": 1606
     },
     "porsche-cayenne-gts": {
       "heroImage": "media/cars/porsche-cayenne-gts/hero.jpg",
       "thumbImage": "media/cars/porsche-cayenne-gts/hero.jpg",
-      "angles": {},
+      "angles": {
+        "front": {
+          "src": "media/cars/porsche-cayenne-gts/front.jpg",
+          "license": "CC BY-SA 4.0",
+          "credit": "MercurySable99",
+          "source": "https://commons.wikimedia.org/wiki/File:2009_Porsche_Cayenne_GTS,_front_left,_06-13-2023.jpg",
+          "matchScore": 161,
+          "matchedTitle": "File:2009 Porsche Cayenne GTS, front left, 06-13-2023.jpg",
+          "width": 4259,
+          "height": 2348
+        }
+      },
       "videos": {},
       "model3dUrl": null,
       "license": "CC BY-SA 4.0",
-      "credit": "MercurySable99",
-      "source": "https://commons.wikimedia.org/wiki/File:2009_Porsche_Cayenne_GTS,_front_left,_06-13-2023.jpg",
+      "credit": "Calreyn88",
+      "source": "https://commons.wikimedia.org/wiki/File:2024_Porsche_Cayenne_GTS_Auto.jpg",
       "provider": "commons",
-      "matchScore": 161,
-      "matchedTitle": "File:2009 Porsche Cayenne GTS, front left, 06-13-2023.jpg",
-      "width": 4259,
-      "height": 2348,
-      "povs": {
-        "extFront": {
-          "src": "media/cars/porsche-cayenne-gts/ext-front.jpg",
-          "license": "CC0",
-          "credit": "Tokumeigakarinoaoshima",
-          "source": "https://commons.wikimedia.org/wiki/File:Porsche_Cayenne_GTS_(958)_front.JPG",
-          "matchedTitle": "File:Porsche Cayenne GTS (958) front.JPG",
-          "matchScore": 149
-        },
-        "extRear": {
-          "src": "media/cars/porsche-cayenne-gts/ext-rear.jpg",
-          "license": "CC BY-SA 4.0",
-          "credit": "MercurySable99",
-          "source": "https://commons.wikimedia.org/wiki/File:2009_Porsche_Cayenne_GTS,_rear_left,_06-13-2023.jpg",
-          "matchedTitle": "File:2009 Porsche Cayenne GTS, rear left, 06-13-2023.jpg",
-          "matchScore": 161
-        }
-      }
+      "matchScore": 178,
+      "matchedTitle": "File:2024 Porsche Cayenne GTS Auto.jpg",
+      "width": 13614,
+      "height": 9444
     },
     "porsche-macan-gts": {
       "heroImage": "media/cars/porsche-macan-gts/hero.jpg",
       "thumbImage": "media/cars/porsche-macan-gts/hero.jpg",
-      "angles": {},
+      "angles": {
+        "front": {
+          "src": "media/cars/porsche-macan-gts/front.jpg",
+          "license": "CC BY 2.0",
+          "credit": "Charles from Port Chester, New York",
+          "source": "https://commons.wikimedia.org/wiki/File:Porsche_Macan_GTS_(2022)_(53323149275).jpg",
+          "matchScore": 161,
+          "matchedTitle": "File:Porsche Macan GTS (2022) (53323149275).jpg",
+          "width": 5133,
+          "height": 3422
+        }
+      },
       "videos": {},
       "model3dUrl": null,
-      "license": "CC0",
-      "credit": "HJUdall",
-      "source": "https://commons.wikimedia.org/wiki/File:20_Porsche_Macan_GTS.jpg",
+      "license": "CC BY-SA 4.0",
+      "credit": "Kidfly182",
+      "source": "https://commons.wikimedia.org/wiki/File:Porsche_Macan_GTS_May_2022.jpg",
       "provider": "commons",
-      "matchScore": 153,
-      "matchedTitle": "File:20 Porsche Macan GTS.jpg",
-      "width": 4128,
-      "height": 3096,
-      "povs": {
-        "extFront": {
-          "src": "media/cars/porsche-macan-gts/ext-front.jpg",
-          "license": "CC0",
-          "credit": "Throwawayacc222",
-          "source": "https://commons.wikimedia.org/wiki/File:2020_Porsche_Macan_GTS_grey_front.jpg",
-          "matchedTitle": "File:2020 Porsche Macan GTS grey front.jpg",
-          "matchScore": 114
-        },
-        "extRear": {
-          "src": "media/cars/porsche-macan-gts/ext-rear.jpg",
-          "license": "CC BY-SA 4.0",
-          "credit": "Tokumeigakarinoaoshima",
-          "source": "https://commons.wikimedia.org/wiki/File:Porsche_Macan_GTS_(95B)_rear.jpg",
-          "matchedTitle": "File:Porsche Macan GTS (95B) rear.jpg",
-          "matchScore": 149
-        }
-      }
+      "matchScore": 159,
+      "matchedTitle": "File:Porsche Macan GTS May 2022.jpg",
+      "width": 3264,
+      "height": 2448
     },
     "bmw-m3-competition-g80": {
       "heroImage": "media/cars/bmw-m3-competition-g80/hero.jpg",
       "thumbImage": "media/cars/bmw-m3-competition-g80/hero.jpg",
-      "angles": {},
+      "angles": {
+        "front": {
+          "src": "media/cars/bmw-m3-competition-g80/front.jpg",
+          "license": "CC0",
+          "credit": "Charles from Port Chester, New York",
+          "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_Competition_xDrive_(G80,_2024)_(54807336525).jpg",
+          "matchScore": 178,
+          "matchedTitle": "File:BMW M3 Competition xDrive (G80, 2024) (54807336525).jpg",
+          "width": 4885,
+          "height": 3534
+        }
+      },
       "videos": {},
       "model3dUrl": null,
-      "license": "CC BY-SA 4.0",
-      "credit": "MB-one",
-      "source": "https://commons.wikimedia.org/wiki/File:Aulitzky_M3_Competition_Touring,_EMS_2023,_Essen_(P1160951).jpg",
+      "license": "CC0",
+      "credit": "Throwawayacc222",
+      "source": "https://commons.wikimedia.org/wiki/File:2024_BMW_M3_Competition_M_XDrive_grey_side.jpg",
       "provider": "commons",
-      "matchScore": 141,
-      "matchedTitle": "File:Aulitzky M3 Competition Touring, EMS 2023, Essen (P1160951).jpg",
-      "width": 4608,
-      "height": 3456,
-      "povs": {
-        "extFront": {
-          "src": "media/cars/bmw-m3-competition-g80/ext-front.jpg",
-          "license": "CC BY-SA 4.0",
-          "credit": "Tokumeigakarinoaoshima",
-          "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_Competition_M_xDrive_(G80)_front.jpg",
-          "matchedTitle": "File:BMW M3 Competition M xDrive (G80) front.jpg",
-          "matchScore": 174
-        },
-        "extRear": {
-          "src": "media/cars/bmw-m3-competition-g80/ext-rear.jpg",
-          "license": "CC BY-SA 4.0",
-          "credit": "Tokumeigakarinoaoshima",
-          "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_Competition_M_xDrive_(G80)_rear.jpg",
-          "matchedTitle": "File:BMW M3 Competition M xDrive (G80) rear.jpg",
-          "matchScore": 174
-        }
-      }
+      "matchScore": 178,
+      "matchedTitle": "File:2024 BMW M3 Competition M XDrive grey side.jpg",
+      "width": 5571,
+      "height": 1964
     },
     "bmw-x5-xdrive40i-g05": {
       "heroImage": "media/cars/bmw-x5-xdrive40i-g05/hero.jpg",
       "thumbImage": "media/cars/bmw-x5-xdrive40i-g05/hero.jpg",
-      "angles": {},
+      "angles": {
+        "front": {
+          "src": "media/cars/bmw-x5-xdrive40i-g05/front.jpg",
+          "license": "CC0",
+          "credit": "Charles from Port Chester, New York",
+          "source": "https://commons.wikimedia.org/wiki/File:BMW_X5_xDrive40i_(G05,_2026)_(55206671507).jpg",
+          "matchScore": 161,
+          "matchedTitle": "File:BMW X5 xDrive40i (G05, 2026) (55206671507).jpg",
+          "width": 6000,
+          "height": 4000
+        }
+      },
       "videos": {},
       "model3dUrl": null,
       "license": "CC BY-SA 4.0",
@@ -329,14 +333,14 @@
       "angles": {},
       "videos": {},
       "model3dUrl": null,
-      "license": "CC BY 4.0",
-      "credit": "Pokemonprime",
-      "source": "https://commons.wikimedia.org/wiki/File:2024_BMW_i4_M50_xDrive,_Electrify_Expo_Orlando.jpg",
+      "license": "CC BY-SA 4.0",
+      "credit": "Chanokchon",
+      "source": "https://commons.wikimedia.org/wiki/File:2022_BMW_i4_M50_(TH).jpg",
       "provider": "commons",
-      "matchScore": 177,
-      "matchedTitle": "File:2024 BMW i4 M50 xDrive, Electrify Expo Orlando.jpg",
-      "width": 3773,
-      "height": 2830
+      "matchScore": 161,
+      "matchedTitle": "File:2022 BMW i4 M50 (TH).jpg",
+      "width": 4608,
+      "height": 2592
     },
     "bmw-e30-325i": {
       "heroImage": "media/cars/bmw-e30-325i/hero.jpg",
@@ -344,49 +348,102 @@
       "angles": {},
       "videos": {},
       "model3dUrl": null,
-      "license": "CC BY 3.0",
-      "credit": "TMLe30",
-      "source": "https://commons.wikimedia.org/wiki/File:BMW_E30_325i_Cabrio.JPG",
+      "license": "CC BY 2.0",
+      "credit": "Charles from Port Chester, New York",
+      "source": "https://commons.wikimedia.org/wiki/File:BMW_3-Series_Coup%C3%A9_(E30)_325iS_(1988)_(52457318343).jpg",
       "provider": "commons",
-      "matchScore": 153,
-      "matchedTitle": "File:BMW E30 325i Cabrio.JPG",
-      "width": 4272,
-      "height": 2848
+      "matchScore": 106,
+      "matchedTitle": "File:BMW 3-Series Coup\u00e9 (E30) 325iS (1988) (52457318343).jpg",
+      "width": 6000,
+      "height": 4000
     },
     "mercedes-benz-amg-g63": {
       "heroImage": "media/cars/mercedes-benz-amg-g63/hero.jpg",
       "thumbImage": "media/cars/mercedes-benz-amg-g63/hero.jpg",
-      "angles": {},
+      "angles": {
+        "rear": {
+          "src": "media/cars/mercedes-benz-amg-g63/rear.jpg",
+          "license": "CC BY-SA 3.0",
+          "credit": "Mr.choppers",
+          "source": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_G63_AMG_6x6,_Monaco_diplomatic_plates,_rear_right.jpg",
+          "matchScore": 68,
+          "matchedTitle": "File:Mercedes-Benz G63 AMG 6x6, Monaco diplomatic plates, rear right.jpg",
+          "width": 4442,
+          "height": 2904
+        }
+      },
       "videos": {},
       "model3dUrl": null,
-      "license": "CC BY-SA 4.0",
-      "credit": "Dinkun Chen",
-      "source": "https://commons.wikimedia.org/wiki/File:MERCEDES-AMG_G63_(W463)_China.jpg",
+      "license": "CC0",
+      "credit": "Tokumeigakarinoaoshima",
+      "source": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_G63_AMG_6%C3%976_(W463)_front.JPG",
       "provider": "commons",
-      "matchScore": 133,
-      "matchedTitle": "File:MERCEDES-AMG G63 (W463) China.jpg",
-      "width": 6797,
-      "height": 3935
+      "matchScore": 64,
+      "matchedTitle": "File:Mercedes-Benz G63 AMG 6\u00d76 (W463) front.JPG",
+      "width": 2510,
+      "height": 1822
     },
     "mercedes-benz-s-class-w223": {
       "heroImage": "media/cars/mercedes-benz-s-class-w223/hero.jpg",
       "thumbImage": "media/cars/mercedes-benz-s-class-w223/hero.jpg",
-      "angles": {},
+      "angles": {
+        "front": {
+          "src": "media/cars/mercedes-benz-s-class-w223/front.jpg",
+          "license": "CC BY-SA 4.0",
+          "credit": "Matti Blume",
+          "source": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Concept_CLA_Class,_IAA_Open_Space_2023,_Munich_(P1120153).jpg",
+          "matchScore": 106,
+          "matchedTitle": "File:Mercedes-Benz Concept CLA Class, IAA Open Space 2023, Munich (P1120153).jpg",
+          "width": 4106,
+          "height": 3079
+        },
+        "rear": {
+          "src": "media/cars/mercedes-benz-s-class-w223/rear.jpg",
+          "license": "CC BY-SA 4.0",
+          "credit": "Matti Blume",
+          "source": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Concept_CLA_Class,_IAA_Open_Space_2023,_Munich_(P1120175).jpg",
+          "matchScore": 106,
+          "matchedTitle": "File:Mercedes-Benz Concept CLA Class, IAA Open Space 2023, Munich (P1120175).jpg",
+          "width": 4608,
+          "height": 3456
+        }
+      },
       "videos": {},
       "model3dUrl": null,
       "license": "CC BY-SA 4.0",
-      "credit": "Matti Blume",
-      "source": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_G-Class,_EMS_2024,_Essen_(P1031545).jpg",
+      "credit": "Dinkun Chen",
+      "source": "https://commons.wikimedia.org/wiki/File:MERCEDES-BENZ_S-CLASS_(W223)_China_(25).jpg",
       "provider": "commons",
-      "matchScore": 123,
-      "matchedTitle": "File:Mercedes-Benz G-Class, EMS 2024, Essen (P1031545).jpg",
-      "width": 4408,
-      "height": 3306
+      "matchScore": 153,
+      "matchedTitle": "File:MERCEDES-BENZ S-CLASS (W223) China (25).jpg",
+      "width": 5815,
+      "height": 3129
     },
     "mercedes-benz-e-class-w214": {
       "heroImage": "media/cars/mercedes-benz-e-class-w214/hero.jpg",
       "thumbImage": "media/cars/mercedes-benz-e-class-w214/hero.jpg",
-      "angles": {},
+      "angles": {
+        "front": {
+          "src": "media/cars/mercedes-benz-e-class-w214/front.jpg",
+          "license": "CC BY-SA 4.0",
+          "credit": "Matti Blume",
+          "source": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Concept_CLA_Class,_IAA_Open_Space_2023,_Munich_(P1120153).jpg",
+          "matchScore": 106,
+          "matchedTitle": "File:Mercedes-Benz Concept CLA Class, IAA Open Space 2023, Munich (P1120153).jpg",
+          "width": 4106,
+          "height": 3079
+        },
+        "rear": {
+          "src": "media/cars/mercedes-benz-e-class-w214/rear.jpg",
+          "license": "CC BY-SA 4.0",
+          "credit": "Matti Blume",
+          "source": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Concept_CLA_Class,_IAA_Open_Space_2023,_Munich_(P1120175).jpg",
+          "matchScore": 106,
+          "matchedTitle": "File:Mercedes-Benz Concept CLA Class, IAA Open Space 2023, Munich (P1120175).jpg",
+          "width": 4608,
+          "height": 3456
+        }
+      },
       "videos": {},
       "model3dUrl": null,
       "license": "CC BY-SA 4.0",
@@ -416,17 +473,28 @@
     "mercedes-benz-sprinter-2500": {
       "heroImage": "media/cars/mercedes-benz-sprinter-2500/hero.jpg",
       "thumbImage": "media/cars/mercedes-benz-sprinter-2500/hero.jpg",
-      "angles": {},
+      "angles": {
+        "front": {
+          "src": "media/cars/mercedes-benz-sprinter-2500/front.jpg",
+          "license": "CC BY-SA 4.0",
+          "credit": "Alistair Fernandez",
+          "source": "https://commons.wikimedia.org/wiki/File:Mercedes_Benz_Sprinter_2500_2019_Front_View_01.jpg",
+          "matchScore": 114,
+          "matchedTitle": "File:Mercedes Benz Sprinter 2500 2019 Front View 01.jpg",
+          "width": 2576,
+          "height": 1932
+        }
+      },
       "videos": {},
       "model3dUrl": null,
-      "license": "CC0",
-      "credit": "HJUdall",
-      "source": "https://commons.wikimedia.org/wiki/File:20_Mercedes-Benz_Sprinter_2500.jpg",
+      "license": "CC BY-SA 4.0",
+      "credit": "Elise240SX",
+      "source": "https://commons.wikimedia.org/wiki/File:2013_Mercedes-Benz_Sprinter_2500_in_Arctic_White,_Rear_Right,_03-22-2022.jpg",
       "provider": "commons",
-      "matchScore": 153,
-      "matchedTitle": "File:20 Mercedes-Benz Sprinter 2500.jpg",
-      "width": 4128,
-      "height": 3096
+      "matchScore": 158,
+      "matchedTitle": "File:2013 Mercedes-Benz Sprinter 2500 in Arctic White, Rear Right, 03-22-2022.jpg",
+      "width": 3096,
+      "height": 2160
     },
     "audi-rs6-avant-c8": {
       "heroImage": "media/cars/audi-rs6-avant-c8/hero.jpg",
@@ -4181,7 +4249,38 @@
     "bmw-m5-e39": {
       "heroImage": "media/cars/bmw-m5-e39/hero.jpg",
       "thumbImage": "media/cars/bmw-m5-e39/hero.jpg",
-      "angles": {},
+      "angles": {
+        "front": {
+          "src": "media/cars/bmw-m5-e39/front.jpg",
+          "license": "CC0",
+          "credit": "Charles from Port Chester, New York",
+          "source": "https://commons.wikimedia.org/wiki/File:BMW_M5_(E39S,_2002)_(55207349471).jpg",
+          "matchScore": 161,
+          "matchedTitle": "File:BMW M5 (E39S, 2002) (55207349471).jpg",
+          "width": 5488,
+          "height": 3659
+        },
+        "right_side": {
+          "src": "media/cars/bmw-m5-e39/right_side.jpg",
+          "license": "CC BY 2.0",
+          "credit": "nakhon100",
+          "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_Compact_E36%2BBMW_M5_E39_(6158031203).jpg",
+          "matchScore": 147,
+          "matchedTitle": "File:BMW M3 Compact E36+BMW M5 E39 (6158031203).jpg",
+          "width": 1600,
+          "height": 1200
+        },
+        "engine": {
+          "src": "media/cars/bmw-m5-e39/engine.jpg",
+          "license": "CC BY-SA 3.0",
+          "credit": "HLW",
+          "source": "https://commons.wikimedia.org/wiki/File:BMW_M5_E28_Minervablau_Motorraum.jpg",
+          "matchScore": 152,
+          "matchedTitle": "File:BMW M5 E28 Minervablau Motorraum.jpg",
+          "width": 3888,
+          "height": 2592
+        }
+      },
       "videos": {},
       "model3dUrl": null,
       "license": "CC BY 2.0",
@@ -4191,17 +4290,7 @@
       "matchScore": 155,
       "matchedTitle": "File:BMW M5 (2002) - Flickr - The Car Spy (15).jpg",
       "width": 1600,
-      "height": 1200,
-      "povs": {
-        "interiorCabin": {
-          "src": "media/cars/bmw-m5-e39/interior-cabin.jpg",
-          "license": "CC BY-SA 3.0",
-          "credit": "Terabass",
-          "source": "https://commons.wikimedia.org/wiki/File:Bmw_m5_interior_e39-terabass.jpg",
-          "matchedTitle": "File:Bmw m5 interior e39-terabass.jpg",
-          "matchScore": 197
-        }
-      }
+      "height": 1200
     },
     "mercedes-benz-amg-c63": {
       "heroImage": "media/cars/mercedes-benz-amg-c63/hero.jpg",
@@ -5001,5 +5090,5 @@
     }
   },
   "terrain": {},
-  "updatedAt": "2026-12-27T12:59:33Z"
+  "updatedAt": "2026-12-27T21:00:47Z"
 }

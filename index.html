@@ -1,1092 +1,212 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Project Car Yard - Vehicles &amp; Parts</title>
-    <script>
-        (function () {
-            try {
-                var saved = localStorage.getItem('nyumba-theme');
-                if (saved === 'light' || saved === 'dark') {
-                    document.documentElement.setAttribute('data-theme', saved);
-                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-                    document.documentElement.setAttribute('data-theme', 'light');
-                }
-            } catch (_) {}
-        })();
-    </script>
+    <title>Buy and Sell Cars in Kenya | Project Car Yard</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/motion.css">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@400;700&family=Barlow+Condensed:wght@400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/design-system.css">
-    <link rel="stylesheet" href="css/motion-primitives.css">
-    <link rel="stylesheet" href="css/strict-design.css">
-    <link rel="stylesheet" href="css/font-awesome.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
-    <!-- Loading Screen -->
-    <div class="loading-screen" id="loadingScreen">
-        <div class="loading-content">
-            <div class="loading-logo">
-                <i class="fas fa-car"></i>
-                <span>NYUMBA MOTORS</span>
-            </div>
-            <div class="loading-bar">
-                <div class="loading-progress"></div>
-            </div>
-            <div class="loading-text">Calibrating Yard &amp; Parts Desk...</div>
-        </div>
-    </div>
-
     <header class="header">
-        <nav class="navbar" aria-label="Main navigation">
-            <div class="nav-container">
-                <a href="#home" class="nav-logo">
-                    <h2><i class="fas fa-car"></i> Project Car Yard</h2>
-                    <span class="nav-tagline">Car Yard &amp; Genuine Parts</span>
-                </a>
-                <ul class="nav-menu" id="navMenu">
-                    <li class="nav-item"><a href="#home" class="nav-link">Home</a></li>
-                    <li class="nav-item"><a href="./cars.html" class="nav-link">Cars</a></li>
-                    <li class="nav-item"><a href="#parts" class="nav-link">Spare Parts</a></li>
-                    <li class="nav-item"><a href="#fitment" class="nav-link">Additionals</a></li>
-                    <li class="nav-item"><a href="#contact" class="nav-link">Quote</a></li>
-                    <li class="nav-item"><a href="/admin.html" class="nav-link">Admin</a></li>
-                </ul>
-                <div class="nav-actions">
-                    <!-- #8 Search Expand -->
-                    <div class="m-search-expand" id="headerSearch">
-                        <div class="m-search-shell">
-                            <button type="button" class="m-search-icon-btn" aria-label="Search parts or vehicles" aria-expanded="false" aria-controls="headerSearchInput">
-                                <i class="fas fa-search"></i>
-                            </button>
-                            <input type="text" id="headerSearchInput" class="m-search-input" placeholder="Search part #, OEM code, make, or model..." autocomplete="off">
-                            <div class="m-search-actions">
-                                <button type="button" class="m-search-clear" aria-label="Clear search"><i class="fas fa-times"></i></button>
-                                <span class="m-search-kbd">Ctrl+K</span>
-                            </div>
-                        </div>
-                        <div class="m-search-results" id="headerSearchResults" role="listbox" aria-label="Search results"></div>
-                    </div>
-
-                    <button type="button" class="nav-pill-btn nav-pill-btn--heart" id="wishlistNavBtn" aria-label="View shortlist">
-                        <i class="fas fa-heart"></i>
-                        <span class="nav-pill-badge tabular-nums" id="wishlistCount">0</span>
-                    </button>
-
-                    <button type="button" class="nav-pill-btn" id="cartNavBtn" aria-label="Open quote and cart drawer">
-                        <i class="fas fa-clipboard-list"></i>
-                        <span class="nav-pill-label">Quote</span>
-                        <span class="nav-pill-badge tabular-nums" id="cartCount">0</span>
-                    </button>
-
-                    <!-- #11 Dark Mode Wipe -->
-                    <button type="button" class="m-theme-btn" id="themeToggleBtn" aria-label="Toggle light or dark theme">
-                        <i class="fas fa-sun m-theme-icon m-theme-icon--sun" aria-hidden="true"></i>
-                        <i class="fas fa-moon m-theme-icon m-theme-icon--moon" aria-hidden="true"></i>
-                    </button>
-
-                    <button type="button" class="hamburger" id="hamburgerBtn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="navMenu">
-                        <span class="bar"></span>
-                        <span class="bar"></span>
-                        <span class="bar"></span>
-                    </button>
-                </div>
+        <div class="container nav-wrap">
+            <a href="/" class="nav-logo">
+                <i class="fas fa-car"></i>
+                <span>Project Car Yard</span>
+            </a>
+            <div class="nav-actions">
+                <a href="#login" class="nav-btn nav-btn-outline">Log in or sign up</a>
+                <a href="#sell-your-car" class="nav-btn nav-btn-primary">Sell your car</a>
             </div>
-        </nav>
+            <a href="#parts" class="nav-link">Spare parts</a>
+            <a href="#dealers" class="nav-link">Dealers</a>
+            <a href="#car-prices-in-kenya" class="nav-link">Market data</a>
+            <a href="#news" class="nav-link">News</a>
+            <a href="#advertise" class="nav-link">Advertise with us</a>
+            <a href="#faq" class="nav-link">FAQ</a>
+            <a href="https://wa.me/254737665566?text=Hi%2C%20I%20have%20a%20question%20about%20Project%20Car%20Yard." class="nav-link nav-link-whatsapp"><i class="fab fa-whatsapp"></i> Contact Us</a>
+        </div>
     </header>
 
-    <main>
-        <!-- Hero -->
-        <section id="home" class="hero">
-            <div class="hero-bg"></div>
-            <div class="container hero-grid">
-                <div class="hero-content">
-                    <div class="hero-top-meta">
-                        <div class="hero-badge"><i class="fas fa-car"></i> PROJECT CAR YARD DEMO</div>
-                        <!-- Signature #5: Split-Flap Yard Board -->
-                        <div class="sig-split-flap" id="heroSplitFlap" aria-live="polite" aria-label="Demo yard listing category">
-                            <span class="sig-flap-prefix">DEMO LISTINGS:</span>
-                            <span class="sig-flap-cell" id="splitFlapWord">BRAKES</span>
-                        </div>
-                    </div>
-                    <h1 class="hero-title" id="heroHeadline">Precision Cars &amp; <span class="sig-mag-type" data-mag-type>Genuine Parts</span></h1>
-                    <p class="hero-subtitle">Browse vehicle models and submit car or parts requests. Exact fitment, price, and availability need live yard and supplier data.</p>
-                    <p class="demo-data-note" role="note">Sample listings and prices are for demonstration. No stock or purchase is confirmed by this page.</p>
-                    <div class="hero-buttons">
-                        <a href="#parts" class="btn btn-primary" data-motion="magnetic" data-mag-strength="0.24" data-mag-inner="0.16">
-                            <span class="m-magnetic-inner">
-                                <span>Request OEM Part</span>
-                                <i class="fas fa-gears"></i>
-                            </span>
-                        </a>
-                        <a href="#inventory" class="btn btn-ghost" data-motion="magnetic" data-mag-strength="0.2" data-mag-inner="0.12">
-                            <span class="m-magnetic-inner">
-                                <span>Explore Inventory</span>
-                                <i class="fas fa-arrow-right"></i>
-                            </span>
-                        </a>
-                        <button type="button" class="btn btn-ghost" id="heroQuoteBtn" data-motion="magnetic" data-mag-strength="0.22" data-mag-inner="0.14">
-                            <span class="m-magnetic-inner">
-                                <span>Request Quote</span>
-                                <i class="fas fa-file-invoice"></i>
-                            </span>
-                        </button>
-                    </div>
-                    <div class="hero-trust">
-                        <div class="hero-trust-text">
-                            <strong>Shared request desk</strong>
-                            <span>Requests are saved to the Project Car Yard backend.</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="hero-stage" data-scroll-reveal>
-                    <div class="hero-stage-controls"><button type="button" data-home-time>Day</button><button type="button" data-home-condition>City</button></div>
-                    <canvas data-home-scene aria-label="Procedural flagship vehicle driving scene"></canvas>
-                    <div class="hero-stage-photo" data-home-photo hidden><img data-home-image alt=""></div>
-                    <details class="hero-stage-credit" data-home-credit hidden><summary>Photo credit</summary><span data-home-credit-text></span><a data-home-credit-link target="_blank" rel="noopener noreferrer">Source</a></details>
-                    <span class="hero-stage-mark" data-home-stage-label>FLAGSHIP / LOADING</span>
-                </div>
-                <aside class="hero-inspection-rail" aria-label="Fleet quick inspection">
-                    <div class="hero-rail-count"><strong id="heroMatchedParts">—</strong><span>model catalog entries</span></div>
-                    <div class="hero-region-jumps" aria-label="Quick region jump">
-                        <a href="./cars.html?region=germany">Germany / 26</a><a href="./cars.html?region=usa">USA / 36</a>
-                        <a href="./cars.html?region=japan">Japan / 35</a><a href="./cars.html?region=europe">Europe / 45</a>
-                        <a href="./cars.html?region=africa">Africa / 25</a><a href="./cars.html?region=india">India / 25</a>
-                    </div>
-                    <a class="hero-rail-cta" href="./cars.html?region=germany">Inspect &amp; Order Parts <span aria-hidden="true">&rarr;</span></a>
-                </aside>
-            </div>
-        </section>
-
-        <section class="before-after-band" aria-label="Illustrative brake comparison">
-            <div class="container">
-                <div class="sig-hero-showcase sig-hero-reveal" id="heroShowcaseReveal">
-                    <div class="sig-compare" id="heroCompare" role="slider" tabindex="0" aria-label="Compare illustrative worn and replacement brake photos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="54">
-                        <div class="sig-compare-layer sig-compare-after">
-                            <div class="sig-compare-spec-tag sku-badge">REPLACEMENT EXAMPLE</div>
-                            <div class="sig-compare-graphic sig-compare-graphic--oem"><img src="images/brake-assembly-new.svg" alt="Illustrative replacement brake rotor and caliper"></div>
-                            <div class="sig-compare-caption"><strong>Replacement brake example</strong><span>Diagram is an example, not a product or fitment claim.</span></div>
-                        </div>
-                        <div class="sig-compare-layer sig-compare-before">
-                            <div class="sig-compare-spec-tag sku-badge">WORN DISC EXAMPLE</div>
-                            <div class="sig-compare-graphic sig-compare-graphic--worn"><img src="images/brake-disk-worn.svg" alt="Illustrative close view of a worn vehicle brake disc"></div>
-                            <div class="sig-compare-caption"><strong>Worn brake disc example</strong><span>Actual condition must be inspected on the vehicle.</span></div>
-                        </div>
-                        <div class="sig-compare-divider" aria-hidden="true"><span class="sig-compare-handle"><i class="fas fa-arrows-left-right"></i></span></div>
-                    </div>
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1>Buy and sell cars in Kenya</h1>
+                <p id="carCount">Search cars for sale from dealers and private sellers across Kenya.</p>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Search cars&hellip;">
+                    <button type="button" id="searchBtn"><i class="fas fa-search"></i></button>
                 </div>
             </div>
-        </section>
+        </div>
+    </section>
 
-        <section class="fleet-telemetry-band" aria-label="Fleet coverage">
-            <div class="container" data-scroll-reveal>
-                <div class="stepped-horizon" aria-hidden="true">
-                    <i style="--bar-height:35%"></i><i style="--bar-height:52%"></i><i style="--bar-height:40%"></i><i style="--bar-height:72%"></i><i style="--bar-height:46%"></i><i style="--bar-height:60%"></i><i style="--bar-height:32%"></i><i style="--bar-height:82%"></i><i style="--bar-height:48%"></i><i style="--bar-height:68%"></i><i style="--bar-height:43%"></i><i style="--bar-height:77%"></i><i style="--bar-height:54%"></i><i style="--bar-height:35%"></i><i style="--bar-height:66%"></i><i style="--bar-height:46%"></i><i style="--bar-height:84%"></i><i style="--bar-height:58%"></i><i style="--bar-height:38%"></i><i style="--bar-height:74%"></i><i style="--bar-height:47%"></i><i style="--bar-height:62%"></i><i style="--bar-height:41%"></i><i style="--bar-height:79%"></i>
-                </div>
-                <div class="fleet-telemetry"><strong>326+ Vehicles</strong><span>·</span><strong>12 Regions</strong><span>·</span><strong>Multi-angle Inspection</strong><span>·</span><strong>Model-matched Demo Parts</strong></div>
-            </div>
-        </section>
-
-        <!-- Stats -->
-        <section class="stats" aria-label="Showroom metrics">
-            <div class="container">
-                <div class="stats-grid">
-                    <div class="stat-card" data-aos="fade-up">
-                        <div class="stat-number" id="statCarsSold">326</div>
-                        <div class="stat-label">Regional Vehicle Catalogue</div>
-                    </div>
-                    <div class="stat-card" data-aos="fade-up">
-                        <div class="stat-number" id="statPartsInStock">107</div>
-                        <div class="stat-label">Sample Stock Count</div>
-                    </div>
-                    <div class="stat-card" data-aos="fade-up">
-                        <div class="stat-number">VIN</div>
-                        <div class="stat-label">VIN Request Workflow</div>
-                    </div>
-                    <div class="stat-card" data-aos="fade-up">
-                        <div class="stat-number">Quote</div>
-                        <div class="stat-label">Delivery quoted on request</div>
-                    </div>
+    <section class="filters">
+        <div class="container">
+            <p class="filter-note">Narrow your results with filters</p>
+            <div class="filter-group">
+                <span class="filter-title">Budget</span>
+                <div class="pills" id="budgetPills">
+                    <button class="pill active" data-filter="budget" data-value="all">All</button>
+                    <button class="pill" data-filter="budget" data-value="under1m">Less than 1M</button>
+                    <button class="pill" data-filter="budget" data-value="1m-2m">1M to 2M</button>
+                    <button class="pill" data-filter="budget" data-value="2m-5m">2M to 5M</button>
+                    <button class="pill" data-filter="budget" data-value="over5m">More than 5M</button>
+                    <button class="pill" data-filter="budget" data-value="custom">Custom range</button>
                 </div>
             </div>
-        </section>
-
-        <section class="regional-fleet-band" aria-label="Regional fleet gateway">
-            <div class="container">
-                <div class="section-header section-header--split">
-                    <div>
-                        <div class="section-badge">12 GLOBAL REGIONS</div>
-                        <h2 class="section-title">Browse the Regional Fleet</h2>
-                    </div>
-                    <a href="./cars.html" class="btn btn-primary">Explore All 326 Cars <span aria-hidden="true">&rarr;</span></a>
-                </div>
-                <div class="regional-fleet-grid">
-                    <a href="./cars.html?region=germany"><strong>Germany</strong><span>26 vehicles</span></a>
-                    <a href="./cars.html?region=usa"><strong>USA</strong><span>36 vehicles</span></a>
-                    <a href="./cars.html?region=japan"><strong>Japan</strong><span>35 vehicles</span></a>
-                    <a href="./cars.html?region=china"><strong>China</strong><span>26 vehicles</span></a>
-                    <a href="./cars.html?region=europe"><strong>Europe</strong><span>45 vehicles</span></a>
-                    <a href="./cars.html?region=south-korea"><strong>South Korea</strong><span>25 vehicles</span></a>
-                    <a href="./cars.html?region=india"><strong>India</strong><span>25 vehicles</span></a>
-                    <a href="./cars.html?region=australia"><strong>Australia</strong><span>25 vehicles</span></a>
-                    <a href="./cars.html?region=africa"><strong>Africa</strong><span>25 vehicles</span></a>
-                    <a href="./cars.html?region=south-america"><strong>South &amp; Latin America</strong><span>25 vehicles</span></a>
-                    <a href="./cars.html?region=eurasia"><strong>Eurasia</strong><span>25 vehicles</span></a>
-                    <a href="./cars.html?region=middle-east-sea"><strong>Middle East &amp; SEA</strong><span>25 vehicles</span></a>
+            <div class="filter-group">
+                <span class="filter-title">Year</span>
+                <div class="pills" id="yearPills">
+                    <button class="pill active" data-filter="year" data-value="all">All</button>
+                    <button class="pill" data-filter="year" data-value="2022+">2022 and newer</button>
+                    <button class="pill" data-filter="year" data-value="2019-2021">2019 to 2021</button>
+                    <button class="pill" data-filter="year" data-value="2015-2018">2015 to 2018</button>
+                    <button class="pill" data-filter="year" data-value="2010-2014">2010 to 2014</button>
+                    <button class="pill" data-filter="year" data-value="2009-">2009 and older</button>
+                    <button class="pill" data-filter="year" data-value="custom">Custom range</button>
                 </div>
             </div>
-        </section>
-
-        <!-- Signature #9: Halftone-to-Streak Dither Accent Band -->
-        <div class="sig-dither-band" id="ditherBand" aria-hidden="true"></div>
-
-        <!-- #19 + Signature #7 Cylinder Carousel (Desktop): Featured Vehicle Models -->
-        <section class="showcase-band" aria-label="Featured vehicle models">
-            <div class="container">
-                <div class="section-header section-header--split">
-                    <div>
-                        <div class="section-badge">FEATURED MODELS</div>
-                        <h2 class="section-title">Featured Vehicle Models</h2>
-                        <p class="section-subtitle">Model references only; confirm the exact vehicle, condition, and availability with the team.</p>
-                    </div>
-                </div>
-                <div class="m-carousel sig-cylinder" id="arrivalsCarousel" data-cylinder="true" aria-roledescription="carousel" aria-label="Featured vehicle models">
-                    <div class="m-carousel-viewport">
-                        <div class="m-carousel-track" id="arrivalsTrack"></div>
-                    </div>
-                    <div class="m-carousel-controls">
-                        <button type="button" class="m-carousel-btn" data-carousel-prev aria-label="Previous vehicle"><i class="fas fa-chevron-left"></i></button>
-                        <div class="m-carousel-dots"></div>
-                        <button type="button" class="m-carousel-btn" data-carousel-next aria-label="Next vehicle"><i class="fas fa-chevron-right"></i></button>
-                    </div>
+            <div class="filter-group">
+                <span class="filter-title">Location</span>
+                <div class="pills" id="locationPills">
+                    <button class="pill active" data-filter="location" data-value="all">Anywhere</button>
+                    <button class="pill" data-filter="location" data-value="direct-import">Direct Import (Japan/UK etc)</button>
+                    <button class="pill" data-filter="location" data-value="kenya">Kenya</button>
                 </div>
             </div>
-        </section>
-
-        <!-- Vehicle Inventory -->
-        <section id="inventory" class="inventory">
-            <div class="container">
-                <div class="section-header" data-aos="fade-up">
-                    <div class="section-badge">OUR COLLECTION</div>
-                    <h2 class="section-title">Premium Vehicles</h2>
-                    <p class="section-subtitle">Vehicle references for Kenyan customers. Confirm exact unit, condition, and availability per request.</p>
-                </div>
-
-                <div class="filter-panel" data-aos="fade-up">
-                    <div class="filters">
-                        <select id="makeFilter" class="filter-select" aria-label="Filter by make">
-                            <option value="all">All Makes</option>
-                            <option value="Toyota">Toyota</option>
-                            <option value="Nissan">Nissan</option>
-                            <option value="Honda">Honda</option>
-                            <option value="Mazda">Mazda</option>
-                            <option value="Subaru">Subaru</option>
-                            <option value="Lexus">Lexus</option>
-                            <option value="Mercedes-Benz">Mercedes-Benz</option>
-                            <option value="Audi">Audi</option>
-                            <option value="BMW">BMW</option>
-                            <option value="Land Rover">Land Rover</option>
-                            <option value="Volkswagen">Volkswagen</option>
-                        </select>
-                        <select id="priceFilter" class="filter-select" aria-label="Filter by price bracket">
-                            <option value="all">All Prices</option>
-                            <option value="0-600000">Under Ksh 600K</option>
-                            <option value="600000-900000">Ksh 600K - 900K</option>
-                            <option value="900000-1300000">Ksh 900K - 1.3M</option>
-                            <option value="1300000+">Above Ksh 1.3M</option>
-                        </select>
-                        <select id="yearFilter" class="filter-select" aria-label="Filter by year">
-                            <option value="all">All Years</option>
-                            <option value="2021-2024">2021 - 2024</option>
-                            <option value="2025-2026">2025 - 2026</option>
-                            <option value="2018-2020">2018 - 2020</option>
-                            <option value="2015-2017">2015 - 2017</option>
-                            <option value="2012-2014">2012 - 2014</option>
-                        </select>
-                        <select id="carSortFilter" class="filter-select" aria-label="Sort vehicles">
-                            <option value="featured">Sort: Featured</option>
-                            <option value="price-asc">Price: Low to High</option>
-                            <option value="price-desc">Price: High to Low</option>
-                            <option value="mileage-asc">Lowest Mileage</option>
-                        </select>
-                    </div>
-
-                    <div class="filter-toggles-row">
-                        <label class="m-toggle" data-motion="toggle-squash">
-                            <input type="checkbox" class="m-toggle-input" id="carInStockToggle">
-                            <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
-                            <span class="m-toggle-mode-label">Sample availability</span>
-                        </label>
-                        <label class="m-toggle" data-motion="toggle-squash">
-                            <input type="checkbox" class="m-toggle-input" id="carWarrantyToggle">
-                            <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
-                            <span class="m-toggle-mode-label">Sample warranty flag</span>
-                        </label>
-                        <label class="m-toggle" data-motion="toggle-squash">
-                            <input type="checkbox" class="m-toggle-input" id="carConditionToggle">
-                            <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
-                            <span class="m-toggle-mode-label">Refurbished / Used</span>
-                        </label>
-                    </div>
-
-                    <div class="filter-sliders-row">
-                        <div>
-                            <label class="filter-slider-label" for="carMaxPriceSlider">Max Budget</label>
-                            <div class="m-vslider" id="carPriceSliderWrap">
-                                <div class="m-vslider-bubble">Ksh 1,600,000</div>
-                                <div class="m-vslider-track-wrap">
-                                    <div class="m-vslider-track"><div class="m-vslider-fill"></div></div>
-                                    <input type="range" id="carMaxPriceSlider" class="m-vslider-input" min="600000" max="1600000" step="50000" value="1600000">
-                                </div>
-                                <div class="m-vslider-bounds"><span>600K</span><span>1.6M</span></div>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="filter-slider-label" for="carMaxMileageSlider">Max Mileage</label>
-                            <div class="m-vslider" id="carMileageSliderWrap">
-                                <div class="m-vslider-bubble">100,000 km</div>
-                                <div class="m-vslider-track-wrap">
-                                    <div class="m-vslider-track"><div class="m-vslider-fill"></div></div>
-                                    <input type="range" id="carMaxMileageSlider" class="m-vslider-input" min="40000" max="100000" step="5000" value="100000">
-                                </div>
-                                <div class="m-vslider-bounds"><span>40,000 km</span><span>100,000 km</span></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="cars-grid" id="carsGrid"></div>
-            </div>
-        </section>
-
-        <!-- Signature #1: Exploded View Parts Assembly (Scroll-Driven Centerpiece) -->
-        <section id="explodedKit" class="sig-exploded-section" aria-label="Brake assembly component photo references">
-            <div class="container">
-                <div class="section-header section-header--split">
-                    <div>
-                        <div class="section-badge sku-badge">COMPONENT REFERENCES</div>
-                        <h2 class="section-title">Brake Assembly Components</h2>
-                        <p class="section-subtitle">Reference photos show common components. They are not a verified kit, part number, measurement, or vehicle fitment.</p>
-                    </div>
-                    <div class="sig-exploded-controls">
-                        <button type="button" class="btn btn-ghost btn-sm" id="explodedToggleBtn" aria-pressed="false">
-                            <i class="fas fa-layer-group"></i>
-                            <span>Expand Layers</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="sig-exploded-stage" id="explodedStage" style="--explode: 0;">
-                    <div class="sig-exploded-stack">
-                        <div class="sig-layer sig-layer--4" data-layer="4">
-                            <div class="sig-layer-plate">
-                                <img class="sig-layer-photo" src="images/brake-assembly-new.svg" alt="Brake rotor and caliper example">
-                                <span class="sku-badge">ASSEMBLY DIAGRAM</span>
-                                <strong>Installed brake reference</strong>
-                            </div>
-                            <div class="sig-callout"><span class="sig-callout-line"></span><span>Diagram example; no supplier verification</span></div>
-                        </div>
-                        <div class="sig-layer sig-layer--3" data-layer="3">
-                            <div class="sig-layer-plate">
-                                <img class="sig-layer-photo" src="images/brake-calipers.svg" alt="Two used automotive brake calipers">
-                                <span class="sku-badge">CALIPER DIAGRAM</span>
-                                <strong>Caliper housing reference</strong>
-                            </div>
-                            <div class="sig-callout"><span class="sig-callout-line"></span><span>Part design varies by vehicle</span></div>
-                        </div>
-                        <div class="sig-layer sig-layer--2" data-layer="2">
-                            <div class="sig-layer-plate">
-                                <img class="sig-layer-photo" src="images/brake-pads.svg" alt="Brake pad demonstration beside a vehicle brake">
-                                <span class="sku-badge">PAD DIAGRAM</span>
-                                <strong>Brake pad reference</strong>
-                            </div>
-                            <div class="sig-callout"><span class="sig-callout-line"></span><span>Compound and dimensions vary</span></div>
-                        </div>
-                        <div class="sig-layer sig-layer--1" data-layer="1">
-                            <div class="sig-layer-plate">
-                                <img class="sig-layer-photo" src="images/brake-disk-worn.svg" alt="Close detail of a worn brake disc surface">
-                                <span class="sku-badge">WEAR DIAGRAM</span>
-                                <strong>Rotor wear reference</strong>
-                            </div>
-                            <div class="sig-callout"><span class="sig-callout-line"></span><span>Inspect before ordering</span></div>
-                        </div>
-                        <div class="sig-layer sig-layer--0" data-layer="0">
-                            <div class="sig-layer-plate">
-                                <img class="sig-layer-photo" src="images/brake-assembly-new.svg" alt="Replacement rotor fitted with a brake caliper">
-                                <span class="sku-badge">ROTOR DIAGRAM</span>
-                                <strong>Replacement rotor reference</strong>
-                            </div>
-                            <div class="sig-callout"><span class="sig-callout-line"></span><span>Check vehicle-specific catalogue</span></div>
-                        </div>
-                    </div>
+            <div class="filter-group">
+                <span class="filter-title">Body</span>
+                <div class="pills" id="bodyPills">
+                    <button class="pill active" data-filter="body" data-value="all">All</button>
+                    <button class="pill" data-filter="body" data-value="Saloon">Saloon</button>
+                    <button class="pill" data-filter="body" data-value="Hatchback (Dudu)">Hatchback (Dudu)</button>
+                    <button class="pill" data-filter="body" data-value="SUV">SUV</button>
+                    <button class="pill" data-filter="body" data-value="Station Wagon">Station Wagon</button>
+                    <button class="pill" data-filter="body" data-value="Van/Bus">Van/Bus</button>
+                    <button class="pill" data-filter="body" data-value="Pickup/Truck">Pickup/Truck</button>
+                    <button class="pill" data-filter="body" data-value="Sports Car">Sports Car</button>
+                    <button class="pill" data-filter="body" data-value="Motorbike">Motorbike</button>
+                    <button class="pill" data-filter="body" data-value="Other">Other</button>
                 </div>
             </div>
-        </section>
-
-        <!-- Genuine Parts & Service Kits Ordering -->
-        <section id="parts" class="parts-section">
-            <div class="container">
-                <div class="section-header" data-aos="fade-up">
-                    <div class="section-badge">OEM &amp; SERVICE CATALOG</div>
-                    <h2 class="section-title">Genuine Parts &amp; Service Kits</h2>
-                    <p class="section-subtitle">Request parts by vehicle. Exact part numbers, VIN fitment, price, and local availability are confirmed before an order is accepted.</p>
-                </div>
-
-                <div class="featured-build-band" data-scroll-reveal>
-                    <div class="featured-build-copy">
-                        <span class="section-badge">BUILD DESK / MODEL-BASED</span>
-                        <h3>Parts and upgrades for a planned build</h3>
-                        <p>Catalog estimates are demo references. Add a model and ask the desk to verify current fitment and supply.</p>
-                        <div class="featured-build-links"><a href="#parts">Spare Parts</a><a href="#fitment">Additionals</a></div>
-                    </div>
-                    <div class="featured-inline-reel" aria-label="Procedural workshop driving preview">
-                        <canvas data-featured-reel aria-label="Procedural vehicle scene"></canvas>
-                        <div class="featured-reel-photo" data-featured-reel-photo hidden><img data-featured-reel-image alt=""></div>
-                        <video data-featured-reel-video muted playsinline loop hidden></video>
-                        <span>DAY / TERRAIN REEL · LOCAL FALLBACK</span>
-                        <div class="featured-inline-controls"><button type="button" data-featured-reel-play>Play</button><button type="button" data-featured-reel-time>Night</button></div>
-                        <p class="featured-reel-credit" data-featured-reel-credit hidden></p>
-                    </div>
-                </div>
-
-                <!-- #19 Carousel Depth: Featured Parts / Service Kits -->
-                <div class="parts-carousel-wrap">
-                    <div class="m-carousel" id="featuredPartsCarousel" aria-roledescription="carousel" aria-label="Featured parts and service kits">
-                        <div class="m-carousel-viewport">
-                            <div class="m-carousel-track" id="featuredPartsTrack"></div>
-                        </div>
-                        <div class="m-carousel-controls">
-                            <button type="button" class="m-carousel-btn" data-carousel-prev aria-label="Previous part kit"><i class="fas fa-chevron-left"></i></button>
-                            <div class="m-carousel-dots"></div>
-                            <button type="button" class="m-carousel-btn" data-carousel-next aria-label="Next part kit"><i class="fas fa-chevron-right"></i></button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Signature #3 (3D Product Flip) & #6 (Spotlight Inspection X-Ray) -->
-                <div class="sig-engineering-grid" aria-label="Featured part engineering inspection">
-                    <!-- #3: 3D Product Flip -->
-                    <div class="sig-flip-wrap" id="sigFlipCard">
-                        <div class="sig-flip-inner">
-                            <div class="sig-flip-face sig-flip-front">
-                                <div class="sig-eng-top">
-                                    <span class="sku-badge">BRAKE ASSEMBLY EXAMPLE</span>
-                                    <button type="button" class="btn btn-ghost btn-sm sig-flip-btn" data-flip-toggle aria-pressed="false">
-                                        <i class="fas fa-rotate"></i>
-                                        <span>Flip to Specs</span>
-                                    </button>
-                                </div>
-                                <div class="sig-eng-visual"><img src="images/brake-assembly-new.svg" alt="Example replacement brake rotor and caliper"></div>
-                                <h3 class="sig-kit-title">Brake rotor and caliper example</h3>
-                                <p class="desk-hint">Diagram reference only. Ask the yard to verify the correct part for your vehicle.</p>
-                            </div>
-                            <div class="sig-flip-face sig-flip-back">
-                                <div class="sig-eng-top">
-                                    <span class="sku-badge">DETAILS TO CONFIRM</span>
-                                    <button type="button" class="btn btn-ghost btn-sm sig-flip-btn" data-flip-toggle aria-pressed="true">
-                                        <i class="fas fa-rotate-left"></i>
-                                        <span>Front View</span>
-                                    </button>
-                                </div>
-                                <h3 class="sig-kit-title">Vehicle-specific details</h3>
-                                <ul class="sig-spec-list tabular-nums">
-                                    <li><span>Part number</span><strong>Confirm by VIN</strong></li>
-                                    <li><span>Dimensions</span><strong>Supplier catalogue</strong></li>
-                                    <li><span>Vehicle fitment</span><strong>Confirm by VIN</strong></li>
-                                    <li><span>Price / availability</span><strong>Request current quote</strong></li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- #6: Spotlight Inspection X-Ray -->
-                    <div class="sig-xray-card" id="sigXrayCard">
-                        <div class="sig-xray-base">
-                            <div class="sig-eng-top">
-                                <span class="sku-badge">SUSPENSION REFERENCE</span>
-                                <button type="button" class="btn btn-ghost btn-sm" id="xrayToggleBtn" aria-pressed="false">
-                                    <i class="fas fa-crosshairs"></i>
-                                    <span>X-Ray Lock</span>
-                                </button>
-                            </div>
-                            <div class="sig-eng-visual"><img src="images/shock-absorber-diagram.svg" alt="Diagram comparing monotube and twin-tube shock absorber layouts"></div>
-                            <h3 class="sig-kit-title">Shock absorber layout reference</h3>
-                            <p class="desk-hint">Diagram illustrates common layouts; it does not identify a specific SKU.</p>
-                        </div>
-                        <div class="sig-xray-reveal" aria-hidden="true">
-                            <div class="sig-eng-top">
-                                <span class="sku-badge">CATALOG CHECK</span>
-                                <span class="sku-badge">FITMENT REQUIRED</span>
-                            </div>
-                            <ul class="sig-spec-list tabular-nums">
-                                    <li><span>Layout</span><strong>Monotube / twin-tube</strong></li>
-                                    <li><span>Internal design</span><strong>Varies by model</strong></li>
-                                    <li><span>OEM number</span><strong>Confirm by VIN</strong></li>
-                                    <li><span>Fitment</span><strong>Supplier catalogue</strong></li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="parts-controls">
-                    <div class="parts-tabs-row">
-                        <!-- #4 Tap Pill Glide: Category tabs -->
-                        <div class="m-pill-tabs" id="partsCategoryTabs" role="tablist" aria-label="Part category">
-                            <span class="m-pill-indicator" aria-hidden="true"></span>
-                            <button type="button" class="m-pill-tab is-active" role="tab" aria-selected="true" data-value="all">All</button>
-                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="Parts">Parts</button>
-                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="Accessories">Accessories</button>
-                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="Service Kits">Service Kits</button>
-                        </div>
-
-                        <!-- #4 Tap Pill Glide: Condition tabs -->
-                        <div class="m-pill-tabs m-pill-tabs--subtle" id="partsConditionTabs" role="tablist" aria-label="Part condition">
-                            <span class="m-pill-indicator" aria-hidden="true"></span>
-                            <button type="button" class="m-pill-tab is-active" role="tab" aria-selected="true" data-value="all">Any</button>
-                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="New">New</button>
-                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="Refurbished">Refurbished</button>
-                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="Used">Used</button>
-                        </div>
-                    </div>
-
-                    <div class="parts-tabs-row">
-                        <div class="filter-toggles-row">
-                            <label class="m-toggle" data-motion="toggle-squash">
-                                <input type="checkbox" class="m-toggle-input" id="partInStockToggle">
-                                <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
-                                <span class="m-toggle-mode-label">Sample availability</span>
-                            </label>
-                            <label class="m-toggle" data-motion="toggle-squash">
-                                <input type="checkbox" class="m-toggle-input" id="partOemToggle">
-                                <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
-                                <span class="m-toggle-mode-label">OEM references</span>
-                            </label>
-                            <label class="m-toggle" data-motion="toggle-squash">
-                                <input type="checkbox" class="m-toggle-input" id="partNewOnlyToggle">
-                                <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
-                                <span class="m-toggle-mode-label">New Only <span class="m-toggle-alt">/ Used</span></span>
-                            </label>
-                            <label class="m-toggle" data-motion="toggle-squash">
-                                <input type="checkbox" class="m-toggle-input" id="partWarrantyToggle">
-                                <span class="m-toggle-track"><span class="m-toggle-thumb"></span></span>
-                                <span class="m-toggle-mode-label">Sample warranty flag</span>
-                            </label>
-                        </div>
-
-                        <div class="filters">
-                            <select id="partVehicleFilter" class="filter-select" aria-label="Filter parts by vehicle">
-                                <option value="all">All Vehicles</option>
-                            </select>
-                            <select id="partSortFilter" class="filter-select" aria-label="Sort parts">
-                                <option value="featured">Sort: Featured</option>
-                                <option value="price-asc">Price: Low to High</option>
-                                <option value="price-desc">Price: High to Low</option>
-                                <option value="stock-desc">Highest Stock</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="filter-slider-label" for="partMaxPriceSlider">Part Price Ceiling</label>
-                        <div class="m-vslider" id="partPriceSliderWrap" style="max-width:340px;">
-                            <div class="m-vslider-bubble">Ksh 70,000</div>
-                            <div class="m-vslider-track-wrap">
-                                <div class="m-vslider-track"><div class="m-vslider-fill"></div></div>
-                                <input type="range" id="partMaxPriceSlider" class="m-vslider-input" min="10000" max="70000" step="2000" value="70000">
-                            </div>
-                            <div class="m-vslider-bounds"><span>10K</span><span>70K</span></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="parts-grid" id="partsGrid"></div>
-            </div>
-        </section>
-
-        <!-- VIN / Fitment Lookup -->
-        <section id="fitment" class="fitment-section">
-            <div class="container">
-                <div class="section-header" data-aos="fade-up">
-                    <div class="section-badge">CHASSIS VERIFICATION</div>
-                    <h2 class="section-title">VIN &amp; Fitment Checker</h2>
-                    <p class="section-subtitle">Submit your VIN for a fitment request. Live catalogue results appear when a provider is configured; supplier confirmation is still required.</p>
-                </div>
-
-                <div class="fitment-card">
-                    <div>
-                        <label for="vinInput" class="filter-slider-label" style="margin-bottom:8px;">Enter VIN / Chassis Number</label>
-                        <div class="fitment-input-row">
-                            <input type="text" id="vinInput" class="vin-input" maxlength="17" placeholder="Enter 17-character VIN / chassis number" autocomplete="off" required>
-                            <button type="button" class="btn btn-primary" id="checkFitmentBtn">
-                                <i class="fas fa-file-signature"></i>
-                                <span>Request OEM Fitment</span>
-                            </button>
-                        </div>
-                        <div class="fitment-input-row" style="margin-top:10px;">
-                            <input type="text" id="vinRequestName" class="vin-input" placeholder="Your full name" autocomplete="name" required>
-                            <input type="tel" id="vinRequestPhone" class="vin-input" placeholder="Phone number" autocomplete="tel" required>
-                        </div>
-
-                        <div class="fitment-upload-row">
-                            <input type="file" id="logbookFileInput" accept="image/*,.pdf" class="sr-only">
-                            <button type="button" class="btn btn-ghost" id="uploadLogbookBtn">
-                                <i class="fas fa-cloud-arrow-up"></i>
-                                <span>Select VIN / Logbook File</span>
-                            </button>
-                            <span id="logbookStatus" class="desk-hint">PDF, JPEG, PNG, or WebP up to 10 MB. Uploaded files are private.</span>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="fitment-status-header" id="fitmentStatusHeader">
-                            <span id="fitmentStatusIcon"></span>
-                            <div>
-                                <div class="fitment-status-title" id="fitmentStatusTitle">Ready for manual OEM fitment request</div>
-                                <div class="fitment-decoded-code" id="fitmentDecodedCode">Enter your VIN and contact details.</div>
-                            </div>
-                        </div>
-                        <div class="fitment-results-grid" id="fitmentResultsGrid"></div>
-                    </div>
+            <div class="filter-group">
+                <span class="filter-title">Fuel</span>
+                <div class="pills" id="fuelPills">
+                    <button class="pill active" data-filter="fuel" data-value="all">All</button>
+                    <button class="pill" data-filter="fuel" data-value="Diesel">Diesel</button>
+                    <button class="pill" data-filter="fuel" data-value="Hybrid">Hybrid</button>
+                    <button class="pill" data-filter="fuel" data-value="Electric">Electric</button>
+                    <button class="pill" data-filter="fuel" data-value="Petrol">Petrol</button>
                 </div>
             </div>
-        </section>
-
-        <!-- Installment / Deposit Calculator -->
-        <section id="calculator" class="calc-section" aria-label="Deposit and installment calculator">
-            <div class="container">
-                <div class="calc-grid">
-                    <div class="calc-sliders">
-                        <div>
-                            <div class="section-badge" style="margin-bottom:8px;">FINANCE ESTIMATOR</div>
-                            <h3 class="section-title" style="font-size:1.7rem;margin-bottom:6px;">Deposit &amp; Monthly Payment</h3>
-                            <p class="section-subtitle" style="font-size:0.9rem;">Based on <strong id="calcVehicleName">2020 Toyota Harrier</strong> (<span class="tabular-nums" id="calcVehiclePrice">Ksh 1,450,000</span>)</p>
-                        </div>
-                        <div>
-                            <label class="filter-slider-label" for="depositPctSlider">Deposit Percentage</label>
-                            <div class="m-vslider" id="depositSliderWrap">
-                                <div class="m-vslider-bubble">30%</div>
-                                <div class="m-vslider-track-wrap">
-                                    <div class="m-vslider-track"><div class="m-vslider-fill"></div></div>
-                                    <input type="range" id="depositPctSlider" class="m-vslider-input" min="10" max="70" step="5" value="30">
-                                </div>
-                                <div class="m-vslider-bounds"><span>10%</span><span>70%</span></div>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="filter-slider-label" for="termMonthsSlider">Repayment Term</label>
-                            <div class="m-vslider" id="termSliderWrap">
-                                <div class="m-vslider-bubble">36 mo</div>
-                                <div class="m-vslider-track-wrap">
-                                    <div class="m-vslider-track"><div class="m-vslider-fill"></div></div>
-                                    <input type="range" id="termMonthsSlider" class="m-vslider-input" min="12" max="60" step="6" value="36">
-                                </div>
-                                <div class="m-vslider-bounds"><span>12 months</span><span>60 months</span></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="calc-summary">
-                        <div class="calc-metric-row">
-                            <span class="calc-metric-label">Estimated Deposit</span>
-                            <span class="calc-metric-val" id="calcDepositOdo">Ksh 435,000</span>
-                        </div>
-                        <div class="calc-metric-row">
-                            <span class="calc-metric-label">Est. Monthly Payment</span>
-                            <span class="calc-metric-val" id="calcMonthlyOdo">Ksh 34,210</span>
-                        </div>
-                        <p class="desk-hint">Indicative 13.5% p.a. reducing balance. Final approval subject to partner bank terms.</p>
-                        <button type="button" class="btn btn-primary btn-full" id="confirmReservationBtn" data-motion="magnetic" data-mag-strength="0.22" data-mag-inner="0.14">
-                            <span class="m-magnetic-inner">
-                                <i class="fas fa-key"></i>
-                                <span>Confirm Reservation</span>
-                            </span>
-                        </button>
-                    </div>
+            <div class="filter-group">
+                <span class="filter-title">Dealer or private seller</span>
+                <div class="pills" id="sellerPills">
+                    <button class="pill active" data-filter="seller" data-value="all">Everyone</button>
+                    <button class="pill" data-filter="seller" data-value="dealer">Dealers</button>
+                    <button class="pill" data-filter="seller" data-value="private">Private sellers</button>
                 </div>
             </div>
-        </section>
+            <button type="button" id="applyFilters" class="btn btn-primary btn-wide">Apply</button>
+        </div>
+    </section>
 
-        <!-- Yard & Inventory Desk -->
-        <section id="desk" class="desk-section">
-            <div class="container">
-                <div class="section-header" data-aos="fade-up">
-                    <div class="section-badge">OPERATIONS DESK</div>
-                    <h2 class="section-title">Yard, Build &amp; Fulfillment Queue</h2>
-                    <p class="section-subtitle">Drag grip handles (or press Space + Arrow keys) to prioritize queues. Swipe rows or click the arrow button for actions.</p>
-                </div>
-
-                <div class="desk-shell">
-                    <div class="desk-toolbar">
-                        <div class="m-pill-tabs" id="deskTabs" role="tablist" aria-label="Yard desk views">
-                            <span class="m-pill-indicator" aria-hidden="true"></span>
-                            <button type="button" class="m-pill-tab is-active" role="tab" aria-selected="true" data-value="build">Saved Build</button>
-                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="pick">Pick Queue</button>
-                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="jobs">Priority Jobs</button>
-                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="orders">Yard Orders</button>
-                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="quotes">Quotes &amp; Saved</button>
-                            <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="archived">Archived</button>
-                        </div>
-                        <div id="deskSpecialistsStack"></div>
-                    </div>
-
-                    <div class="desk-panel is-active" data-panel="build">
-                        <div class="m-drag-list" id="buildList"></div>
-                        <div class="desk-footer-bar">
-                            <span class="desk-hint">Build total: <strong class="tabular-nums" id="buildTotalOdo">Ksh 0</strong> · High-value items require press-and-hold confirmation before removal.</span>
-                            <button type="button" class="m-hold-btn m-hold-btn--sm" id="clearBuildHoldBtn">
-                                <span class="m-hold-fill"></span>
-                                <span class="m-hold-content"><i class="fas fa-trash-alt"></i><span class="m-hold-text">Hold to Clear Saved Build</span></span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="desk-panel" data-panel="pick">
-                        <div class="m-drag-list" id="pickQueueList"></div>
-                        <div class="desk-footer-bar">
-                            <span class="desk-hint">Warehouse bay picking sequence. Reorder with mouse, touch, or Space + Arrows.</span>
-                        </div>
-                    </div>
-
-                    <div class="desk-panel" data-panel="jobs">
-                        <div class="m-drag-list" id="priorityJobsList"></div>
-                        <div class="desk-footer-bar">
-                            <span class="desk-hint">Assigned workshop bay &amp; paperwork priority sequence.</span>
-                        </div>
-                    </div>
-
-                    <div class="desk-panel" data-panel="orders">
-                        <div id="yardOrdersList" style="display:flex;flex-direction:column;gap:10px;"></div>
-                        <div class="desk-footer-bar">
-                            <span class="desk-hint">Swipe left (or click the chevron button) to reveal Dispatch, Archive, and Remove actions.</span>
-                        </div>
-                    </div>
-
-                    <div class="desk-panel" data-panel="quotes">
-                        <h4 style="font-family:var(--font-display);margin-bottom:10px;">Pending Quote Requests</h4>
-                        <div id="quoteRequestsList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:22px;"></div>
-                        <h4 style="font-family:var(--font-display);margin-bottom:10px;">Shortlisted / Wishlist Items</h4>
-                        <div id="wishlistRowsList" style="display:flex;flex-direction:column;gap:10px;"></div>
-                    </div>
-
-                    <div class="desk-panel" data-panel="archived">
-                        <div id="archivedInquiriesList" style="display:flex;flex-direction:column;gap:10px;"></div>
-                        <div class="desk-footer-bar">
-                            <span class="desk-hint">Reversible removals collapse smoothly with an Undo toast.</span>
-                        </div>
-                    </div>
-                </div>
+    <section class="makes">
+        <div class="container">
+            <div class="make-links" id="makeLinks">
+                <a href="#" class="make-link">Toyota</a>
+                <a href="#" class="make-link">Mazda</a>
+                <a href="#" class="make-link">Nissan</a>
+                <a href="#" class="make-link">Mercedes-Benz</a>
+                <a href="#" class="make-link">Subaru</a>
+                <a href="#" class="make-link">SUV</a>
+                <a href="#" class="make-link">Hatchback (Dudu)</a>
+                <a href="#" class="make-link">Saloon</a>
             </div>
-        </section>
+            <a href="#dealers" class="more-link">Know the dealer? Find them by name <i class="fas fa-arrow-right"></i></a>
+        </div>
+    </section>
 
-        <!-- Services -->
-        <section id="services" class="services">
-            <div class="container">
-                <div class="section-header" data-aos="fade-up">
-                    <div class="section-badge">SERVICES</div>
-                    <h2 class="section-title">Beyond Just Sales</h2>
-                    <p class="section-subtitle">Vehicle and parts request tools for the Project Car Yard demo.</p>
-                </div>
-                <div class="services-grid">
-                    <div class="service-card" data-aos="fade-up">
-                        <div class="service-icon"><i class="fas fa-car-side"></i></div>
-                        <h3>Premium Sales</h3>
-                        <p>Sample showcase content. Replace with live inventory and provenance records.</p>
-                    </div>
-                    <div class="service-card" data-aos="fade-up">
-                        <div class="service-icon"><i class="fas fa-ship"></i></div>
-                        <h3>Import Services</h3>
-                        <p>Sample showcase content. Import sourcing and documentation need real service data.</p>
-                    </div>
-                    <div class="service-card" data-aos="fade-up">
-                        <div class="service-icon"><i class="fas fa-file-alt"></i></div>
-                        <h3>Transfer &amp; Registration</h3>
-                        <p>Sample showcase content. Confirm current registration services before publishing.</p>
-                    </div>
-                    <div class="service-card" data-aos="fade-up">
-                        <div class="service-icon"><i class="fas fa-wrench"></i></div>
-                        <h3>Workshop &amp; Parts</h3>
-                        <p>Sample showcase content. Parts and workshop availability are not connected.</p>
-                    </div>
-                </div>
+    <section class="sell">
+        <div class="container">
+            <p class="sell-bold"><strong>Selling a car?</strong></p>
+            <p class="sell-text">Dealers list 10 cars for KES 750 a week. Private sellers list a car for KES 500 a week, and can list two. Pro Sellers are featured on our pages. <a href="#sell-your-car">Sell your car</a></p>
+        </div>
+    </section>
+
+    <section id="inventory" class="inventory">
+        <div class="container">
+            <div class="inventory-header">
+                <span id="inventoryCount" class="inventory-count">0</span> cars listed &middot; page <span id="inventoryPage">1</span> of <span id="inventoryPages">1</span>
+                <select id="sortSelect" class="sort-select">
+                    <option value="mixed">Sort: Mixed</option>
+                    <option value="price-asc">Price, lowest first</option>
+                    <option value="price-desc">Price, highest first</option>
+                    <option value="year-desc">Year, newest first</option>
+                    <option value="year-asc">Year, oldest first</option>
+                    <option value="newly">Newly listed</option>
+                    <option value="longest">Listed longest ago</option>
+                </select>
             </div>
-        </section>
-
-        <!-- Contact -->
-        <section id="contact" class="contact">
-            <div class="container">
-                <div class="section-header" data-aos="fade-up">
-                    <div class="section-badge">GET IN TOUCH</div>
-                    <h2 class="section-title">Contact the yard</h2>
-                    <p class="section-subtitle">Submit a request and the configured yard team can follow up.</p>
-                </div>
-                <div class="contact-content">
-                    <div class="contact-info" data-aos="fade-up">
-                        <div class="contact-item">
-                            <div class="contact-icon"><i class="fas fa-map-marker-alt"></i></div>
-                            <div class="contact-details">
-                                <h4>Showroom details</h4>
-                                <p>Contact details have not been configured for this demo.</p>
-                            </div>
-                        </div>
-                        <div class="contact-item">
-                            <div class="contact-icon"><i class="fas fa-phone-alt"></i></div>
-                            <div class="contact-details">
-                                <h4>Phone</h4>
-                                <p>Send a request using the form.</p>
-                            </div>
-                        </div>
-                        <div class="contact-item">
-                            <div class="contact-icon"><i class="fas fa-envelope"></i></div>
-                            <div class="contact-details">
-                                <h4>Email</h4>
-                                <p>No public address is configured.</p>
-                            </div>
-                        </div>
-                        <div class="contact-item">
-                            <div class="contact-icon"><i class="fas fa-clock"></i></div>
-                            <div class="contact-details">
-                                <h4>Response time</h4>
-                                <p>Response timing is not configured.</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="contact-form-container" data-aos="fade-up">
-                        <!-- One-Question-At-A-Time Guided Parts Finder Stepper -->
-                        <div class="finder-stepper" id="partsFinderStepper" aria-label="Guided Parts Finder">
-                            <div class="finder-head">
-                                <span class="sku-badge" id="finderStepBadge">STEP 1 OF 5</span>
-                                <div class="finder-progress-track" aria-hidden="true">
-                                    <div class="finder-progress-fill" id="finderProgressFill" style="transform:scaleX(0.2);"></div>
-                                </div>
-                            </div>
-
-                            <form id="inquiryForm" novalidate>
-                                <!-- Step 1: Vehicle make/model/year or VIN -->
-                                <div class="finder-step is-active" data-finder-step="1">
-                                    <h3 class="finder-q">1. Which vehicle or VIN are we matching?</h3>
-                                    <p class="desk-hint">Enter make, model &amp; year (e.g. 2018 Toyota Prado) or a 17-character VIN.</p>
-                                    <div class="form-group" style="margin-top:14px;">
-                                        <input type="text" id="finderVehicleInput" placeholder="e.g. 2018 Toyota Prado J150 or JTMHV05J..." required>
-                                    </div>
-                                    <div class="finder-chips" role="group" aria-label="Quick vehicle presets">
-                                        <button type="button" class="finder-chip" data-vehicle-preset="2018 Toyota Prado J150">Toyota Prado J150</button>
-                                        <button type="button" class="finder-chip" data-vehicle-preset="2017 Subaru Forester XT">Subaru Forester XT</button>
-                                        <button type="button" class="finder-chip" data-vehicle-preset="2019 Toyota Hilux Revo">Toyota Hilux Revo</button>
-                                        <button type="button" class="finder-chip" data-vehicle-preset="2018 Mazda CX-5">Mazda CX-5</button>
-                                    </div>
-                                </div>
-
-                                <!-- Step 2: Part category selector cards -->
-                                <div class="finder-step" data-finder-step="2">
-                                    <h3 class="finder-q">2. Which part category do you need?</h3>
-                                    <div class="finder-cards" role="radiogroup" aria-label="Part category">
-                                        <button type="button" class="finder-card is-selected" data-finder-cat="Brakes & Rotors" role="radio" aria-checked="true"><i class="fas fa-compact-disc"></i><span>Brakes &amp; Rotors</span></button>
-                                        <button type="button" class="finder-card" data-finder-cat="Engine & Filters" role="radio" aria-checked="false"><i class="fas fa-oil-can"></i><span>Engine &amp; Filters</span></button>
-                                        <button type="button" class="finder-card" data-finder-cat="Suspension & Steering" role="radio" aria-checked="false"><i class="fas fa-compress-arrows-alt"></i><span>Suspension</span></button>
-                                        <button type="button" class="finder-card" data-finder-cat="Lighting & Electrical" role="radio" aria-checked="false"><i class="fas fa-lightbulb"></i><span>Lighting</span></button>
-                                        <button type="button" class="finder-card" data-finder-cat="Body & Accessories" role="radio" aria-checked="false"><i class="fas fa-car-side"></i><span>Body &amp; Kits</span></button>
-                                    </div>
-                                </div>
-
-                                <!-- Step 3: Condition & budget slider -->
-                                <div class="finder-step" data-finder-step="3">
-                                    <h3 class="finder-q">3. Preferred condition &amp; target budget?</h3>
-                                    <div class="finder-cards finder-cards--3" role="radiogroup" aria-label="Part condition">
-                                        <button type="button" class="finder-card is-selected" data-finder-cond="Genuine OEM" role="radio" aria-checked="true"><strong>Genuine OEM</strong><span>Factory sealed</span></button>
-                                        <button type="button" class="finder-card" data-finder-cond="Aftermarket" role="radio" aria-checked="false"><strong>Aftermarket</strong><span>Spec-matched</span></button>
-                                        <button type="button" class="finder-card" data-finder-cond="Used / Half-Cut" role="radio" aria-checked="false"><strong>Used</strong><span>Yard tested</span></button>
-                                    </div>
-                                    <div style="margin-top:26px;">
-                                        <label class="filter-slider-label" for="finderBudgetSlider">Target Budget</label>
-                                        <div class="m-vslider" id="finderBudgetSliderWrap">
-                                            <div class="m-vslider-bubble">Ksh 35,000</div>
-                                            <div class="m-vslider-track-wrap">
-                                                <div class="m-vslider-track"><div class="m-vslider-fill"></div></div>
-                                                <input type="range" id="finderBudgetSlider" class="m-vslider-input" min="5000" max="180000" step="2500" value="35000">
-                                            </div>
-                                            <div class="m-vslider-bounds"><span>5K</span><span>180K</span></div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Step 4: Delivery or yard pickup -->
-                                <div class="finder-step" data-finder-step="4">
-                                    <h3 class="finder-q">4. How should we fulfill this part?</h3>
-                                    <div class="finder-cards finder-cards--3" role="radiogroup" aria-label="Delivery method">
-                                        <button type="button" class="finder-card is-selected" data-finder-deliv="Yard Pickup" role="radio" aria-checked="true"><i class="fas fa-warehouse"></i><strong>Yard Pickup</strong><span>Ask staff to confirm location</span></button>
-                                        <button type="button" class="finder-card" data-finder-deliv="Nairobi Same-Day Rider" role="radio" aria-checked="false"><i class="fas fa-motorcycle"></i><strong>Nairobi Delivery</strong><span>Same-day rider</span></button>
-                                        <button type="button" class="finder-card" data-finder-deliv="Upcountry Courier" role="radio" aria-checked="false"><i class="fas fa-truck"></i><strong>Upcountry</strong><span>Next-day parcel</span></button>
-                                    </div>
-                                </div>
-
-                                <!-- Step 5: Name & phone/WhatsApp -->
-                                <div class="finder-step" data-finder-step="5">
-                                    <h3 class="finder-q">5. Where should our parts advisor send the quote?</h3>
-                                    <div class="form-group" style="margin-top:12px;">
-                                        <input type="text" id="inqName" placeholder="Full Name" required>
-                                    </div>
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <input type="tel" id="inqPhone" placeholder="Phone / WhatsApp (+254...)" required>
-                                        </div>
-                                        <div class="form-group">
-                                            <input type="email" id="inqEmail" placeholder="Email (optional)">
-                                        </div>
-                                    </div>
-                                    <div class="form-group">
-                                        <input type="text" id="inqNotes" placeholder="Part # or extra note (optional)">
-                                    </div>
-                                </div>
-
-                                <!-- Stepper Navigation -->
-                                <div class="finder-nav" id="finderNav">
-                                    <button type="button" class="btn btn-ghost btn-sm" id="finderBackBtn" style="visibility:hidden;">
-                                        <i class="fas fa-arrow-left"></i><span>Back</span>
-                                    </button>
-                                    <button type="button" class="btn btn-primary" id="finderNextBtn">
-                                        <span>Continue</span><i class="fas fa-arrow-right"></i>
-                                    </button>
-                                    <button type="submit" class="btn btn-primary" id="submitInquiryBtn" style="display:none;">
-                                        <span>Confirm Parts Request</span>
-                                        <i class="fas fa-paper-plane"></i>
-                                    </button>
-                                </div>
-
-                                <!-- Confirmation + One-Line Yard Staff Summary -->
-                                <div class="inquiry-confirm-box" id="inquiryConfirmBox" role="status" aria-live="polite">
-                                    <span id="inquiryCheckHost"></span>
-                                    <div>
-                                        <p><strong>Parts request logged for yard staff.</strong></p>
-                                        <p class="finder-staff-summary tabular-nums" id="finderStaffSummary"></p>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
+            <div class="car-grid" id="carGrid"></div>
+            <div class="pagination" id="pagination">
+                <button type="button" class="pag-btn" id="prevBtn">&lsaquo; Prev</button>
+                <span id="paginationRange" class="pagination-range"></span>
+                <button type="button" class="pag-btn" id="nextBtn">Next &rsaquo;</button>
             </div>
-        </section>
-    </main>
+        </div>
+    </section>
+
+    <section class="popular">
+        <div class="container">
+            <h3>Popular searches</h3>
+            <div class="popular-links" id="popularLinks">
+                <a href="#" class="popular-link">Toyota 4105</a>
+                <a href="#" class="popular-link">Mazda 1151</a>
+                <a href="#" class="popular-link">Nissan 942</a>
+                <a href="#" class="popular-link">Mercedes-Benz 782</a>
+                <a href="#" class="popular-link">Subaru 703</a>
+                <a href="#" class="popular-link">Honda 503</a>
+                <a href="#" class="popular-link">Volkswagen 369</a>
+                <a href="#" class="popular-link">BMW 299</a>
+                <a href="#" class="popular-link">Land Rover 298</a>
+                <a href="#" class="popular-link">Audi 288</a>
+                <a href="#" class="popular-link">SUV 4678</a>
+                <a href="#" class="popular-link">Hatchback (Dudu) 1591</a>
+                <a href="#" class="popular-link">Saloon 1568</a>
+                <a href="#" class="popular-link">Station Wagon 1115</a>
+                <a href="#" class="popular-link">Pickup/Truck 583</a>
+                <a href="#" class="popular-link">Van/Bus 542</a>
+                <a href="#" class="popular-link">Sports Car 106</a>
+                <a href="#" class="popular-link">Motorbike 12</a>
+                <a href="#" class="popular-link">Used cars for sale in Kenya</a>
+            </div>
+        </div>
+    </section>
 
     <footer class="footer">
         <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <div class="footer-logo">
-                        <h3><i class="fas fa-car"></i> Project Car Yard</h3>
-                        <span class="footer-tagline">Car Yard &amp; Genuine Parts Desk</span>
-                    </div>
-                    <p>Demo vehicle and parts listings. Submit a request for yard and supplier confirmation.</p>
-                    <div class="social-links">
-                        <a href="#" class="social-link" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#" class="social-link" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-                        <a href="#" class="social-link" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
-                        <a href="#" class="social-link" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
-                    </div>
-                </div>
-                <div class="footer-section">
-                    <h4>Quick Links</h4>
-                    <ul>
-                        <li><a href="#home">Home</a></li>
-                        <li><a href="#inventory">Inventory</a></li>
-                        <li><a href="#parts">Genuine Parts</a></li>
-                        <li><a href="#fitment">VIN Fitment</a></li>
-                        <li><a href="#desk">Yard Desk</a></li>
-                        <li><a href="admin.html">Admin Requests</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Popular Models</h4>
-                    <ul>
-                        <li><a href="#inventory">Toyota Harrier</a></li>
-                        <li><a href="#inventory">Nissan X-Trail</a></li>
-                        <li><a href="#inventory">Toyota Corolla</a></li>
-                        <li><a href="#inventory">Subaru Forester</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Contact Info</h4>
-                    <ul class="footer-contact">
-                        <li><i class="fas fa-clipboard-list"></i> Send a vehicle, parts, or VIN request for staff follow-up.</li>
-                    </ul>
-                </div>
+            <div class="footer-brand">
+                <a href="/" class="nav-logo">
+                    <i class="fas fa-car"></i>
+                    <span>Project Car Yard</span>
+                </a>
+                <p class="footer-tagline">Kenya's Car Marketplace</p>
             </div>
-            <details class="footer-image-credits">
-                <summary>Image credits</summary>
-                <p>All component visuals on this page are procedural SVG diagrams generated in this repository (images/*.svg). They illustrate common layouts only and are not product photographs, part numbers, or fitment claims.</p>
-            </details>
-            <div class="footer-bottom">
-                <p>&copy; 2026 Project Car Yard.</p>
-                <a href="https://coverr.co/?utm_source=project_car_yard&amp;utm_medium=referral&amp;utm_campaign=api" target="_blank" rel="noopener noreferrer">Videos by Coverr</a>
+            <div class="footer-links">
+                <a href="#inventory">Browse cars by make and body type</a>
+                <a href="#car-prices-in-kenya">Car prices in Kenya</a>
+                <a href="#advertise">Advertise with us</a>
+                <a href="#terms">Terms of usage</a>
             </div>
         </div>
     </footer>
 
-    <!-- Shared Backdrop -->
-    <div class="drawer-backdrop" id="drawerBackdrop"></div>
-
-    <!-- Quote / Cart Drawer -->
-    <aside class="drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle">
-        <div class="drawer-head">
-            <h3 id="cartDrawerTitle">Quote &amp; Parts Order</h3>
-            <button type="button" class="icon-btn" data-close-drawer aria-label="Close quote drawer"><i class="fas fa-times"></i></button>
-        </div>
-        <div class="drawer-body" id="cartDrawerBody"></div>
-        <div class="drawer-foot" id="cartDrawerFoot">
-            <div class="calc-metric-row">
-                <span class="calc-metric-label">Order Total</span>
-                <span class="calc-metric-val" id="cartTotalOdo" style="font-size:1.35rem;">Ksh 0</span>
-            </div>
-            <button type="button" class="btn btn-primary btn-full" id="submitOrderBtn">
-                <i class="fas fa-lock"></i>
-                <span>Send Purchase Request</span>
-            </button>
-            <button type="button" class="btn btn-ghost btn-full" id="requestQuoteDrawerBtn" data-motion="magnetic" data-mag-strength="0.18" data-mag-inner="0.12">
-                <span class="m-magnetic-inner">
-                    <i class="fas fa-file-signature"></i>
-                    <span>Send Quote Request</span>
-                </span>
-            </button>
-        </div>
-    </aside>
-
-    <!-- Detail Drawer (Vehicle / Part / Order Detail with #5 Skeleton Handoff, #19 Multi-Angle Gallery, #4 Tabs) -->
-    <aside class="drawer" id="detailDrawer" role="dialog" aria-modal="true" aria-labelledby="detailDrawerTitle">
-        <div class="drawer-head">
-            <h3 id="detailDrawerTitle">Details</h3>
-            <button type="button" class="icon-btn" data-close-drawer aria-label="Close details drawer"><i class="fas fa-times"></i></button>
-        </div>
-        <div class="drawer-body" id="detailDrawerBody"></div>
-        <div class="drawer-foot" id="detailDrawerFoot"></div>
-    </aside>
-
-    <script src="js/motion.js"></script>
-    <script src="src/data/cars/germany.js"></script>
-    <script src="src/data/cars/usa.js"></script>
-    <script src="src/data/cars/japan.js"></script>
-    <script src="src/data/cars/china.js"></script>
-    <script src="src/data/cars/europe.js"></script>
-    <script src="src/data/cars/south-korea.js"></script>
-    <script src="src/data/cars/india.js"></script>
-    <script src="src/data/cars/australia.js"></script>
-    <script src="src/data/cars/africa.js"></script>
-    <script src="src/data/cars/south-america.js"></script>
-    <script src="src/data/cars/eurasia.js"></script>
-    <script src="src/data/cars/middle-east-sea.js"></script>
-    <script src="src/data/cars/index.js"></script>
-    <script src="src/lib/fitment.js"></script>
-    <script src="src/lib/media-manifest.js"></script>
-    <script src="js/scene-engine.js"></script>
-    <script src="js/home-hero.js"></script>
-    <script src="js/vendor/gsap.min.js"></script>
-    <script src="js/vendor/ScrollTrigger.min.js"></script>
-    <script src="js/motion-primitives.js"></script>
-    <script src="js/data.js"></script>
-    <script src="js/store.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

@@ -8,5 +8,5 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pyArgs = [path.join(root, 'scripts', 'fetch_car_images.py'), ...process.argv.slice(2)];
-const res = spawnSync('python3', pyArgs, { stdio: 'inherit', cwd: root });
+const res = spawnSync('python', pyArgs, { stdio: 'inherit', cwd: root });
 process.exit(res.status ?? 1);

@@ -1,13 +1,13 @@
 {
   "porsche-911-gt3-rs-992": {
     "status": "accepted",
-    "score": 148,
+    "score": 178,
     "title": "File:2024 Porsche 911 GT3 RS 992.jpg",
     "license": "CC BY-SA 4.0",
     "credit": "Calreyn88",
     "source": "https://commons.wikimedia.org/wiki/File:2024_Porsche_911_GT3_RS_992.jpg",
     "queries": [
-      "Porsche 911 GT3 RS 2024"
+      "Porsche 911 gt3 rs 2024"
     ]
   },
   "dodge-charger-r-t": {
@@ -153,68 +153,75 @@
   },
   "porsche-911-carrera-992": {
     "status": "accepted",
-    "score": 118,
-    "title": "File:Porsche 911 Carrera 4S Cabrio, GIMS 2019, Le Grand-Saconnex (GIMS0860).jpg",
+    "score": 123,
+    "title": "File:2025 Porsche 992 Carrera convertible Auto Zuerich 2024 DSC 6527.jpg",
     "license": "CC BY-SA 4.0",
-    "credit": "Matti Blume",
-    "source": "https://commons.wikimedia.org/wiki/File:Porsche_911_Carrera_4S_Cabrio,_GIMS_2019,_Le_Grand-Saconnex_(GIMS0860).jpg",
+    "credit": "Alexander-93",
+    "source": "https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Carrera_convertible_Auto_Zuerich_2024_DSC_6527.jpg",
     "queries": [
       "Porsche 911 carrera 2024"
     ]
   },
   "porsche-taycan-turbo-s": {
     "status": "accepted",
-    "score": 161,
-    "title": "File:Porsche Carrera Cup Deutschland 2023 Spa-Francorchamps Manthey-Racing Porsche Taycan Turbo S Safety Car (DSC08756).jpg",
+    "score": 115,
+    "title": "File:2020 Porsche Taycan Turbo S (21742).jpg",
     "license": "CC BY-SA 4.0",
-    "credit": "MarcelX42",
-    "source": "https://commons.wikimedia.org/wiki/File:Porsche_Carrera_Cup_Deutschland_2023_Spa-Francorchamps_Manthey-Racing_Porsche_Taycan_Turbo_S_Safety_Car_(DSC08756).jpg",
+    "credit": "Calreyn88",
+    "source": "https://commons.wikimedia.org/wiki/File:2020_Porsche_Taycan_Turbo_S_(21742).jpg",
     "queries": [
       "Porsche taycan turbo 2024",
-      "Porsche taycan turbo",
-      "Porsche Taycan Turbo S"
+      "Porsche taycan turbo"
     ]
   },
   "porsche-cayenne-gts": {
     "status": "accepted",
-    "score": 161,
-    "title": "File:2009 Porsche Cayenne GTS, front left, 06-13-2023.jpg",
+    "score": 178,
+    "title": "File:2024 Porsche Cayenne GTS Auto.jpg",
     "license": "CC BY-SA 4.0",
-    "credit": "MercurySable99",
-    "source": "https://commons.wikimedia.org/wiki/File:2009_Porsche_Cayenne_GTS,_front_left,_06-13-2023.jpg",
+    "credit": "Calreyn88",
+    "source": "https://commons.wikimedia.org/wiki/File:2024_Porsche_Cayenne_GTS_Auto.jpg",
     "queries": [
       "Porsche cayenne gts 2024",
       "Porsche cayenne gts",
       "Porsche Cayenne GTS",
       "Porsche cayenne gts",
-      "cayenne gts"
+      "cayenne gts",
+      "Porsche cayenne",
+      "(pass2: wikipedia/intitle)"
     ]
   },
   "porsche-macan-gts": {
     "status": "accepted",
-    "score": 153,
-    "title": "File:20 Porsche Macan GTS.jpg",
-    "license": "CC0",
-    "credit": "HJUdall",
-    "source": "https://commons.wikimedia.org/wiki/File:20_Porsche_Macan_GTS.jpg",
+    "score": 159,
+    "title": "File:Porsche Macan GTS May 2022.jpg",
+    "license": "CC BY-SA 4.0",
+    "credit": "Kidfly182",
+    "source": "https://commons.wikimedia.org/wiki/File:Porsche_Macan_GTS_May_2022.jpg",
     "queries": [
-      "Porsche macan gts 2024"
+      "Porsche macan gts 2024",
+      "Porsche macan gts",
+      "Porsche Macan GTS",
+      "Porsche macan gts",
+      "macan gts"
     ]
   },
   "bmw-m3-competition-g80": {
     "status": "accepted",
-    "score": 141,
-    "title": "File:Aulitzky M3 Competition Touring, EMS 2023, Essen (P1160951).jpg",
-    "license": "CC BY-SA 4.0",
-    "credit": "MB-one",
-    "source": "https://commons.wikimedia.org/wiki/File:Aulitzky_M3_Competition_Touring,_EMS_2023,_Essen_(P1160951).jpg",
+    "score": 178,
+    "title": "File:2024 BMW M3 Competition M XDrive grey side.jpg",
+    "license": "CC0",
+    "credit": "Throwawayacc222",
+    "source": "https://commons.wikimedia.org/wiki/File:2024_BMW_M3_Competition_M_XDrive_grey_side.jpg",
     "queries": [
       "BMW m3 competition 2024",
       "BMW m3 competition",
       "BMW M3 Competition",
       "BMW m3 competition",
+      "BMW G80",
       "m3 competition",
-      "BMW m3"
+      "BMW m3",
+      "(pass2: wikipedia/intitle)"
     ]
   },
   "bmw-m5-e39": {
@@ -229,6 +236,7 @@
       "BMW m5",
       "BMW M5",
       "BMW m5",
+      "BMW E39",
       "m5",
       "(pass2: wikipedia/intitle)"
     ]
@@ -242,36 +250,31 @@
     "source": "https://commons.wikimedia.org/wiki/File:BMW_G05_LCI_X5_xDrive40i_M_Sport_Carbon_Black_Metallic_(10).jpg",
     "queries": [
       "BMW x5 xdrive40i 2024",
-      "BMW x5 xdrive40i",
-      "BMW X5 xDrive40i",
-      "BMW x5 xdrive40i",
-      "x5 xdrive40i"
+      "BMW x5 xdrive40i"
     ]
   },
   "bmw-i4-m50": {
     "status": "accepted",
-    "score": 177,
-    "title": "File:2024 BMW i4 M50 xDrive, Electrify Expo Orlando.jpg",
-    "license": "CC BY 4.0",
-    "credit": "Pokemonprime",
-    "source": "https://commons.wikimedia.org/wiki/File:2024_BMW_i4_M50_xDrive,_Electrify_Expo_Orlando.jpg",
+    "score": 161,
+    "title": "File:2022 BMW i4 M50 (TH).jpg",
+    "license": "CC BY-SA 4.0",
+    "credit": "Chanokchon",
+    "source": "https://commons.wikimedia.org/wiki/File:2022_BMW_i4_M50_(TH).jpg",
     "queries": [
-      "BMW i4 m50 2024"
+      "BMW i4 m50 2024",
+      "BMW i4 m50",
+      "BMW i4 M50"
     ]
   },
   "bmw-e30-325i": {
     "status": "accepted",
-    "score": 153,
-    "title": "File:BMW E30 325i Cabrio.JPG",
-    "license": "CC BY 3.0",
-    "credit": "TMLe30",
-    "source": "https://commons.wikimedia.org/wiki/File:BMW_E30_325i_Cabrio.JPG",
+    "score": 106,
+    "title": "File:BMW 3-Series Coup\u00e9 (E30) 325iS (1988) (52457318343).jpg",
+    "license": "CC BY 2.0",
+    "credit": "Charles from Port Chester, New York",
+    "source": "https://commons.wikimedia.org/wiki/File:BMW_3-Series_Coup%C3%A9_(E30)_325iS_(1988)_(52457318343).jpg",
     "queries": [
-      "BMW e30 325i 1988",
-      "BMW e30 325i",
-      "BMW E30 325i",
-      "BMW e30 325i",
-      "e30 325i"
+      "BMW e30 325i 1988"
     ]
   },
   "mercedes-benz-amg-c63": {
@@ -283,30 +286,39 @@
     "source": "https://commons.wikimedia.org/wiki/File:MERCEDES-AMG_C63_(C204)_China.jpg",
     "queries": [
       "Mercedes-Benz amg c63 2024",
-      "Mercedes-Benz amg c63",
-      "Mercedes-Benz AMG C63"
+      "Mercedes-Benz amg c63"
     ]
   },
   "mercedes-benz-amg-g63": {
     "status": "accepted",
-    "score": 133,
-    "title": "File:MERCEDES-AMG G63 (W463) China.jpg",
-    "license": "CC BY-SA 4.0",
-    "credit": "Dinkun Chen",
-    "source": "https://commons.wikimedia.org/wiki/File:MERCEDES-AMG_G63_(W463)_China.jpg",
+    "score": 64,
+    "title": "File:Mercedes-Benz G63 AMG 6\u00d76 (W463) front.JPG",
+    "license": "CC0",
+    "credit": "Tokumeigakarinoaoshima",
+    "source": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_G63_AMG_6%C3%976_(W463)_front.JPG",
     "queries": [
-      "Mercedes-Benz amg g63 2024"
+      "Mercedes-Benz amg g63 2024",
+      "Mercedes-Benz amg g63",
+      "Mercedes-Benz AMG G63",
+      "Mercedes-Benz amg g63",
+      "amg g63",
+      "Mercedes-Benz amg",
+      "(pass2: wikipedia/intitle)"
     ]
   },
   "mercedes-benz-s-class-w223": {
     "status": "accepted",
-    "score": 123,
-    "title": "File:Mercedes-Benz G-Class, EMS 2024, Essen (P1031545).jpg",
+    "score": 153,
+    "title": "File:MERCEDES-BENZ S-CLASS (W223) China (25).jpg",
     "license": "CC BY-SA 4.0",
-    "credit": "Matti Blume",
-    "source": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_G-Class,_EMS_2024,_Essen_(P1031545).jpg",
+    "credit": "Dinkun Chen",
+    "source": "https://commons.wikimedia.org/wiki/File:MERCEDES-BENZ_S-CLASS_(W223)_China_(25).jpg",
     "queries": [
-      "Mercedes-Benz class 2024"
+      "Mercedes-Benz class 2024",
+      "Mercedes-Benz class",
+      "Mercedes-Benz S-Class",
+      "Mercedes-Benz class",
+      "Mercedes-Benz W223"
     ]
   },
   "mercedes-benz-e-class-w214": {
@@ -321,29 +333,31 @@
     ]
   },
   "mercedes-benz-300-sl-gullwing-1955": {
-    "status": "accepted",
-    "score": 178,
-    "title": "File:MERCEDES BENZ 300 SL Gullwing 1955 (33475399723).jpg",
-    "license": "CC BY-SA 2.0",
-    "credit": "Falcon\u00ae Photography from France",
-    "source": "https://commons.wikimedia.org/wiki/File:MERCEDES_BENZ_300_SL_Gullwing_1955_(33475399723).jpg",
+    "status": "no-match",
+    "bestScore": null,
     "queries": [
-      "Mercedes-Benz 300 sl gullwing 1955"
-    ]
+      "Mercedes-Benz 300 sl gullwing 1955",
+      "Mercedes-Benz 300 sl gullwing",
+      "Mercedes-Benz 300 SL Gullwing",
+      "Mercedes-Benz 300 sl gullwing",
+      "Mercedes-Benz 1955",
+      "300 sl gullwing",
+      "Mercedes-Benz 300",
+      "Mercedes-Benz 300 sl",
+      "(openverse: Mercedes-Benz 300 SL Gullwing 1955)"
+    ],
+    "title": null
   },
   "mercedes-benz-sprinter-2500": {
     "status": "accepted",
-    "score": 153,
-    "title": "File:20 Mercedes-Benz Sprinter 2500.jpg",
-    "license": "CC0",
-    "credit": "HJUdall",
-    "source": "https://commons.wikimedia.org/wiki/File:20_Mercedes-Benz_Sprinter_2500.jpg",
+    "score": 158,
+    "title": "File:2013 Mercedes-Benz Sprinter 2500 in Arctic White, Rear Right, 03-22-2022.jpg",
+    "license": "CC BY-SA 4.0",
+    "credit": "Elise240SX",
+    "source": "https://commons.wikimedia.org/wiki/File:2013_Mercedes-Benz_Sprinter_2500_in_Arctic_White,_Rear_Right,_03-22-2022.jpg",
     "queries": [
       "Mercedes-Benz sprinter 2500 2024",
-      "Mercedes-Benz sprinter 2500",
-      "Mercedes-Benz Sprinter 2500",
-      "Mercedes-Benz sprinter 2500",
-      "sprinter 2500"
+      "Mercedes-Benz sprinter 2500"
     ]
   },
   "mercedes-benz-unimog-u4000": {
@@ -903,14 +917,13 @@
   },
   "toyota-corolla-e210": {
     "status": "accepted",
-    "score": 161,
-    "title": "File:2023 Toyota Corolla Touring Sports Hybrid (E210) IMG 7679.jpg",
+    "score": 178,
+    "title": "File:2024 Toyota Corolla BTCC.jpg",
     "license": "CC BY-SA 4.0",
-    "credit": "Alexander-93",
-    "source": "https://commons.wikimedia.org/wiki/File:2023_Toyota_Corolla_Touring_Sports_Hybrid_(E210)_IMG_7679.jpg",
+    "credit": "Calreyn88",
+    "source": "https://commons.wikimedia.org/wiki/File:2024_Toyota_Corolla_BTCC.jpg",
     "queries": [
-      "Toyota corolla 2024",
-      "Toyota corolla"
+      "Toyota corolla 2024"
     ]
   },
   "toyota-camry-xv70": {

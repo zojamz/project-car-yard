@@ -1,23 +1,66 @@
 'use strict';
+/* Verify the strict design-system bans across shipped HTML/CSS/JS:
+ * no Inter, no blue/purple/indigo palette fills or CSS gradients in those
+ * hues, no glassmorphism blur, cyan CTAs keep dark ink, sharp radii. */
+const fs = require('fs');
+const path = require('path');
 
-const fs=require('node:fs');
-const path=require('node:path');
-const dir=path.join(__dirname,'..','css');
-const files=fs.readdirSync(dir).filter((name)=>name.endsWith('.css'));
-const css=files.map((name)=>fs.readFileSync(path.join(dir,name),'utf8').replace(/\/\*[\s\S]*?\*\//g,'')).join('\n');
-const checks=[
-  [/\b(?:linear|radial|conic)-gradient\s*\(/i,'CSS gradient'],
-  [/font-family\s*:[^;]*\bInter\b/i,'Inter font'],
-  [/backdrop-filter\s*:\s*blur\s*\(/i,'blurred UI backdrop'],
-  [/rgba?\(\s*(?:79\s*,\s*70\s*,\s*229|99\s*,\s*102\s*,\s*241|168\s*,\s*85\s*,\s*247)\b/i,'purple palette']
-];
-for(const [pattern,label] of checks) if(pattern.test(css)) throw new Error(`Design audit failed: ${label} remains in CSS.`);
+const ROOT = path.join(__dirname, '..');
+const failures = [];
+function check(cond, msg) { if (!cond) failures.push(msg); }
 
-function luminance(hex){
-  const rgb=hex.replace('#','').match(/.{2}/g).map((part)=>parseInt(part,16)/255).map((value)=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4);
-  return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+function read(rel) { return fs.readFileSync(path.join(ROOT, rel), 'utf8'); }
+function list(dir, ext) {
+    return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })
+        .filter((e) => e.isFile() && e.name.endsWith(ext))
+        .map((e) => path.join(dir, e.name));
 }
-const contrast=(luminance('#00C8F0')+.05)/(luminance('#0A1118')+.05);
-if(contrast<4.5) throw new Error(`Electric Cyan CTA contrast ${contrast.toFixed(2)}:1 is below WCAG AA.`);
-if(!css.includes('box-shadow:none !important')) throw new Error('Strict design layer must suppress resting shadows.');
-console.log(`DESIGN_AUDIT_PASSED: no gradients, Inter, purple accents, or blurred chrome; cyan CTA contrast ${contrast.toFixed(2)}:1.`);
+
+const cssFiles = list('css', '.css').filter((f) => !f.includes('font-awesome'));
+const htmlFiles = ['index.html', 'cars.html', 'admin.html', 'spec-sheet.html', '404.html'];
+const jsFiles = list('js', '.js');
+const allText = [...cssFiles, ...htmlFiles, ...jsFiles].map((f) => ({ f, t: read(f) }));
+
+/* Fonts: no Inter anywhere as a font-family */
+for (const { f, t } of allText) {
+    if (/font-family\s*:[^;}]*\bInter\b/.test(t)) failures.push(`${f}: Inter font-family found`);
+    if (/fonts\.googleapis[^"']*family=Inter/.test(t) || /family=Inter[:&]/.test(t)) failures.push(`${f}: Inter loaded from Google Fonts`);
+}
+/* Approved font stacks present */
+const design = read('css/design-system.css');
+for (const token of ["'Archivo'", "'Manrope'", "'IBM Plex Mono'", "'Barlow Condensed'"]) {
+    check(design.includes(token), `design-system.css missing font stack ${token}`);
+}
+/* Palette tokens */
+for (const token of ['#F4F7FA', '#1E232A', '#00C8F0', '#00D4FF', '#0A1118']) {
+    check(design.toUpperCase().includes(token), `design-system.css missing palette token ${token}`);
+}
+/* Cyan CTA must keep dark ink */
+check(/\.btn-primary\s*\{[^}]*color:\s*var\(--ink\)/.test(design), '.btn-primary must use --ink (#0A1118) text on cyan');
+
+/* Banned hues as fills/values (comments and the strict guard itself excluded) */
+const BANNED_HEX = ['#3b82f6', '#6366f1', '#8b5cf6', '#4338ca', '#60a5fa', '#818cf8', '#a78bfa', '#2563eb', '#7c3aed', '#4f46e5', '#1d4ed8', '#6d28d9'];
+for (const { f, t } of allText) {
+    if (f.includes('strict-design.css')) continue;
+    const lower = t.toLowerCase();
+    for (const hex of BANNED_HEX) {
+        if (lower.includes(hex)) failures.push(`${f}: banned blue/purple/indigo value ${hex}`);
+    }
+    /* CSS gradient functions in shipped CSS (canvas gradients in JS are procedural scenes, allowed) */
+    if (f.endsWith('.css') && /(linear-gradient|radial-gradient|conic-gradient)\s*\(/.test(t)) {
+        failures.push(`${f}: CSS gradient function found (gradients belong inside procedural canvas only)`);
+    }
+    /* Glassmorphism: backdrop blur with an actual blur() */
+    if (/backdrop-filter\s*:[^;}]*blur\(/.test(t)) failures.push(`${f}: backdrop-filter blur found`);
+}
+/* Tailwind-style colour utilities must not appear */
+for (const { f, t } of allText) {
+    if (/\b(bg|text|border)-(blue|indigo|violet|purple)-/.test(t)) failures.push(`${f}: tailwind-style blue/indigo/purple utility found`);
+}
+
+if (failures.length) {
+    console.error('VERIFY-DESIGN FAILED:');
+    failures.forEach((x) => console.error(' - ' + x));
+    process.exit(1);
+}
+console.log('VERIFY-DESIGN OK: fonts, palette, CTA ink, no banned hues/gradients/blur in CSS');

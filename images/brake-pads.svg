@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Brake pads diagram">
+<title>Brake pads diagram</title>
+<rect width="800" height="500" fill="#F4F7FA"/>
+
+<g stroke="#1E232A" stroke-width="3">
+<path d="M190 160 L380 160 L405 210 L405 320 L380 360 L190 360 L165 320 L165 210 Z" fill="#2A3138"/>
+<path d="M420 160 L610 160 L635 210 L635 320 L610 360 L420 360 L395 320 L395 210 Z" fill="#2A3138"/>
+</g>
+<rect x="205" y="185" width="160" height="140" fill="#4A545E"/>
+<rect x="435" y="185" width="160" height="140" fill="#4A545E"/>
+<rect x="205" y="185" width="160" height="22" fill="#00C8F0"/>
+<rect x="435" y="185" width="160" height="22" fill="#00C8F0"/>
+<line x1="285" y1="207" x2="285" y2="325" stroke="#1E232A" stroke-width="4"/>
+<line x1="515" y1="207" x2="515" y2="325" stroke="#1E232A" stroke-width="4"/>
+<line x1="205" y1="255" x2="365" y2="255" stroke="#1E232A" stroke-width="3"/>
+<line x1="435" y1="255" x2="595" y2="255" stroke="#1E232A" stroke-width="3"/>
+<text x="400" y="468" text-anchor="middle" font-family="monospace" font-size="19" fill="#1E232A" letter-spacing="3">CERAMIC PADS + SHIMS — DIAGRAM</text>
+<rect x="24" y="24" width="10" height="10" fill="#00C8F0"/>
+<text x="44" y="35" font-family="monospace" font-size="16" fill="#525C68">COMPOUND &amp; DIMENSIONS VARY</text>
+
+</svg>

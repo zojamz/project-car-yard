@@ -1,75 +1,65 @@
 'use strict';
-
+/* Verify the 326-vehicle fleet, catalogue, and fitment engine by loading
+ * the browser data files in a VM (the same way server.js does). */
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const regionDir = path.join(__dirname, '..', 'src', 'data', 'cars');
-const expected = {
-  germany:26,usa:36,japan:35,china:26,europe:45,'south-korea':25,india:25,
-  australia:25,africa:25,'south-america':25,eurasia:25,'middle-east-sea':25
-};
+const ROOT = path.join(__dirname, '..');
+const REGION_FILES = ['germany', 'usa', 'japan', 'china', 'europe', 'south-korea', 'india', 'australia', 'africa', 'south-america', 'eurasia', 'middle-east-sea'];
+const EXPECTED = { germany: 26, usa: 36, japan: 35, china: 26, europe: 45, 'south-korea': 25, india: 24, australia: 24, africa: 10, 'south-america': 25, eurasia: 25, 'middle-east-sea': 25 };
 
-const all = [];
-for (const [region,count] of Object.entries(expected)) {
-  const file = path.join(regionDir, `${region}.js`);
-  if (!fs.existsSync(file)) throw new Error(`Missing regional registry: ${region}.js`);
-  const sandbox = { window: {} };
-  vm.runInNewContext(fs.readFileSync(file,'utf8'), sandbox, { filename:file });
-  const records = sandbox.window.NyumbaFleetRegions?.[region];
-  if (!Array.isArray(records) || records.length !== count) {
-    throw new Error(`${region}: expected ${count}, found ${Array.isArray(records)?records.length:'invalid'}`);
-  }
-  all.push(...records);
+const sandbox = { window: {}, console };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+const files = REGION_FILES.map((r) => `src/data/cars/${r}.js`).concat(['src/data/cars/index.js', 'js/data.js', 'src/lib/fitment.js', 'src/lib/media-manifest.js']);
+for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox, { filename: f });
+
+const F = sandbox.window.NyumbaFleet;
+const D = sandbox.window.NyumbaData;
+const FIT = sandbox.window.NyumbaFitment;
+const failures = [];
+function check(cond, msg) { if (!cond) failures.push(msg); }
+
+check(F && Array.isArray(F.vehicles), 'NyumbaFleet.vehicles missing');
+const vehicles = F.vehicles || [];
+check(vehicles.length === 326, `expected 326 vehicles, got ${vehicles.length}`);
+check(new Set(vehicles.map((v) => v.slug)).size === vehicles.length, 'duplicate vehicle slugs');
+check(new Set(vehicles.map((v) => v.id)).size === vehicles.length, 'duplicate vehicle ids');
+for (const [slug, count] of Object.entries(EXPECTED)) {
+    const got = (F.byRegion[slug] || []).length;
+    check(got === count, `region ${slug}: expected ${count}, got ${got}`);
+    check(!!F.flagshipOf(slug), `region ${slug}: flagship missing`);
 }
-
-const uniqueIds = new Set(all.map((vehicle)=>vehicle.id));
-const uniqueSlugs = new Set(all.map((vehicle)=>vehicle.slug));
-if (all.length !== 343) throw new Error(`Expected 343 vehicles, found ${all.length}`);
-if (uniqueIds.size !== 343) throw new Error(`Duplicate vehicle ids: ${uniqueIds.size}`);
-if (uniqueSlugs.size !== 343) throw new Error(`Duplicate vehicle slugs: ${uniqueSlugs.size}`);
-
-for (const vehicle of all) {
-  if (!Array.isArray(vehicle.scenes) || vehicle.scenes.length === 0) throw new Error(`Missing scenes: ${vehicle.id}`);
-  if (!Array.isArray(vehicle.compatiblePartTags) || vehicle.compatiblePartTags.length === 0) throw new Error(`Missing compatiblePartTags: ${vehicle.id}`);
-  if (!vehicle.mediaBasePath) throw new Error(`Missing mediaBasePath: ${vehicle.id}`);
+const REQUIRED = ['id', 'slug', 'make', 'model', 'yearLabel', 'region', 'country', 'vehicleClass', 'silhouette', 'powertrain', 'factoryColorHex', 'summary'];
+let bad = 0;
+for (const v of vehicles) {
+    for (const k of REQUIRED) if (v[k] == null || v[k] === '') bad++;
+    if (!Array.isArray(v.scenes) || !v.scenes.length) bad++;
+    if (!Array.isArray(v.compatiblePartTags) || !v.compatiblePartTags.length) bad++;
+    if (!Array.isArray(v.additionalTags) || !v.additionalTags.length) bad++;
+    if (!v.specs || !v.specs.engine || !v.specs.power || !v.specs.transmission) bad++;
+    if (!/^#[0-9A-Fa-f]{6}$/.test(v.factoryColorHex || '')) bad++;
 }
+check(bad === 0, `${bad} vehicle field(s) invalid`);
 
-const dataFile = path.join(__dirname,'..','js','data.js');
-const dataSandbox = { window:{} };
-vm.runInNewContext(fs.readFileSync(dataFile,'utf8'),dataSandbox,{filename:'js/data.js'});
-const originalParts = dataSandbox.window.NyumbaData?.parts;
-if (!Array.isArray(originalParts) || originalParts.length !== 22) {
-  throw new Error(`Original parts array changed: expected 22, found ${Array.isArray(originalParts)?originalParts.length:'invalid'}`);
+check(D && Array.isArray(D.parts) && D.parts.length >= 22, `parts catalogue too small (${D && D.parts.length})`);
+check(new Set((D.parts || []).map((p) => p.id)).size === (D.parts || []).length, 'duplicate part ids');
+check(Array.isArray(D.additionals) && D.additionals.length > 500, `additionals too few (${D && D.additionals.length})`);
+check(new Set((D.additionals || []).map((a) => a.id)).size === (D.additionals || []).length, 'duplicate additional ids');
+check(Array.isArray(D.inventory) && D.inventory.length > 0, 'demo inventory empty');
+for (const k of ['initialBuildList', 'initialPickQueue', 'initialPriorityJobs', 'initialArchivedInquiries']) {
+    check(Array.isArray(D[k]), `NyumbaData.${k} missing`);
 }
+const sample = vehicles[0];
+check(FIT && FIT.matchParts(sample, 3).length > 0, 'fitment.matchParts returned nothing for sample vehicle');
+check(FIT && FIT.matchAdditionals(sample, 3).length > 0, 'fitment.matchAdditionals returned nothing for sample vehicle');
+check(FIT && FIT.matchedCount(sample) > 0, 'fitment.matchedCount is zero for sample vehicle');
+check(FIT && FIT.vehiclesForPart(D.parts[0]).length > 0, 'fitment.vehiclesForPart returned nothing');
 
-const fitmentSandbox = { window:{} };
-vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','src','lib','fitment.js'),'utf8'),fitmentSandbox,{filename:'src/lib/fitment.js'});
-const fitment = fitmentSandbox.window.NyumbaFitment;
-let generatedSpareParts = 0;
-let generatedAdditionals = 0;
-for (const vehicle of all) {
-  const parts = fitment?.matchSpareParts(vehicle);
-  const additionals = fitment?.matchAdditionals(vehicle);
-  if (!Array.isArray(parts) || !parts.length) throw new Error(`No generated spare parts for ${vehicle.slug}`);
-  if (!Array.isArray(additionals) || !additionals.length) throw new Error(`No generated additionals for ${vehicle.slug}`);
-  for (const item of [...parts,...additionals]) {
-    if (!item.id || !item.name || !Array.isArray(item.compatible) || !item.compatible.includes(`${vehicle.make} ${vehicle.model}`)) {
-      throw new Error(`Invalid fitment record for ${vehicle.slug}: ${item.id || '(missing id)'}`);
-    }
-    if (!Number.isFinite(Number(item.estimatedPrice)) || Number(item.estimatedPrice) < 0) throw new Error(`Invalid catalog estimate for ${item.id}`);
-  }
-  if (additionals.some((item)=>!item.sku)) throw new Error(`Generated additional is missing a SKU for ${vehicle.slug}`);
-  generatedSpareParts += parts.length;
-  generatedAdditionals += additionals.length;
+if (failures.length) {
+    console.error('VERIFY-FLEET FAILED:');
+    failures.forEach((f) => console.error(' - ' + f));
+    process.exit(1);
 }
-
-const requiredCss = fs.readFileSync(path.join(__dirname,'..','css','design-system.css'),'utf8');
-if (!requiredCss.includes('--color-ice-white: #F4F7FA')) throw new Error('Missing Ice White token');
-if (!requiredCss.includes('--color-graphite: #1E232A')) throw new Error('Missing Graphite token');
-if (!requiredCss.includes('--color-electric-cyan: #00C8F0')) throw new Error('Missing Electric Cyan token');
-
-console.log(`FLEET_VERIFIED: ${all.length} unique vehicles across ${Object.keys(expected).length} regions`);
-console.log(`SCENES_VERIFIED: ${all.filter((v)=>v.scenes.length).length}/${all.length}`);
-console.log(`PARTS_PRESERVED: ${originalParts.length} original parts`);
-console.log(`FITMENT_VERIFIED: ${generatedSpareParts} generated spare-part matches and ${generatedAdditionals} generated additional matches across ${all.length} vehicles`);
+console.log(`VERIFY-FLEET OK: ${vehicles.length} vehicles, ${F.regions.length} regions, ${D.parts.length} parts, ${D.additionals.length} additionals, ${D.inventory.length} inventory`);

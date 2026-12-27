@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Worn brake disc diagram">
+<title>Worn brake disc diagram</title>
+<rect width="800" height="500" fill="#F4F7FA"/>
+
+<circle cx="400" cy="250" r="170" fill="#9AA6B2" stroke="#1E232A" stroke-width="3"/>
+<circle cx="400" cy="250" r="150" fill="none" stroke="#6E7A86" stroke-width="7" stroke-dasharray="26 14"/>
+<circle cx="400" cy="250" r="118" fill="none" stroke="#7C8894" stroke-width="3"/>
+<circle cx="400" cy="250" r="54" fill="#EAEFF4" stroke="#1E232A" stroke-width="3"/>
+<circle cx="400" cy="250" r="14" fill="#1E232A"/>
+<g stroke="#525C68" stroke-width="2">
+<path d="M270 200 L360 240"/><path d="M300 170 L380 230"/><path d="M430 320 L530 280"/>
+<path d="M470 200 L420 250"/><path d="M250 300 L340 270"/><path d="M540 330 L460 280"/>
+</g>
+<g fill="#C97A10">
+<circle cx="300" cy="190" r="7"/><circle cx="500" cy="300" r="7"/><circle cx="470" cy="185" r="6"/>
+</g>
+<text x="400" y="468" text-anchor="middle" font-family="monospace" font-size="19" fill="#1E232A" letter-spacing="3">WORN DISC SURFACE — SCORING / LIP — DIAGRAM</text>
+<rect x="24" y="24" width="10" height="10" fill="#C97A10"/>
+<text x="44" y="35" font-family="monospace" font-size="16" fill="#525C68">INSPECT BEFORE ORDERING</text>
+
+</svg>

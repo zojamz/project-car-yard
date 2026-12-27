@@ -1,191 +1,182 @@
-import fs from 'node:fs/promises';
+// Shared helpers for the media pipeline scripts.
+// Rules from MEDIA_PIPELINE.md: no fabricated URLs, credentials only from
+// the environment, missing optional credentials never trigger auth calls,
+// and assets enter the manifest only with license + credit + source.
+import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
-import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const MEDIA_FILE = path.join(ROOT, 'src/data/media-manifest.json');
-export const TERRAIN_FILE = path.join(ROOT, 'src/data/terrain-manifest.json');
-export const USER_AGENT = 'ProjectCarYardMediaIngest/1.0';
-export const REGION_ORDER = ['germany','usa','japan','china','europe','south-korea','india','australia','africa','south-america','eurasia','middle-east-sea'];
-export const ANGLES = ['hero_34','side_profile','rear_34','front_detail','wheel_brake','interior_pov','rear_cargo','powertrain_bay'];
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-let lastRequestAt = 0;
+export const DATA_DIR = path.join(ROOT, 'data');
+export const MANIFEST_PATH = path.join(DATA_DIR, 'media-manifest.json');
+export const CACHE_DIR = path.join(DATA_DIR, 'media-cache');
+
+export function parseArgs(argv) {
+  const args = { flags: new Set(), values: {} };
+  for (const raw of argv) {
+    if (!raw.startsWith('--')) continue;
+    const body = raw.slice(2);
+    const eq = body.indexOf('=');
+    if (eq === -1) args.flags.add(body);
+    else args.values[body.slice(0, eq)] = body.slice(eq + 1);
+  }
+  args.has = (f) => args.flags.has(f);
+  args.get = (k, d) => (k in args.values ? args.values[k] : d);
+  args.flagshipsOnly = args.has('flagships-only');
+  args.dryRun = args.has('dry-run');
+  args.limit = Math.max(1, parseInt(args.get('limit', '0'), 10) || 0) || Infinity;
+  return args;
+}
+
+export function slugify(str) {
+  return String(str).replace(/½/g, '-1-2').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '').replace(/-{2,}/g, '-');
+}
+
+export function loadManifest() {
+  if (!fs.existsSync(MANIFEST_PATH)) {
+    return { vehicles: {}, terrain: {}, updatedAt: new Date().toISOString() };
+  }
+  const parsed = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
+  return {
+    vehicles: parsed.vehicles && typeof parsed.vehicles === 'object' ? parsed.vehicles : {},
+    terrain: parsed.terrain && typeof parsed.terrain === 'object' ? parsed.terrain : {},
+    updatedAt: parsed.updatedAt || new Date().toISOString()
+  };
+}
+
+export function saveManifest(manifest) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  manifest.updatedAt = new Date().toISOString();
+  fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n');
+}
+
+const COMMERCIAL_LICENSES = [
+  /cc0/i, /public.domain/i, /cc.by(\s|-|$)/i, /cc.by-sa/i, /cc.by-nc-sa/i,
+  /pdm/i, /pixabay/i, /pexels/i, /coverr/i, /unsplash/i, /mit/i, /apache/i, /gpl/i, /gfdl/i
+];
+
+export function isCommercialLicense(license) {
+  if (!license) return false;
+  // CC BY-NC (non-commercial, no share-alike) is not commercial use.
+  if (/by-nc(?![-\w]*sa)/i.test(license) && !/by-nc-sa/i.test(license)) return false;
+  return COMMERCIAL_LICENSES.some((re) => re.test(license));
+}
+
+export function validateEntry(entry, label) {
+  const problems = [];
+  if (!entry) return [`${label}: empty entry`];
+  if (!entry.license) problems.push(`${label}: missing license`);
+  else if (!isCommercialLicense(entry.license)) problems.push(`${label}: license not cleared for commercial use (${entry.license})`);
+  if (!entry.credit) problems.push(`${label}: missing credit`);
+  if (!entry.source) problems.push(`${label}: missing source`);
+  return problems;
+}
+
+export function ensureCacheDir() {
+  fs.mkdirSync(CACHE_DIR, { recursive: true });
+  return CACHE_DIR;
+}
+
+export function cacheFile(key, ext) {
+  ensureCacheDir();
+  return path.join(CACHE_DIR, `${slugify(key)}.${String(ext || 'bin').replace(/[^a-z0-9]/gi, '')}`);
+}
+
+export function readCache(key) {
+  const file = cacheFile(key, 'json');
+  if (!fs.existsSync(file)) return null;
+  try {
+    const { at, body } = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (Date.now() - at > 24 * 60 * 60 * 1000) return null;
+    return body;
+  } catch { return null; }
+}
+
+export function writeCache(key, body) {
+  ensureCacheDir();
+  fs.writeFileSync(cacheFile(key, 'json'), JSON.stringify({ at: Date.now(), body }));
+}
+
+// Fetch JSON honouring Retry-After. Long waits surface as an error the caller
+// logs instead of retrying early; credentials are only sent when the caller
+// explicitly configured them (missing keys never reach here).
+export async function fetchJson(url, options = {}) {
+  const maxWaitMs = options.maxWaitMs ?? 15000;
+  const resp = await fetch(url, options);
+  if (resp.status === 429 || resp.status === 503) {
+    const retryAfter = parseInt(resp.headers.get('retry-after') || '', 10);
+    const waitMs = Number.isFinite(retryAfter) ? retryAfter * 1000 : 2000;
+    if (waitMs > maxWaitMs) {
+      throw new Error(`Rate limited by provider (Retry-After ${Math.ceil(waitMs / 1000)}s); skipping instead of retrying early.`);
+    }
+    await new Promise((r) => setTimeout(r, waitMs));
+    return fetchJson(url, options);
+  }
+  if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${url}`);
+  return resp.json();
+}
+
+export async function downloadTo(filePath, url) {
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`Download failed HTTP ${resp.status}: ${url}`);
+  const buf = Buffer.from(await resp.arrayBuffer());
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, buf);
+  return buf;
+}
+
+export const USER_AGENT = 'Project-Car-Yard/1.0';
 
 export function hasCommonsContact() {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(process.env.MEDIA_CONTACT_EMAIL || '').trim());
+  const contact = String(process.env.MEDIA_CONTACT_EMAIL || '').trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
 }
 
-export function args() {
-  const values = {};
-  for (const item of process.argv.slice(2)) {
-    if (item.startsWith('--')) {
-      const [key, ...rest] = item.slice(2).split('=');
-      values[key] = rest.length ? rest.join('=') : true;
+export function safeExt(mimeType, url = '') {
+  const mime = String(mimeType || '').toLowerCase();
+  if (mime.includes('mp4')) return '.mp4';
+  if (mime.includes('webm')) return '.webm';
+  if (mime.includes('jpeg') || mime.includes('jpg')) return '.jpg';
+  if (mime.includes('png')) return '.png';
+  if (mime.includes('webp')) return '.webp';
+
+  try {
+    const pathname = new URL(url).pathname;
+    const match = pathname.match(/\.(mp4|webm|jpg|jpeg|png|webp)$/i);
+    if (match) return match[1].toLowerCase() === 'jpeg' ? '.jpg' : `.${match[1].toLowerCase()}`;
+  } catch {}
+  return '.bin';
+}
+
+export async function request(url, options = {}, attempt = 0) {
+  const isCommons = /^https?:\/\/[^/]*commons\.wikimedia\.org/i.test(url);
+  let headers = new Headers(options.headers || {});
+  let userAgent = USER_AGENT;
+
+  if (isCommons) {
+    if (!hasCommonsContact()) {
+      throw new Error('MEDIA_CONTACT_EMAIL is required for Wikimedia Commons requests');
     }
+    userAgent += `; mailto:${process.env.MEDIA_CONTACT_EMAIL.trim()}`;
   }
-  return values;
-}
 
-export function flag(options, key) { return options[key] === true || options[key] === 'true'; }
+  headers.set('User-Agent', userAgent);
+  const response = await fetch(url, { ...options, headers });
 
-export async function loadFleet() {
-  const all = [];
-  for (const region of REGION_ORDER) {
-    const file = path.join(ROOT, 'src/data/cars', `${region}.js`);
-    const sandbox = { window: {} };
-    vm.runInNewContext(await fs.readFile(file, 'utf8'), sandbox, { filename: file });
-    all.push(...(sandbox.window.NyumbaFleetRegions?.[region] || []));
-  }
-  if (all.length !== 343) throw new Error(`Expected 343 vehicles, found ${all.length}.`);
-  return all;
-}
-
-export async function readJson(file, fallback) {
-  try { return JSON.parse(await fs.readFile(file, 'utf8')); }
-  catch (error) { if (error.code === 'ENOENT') return fallback; throw error; }
-}
-
-export async function writeJson(file, value) {
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  const temp = `${file}.${process.pid}.tmp`;
-  await fs.writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-  await fs.rename(temp, file);
-}
-
-export async function request(url, options = {}, minIntervalMs = 850) {
-  const requestUrl = new URL(url);
-  const headers = new Headers(options.headers || {});
-  const isWikimedia = requestUrl.hostname === 'wikimedia.org' || requestUrl.hostname.endsWith('.wikimedia.org');
-  if (isWikimedia) {
-    const contact = String(process.env.MEDIA_CONTACT_EMAIL || '').trim();
-    if (!hasCommonsContact()) throw new Error('Set MEDIA_CONTACT_EMAIL before making Wikimedia requests.');
-    headers.set('User-Agent', `${USER_AGENT} (mailto:${contact})`);
-  } else if (!headers.has('User-Agent')) {
-    headers.set('User-Agent', USER_AGENT);
-  }
-  const wait = Math.max(0, minIntervalMs - (Date.now() - lastRequestAt));
-  if (wait) await pause(wait);
-  let response;
-  let retryAfterSeconds;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    try {
-      response = await fetch(requestUrl, { ...options, signal:options.signal || AbortSignal.timeout(15000), headers });
-    } catch {
-      if (attempt === 3) throw new Error(`Request timed out or failed for ${requestUrl.hostname}.`);
-      await pause(1200 * (2 ** attempt));
-      continue;
-    }
-    lastRequestAt = Date.now();
-    if (response.status !== 429 && response.status < 500) break;
-    const retryHeader=response.headers.get('retry-after') || '';
-    retryAfterSeconds=Number(retryHeader);
-    if(!Number.isFinite(retryAfterSeconds)&&retryHeader){
-      const retryAt=Date.parse(retryHeader);
-      retryAfterSeconds=Number.isFinite(retryAt)?Math.max(0,(retryAt-Date.now())/1000):NaN;
-    }
+  if (response.status === 429 || response.status === 503) {
+    const retryAfterSeconds = parseInt(response.headers.get('retry-after') || '', 10);
     if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 60) {
-      const error=new Error(`HTTP ${response.status}; retry after ${Math.ceil(retryAfterSeconds)}s.`);
-      error.status=response.status;
-      error.retryAfterSeconds=retryAfterSeconds;
+      const error = new Error(`Rate limited by provider (Retry-After ${retryAfterSeconds}s); skipping instead of retrying early.`);
+      error.status = response.status;
+      error.retryAfterSeconds = retryAfterSeconds;
       throw error;
     }
-    if (attempt === 3) break;
-    const backoff = 1200 * (2 ** attempt);
-    await pause(Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0 ? retryAfterSeconds * 1000 : backoff);
   }
+
   if (!response.ok) {
-    const error=new Error(`HTTP ${response.status} for ${requestUrl.hostname}.`);
-    error.status=response.status;
-    if(Number.isFinite(retryAfterSeconds))error.retryAfterSeconds=retryAfterSeconds;
-    throw error;
+    throw new Error(`HTTP ${response.status} for ${url}`);
   }
   return response;
-}
-
-export function cleanText(value = '') {
-  return String(value).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&#0*39;/g, "'").replace(/&quot;/gi, '"').replace(/&amp;/gi, '&').replace(/\s+/g, ' ').trim();
-}
-
-export function acceptedLicense(label = '') {
-  const value = cleanText(label).toLowerCase();
-  if (value.includes('noncommercial') || value.includes('non-commercial') || /\bcc\s*by[- ]?nc\b/.test(value)) return false;
-  if (value.includes('no derivatives') || /\bcc\s*by[- ]?nd\b/.test(value)) return false;
-  return value.includes('public domain') || value.includes('cc0') || /\bcc\s*by(?:[- ]?sa)?(?:[- ]|$|\d)/.test(value) || ['by','by-sa','pdm'].includes(value);
-}
-
-export function licenseLabel(value = '') {
-  const text = cleanText(value);
-  const normalized = text.toLowerCase();
-  if (normalized.includes('public domain') || normalized === 'pdm') return 'Public Domain';
-  if (normalized.includes('cc0')) return 'CC0';
-  if (normalized.includes('by-sa') || normalized.includes('by sa') || normalized === 'by-sa') return 'CC BY-SA';
-  if (normalized.includes('cc by') || normalized === 'by') return 'CC BY';
-  return text;
-}
-
-export function imageDimensions(width, height, minimumWidth = 900) {
-  return Number(width) >= minimumWidth && Number(height) > 0 && Number(width) / Number(height) >= 1.25 && Number(width) / Number(height) <= 2.1;
-}
-
-export function safeExt(mime, url = '') {
-  const clean = String(mime || '').toLowerCase();
-  if (clean.includes('jpeg') || clean.includes('jpg')) return '.jpg';
-  if (clean.includes('png')) return '.png';
-  if (clean.includes('webp')) return '.webp';
-  if (clean.includes('mp4')) return '.mp4';
-  if (clean.includes('webm')) return '.webm';
-  if (clean.includes('ogg')) return '.ogv';
-  const ext = path.extname(new URL(url).pathname).toLowerCase();
-  return ['.jpg','.jpeg','.png','.webp','.mp4','.webm','.ogv'].includes(ext) ? (ext === '.jpeg' ? '.jpg' : ext) : '';
-}
-
-export async function saveImage(bytes, basePath, mime, sharp) {
-  await fs.mkdir(path.dirname(basePath), { recursive: true });
-  if (sharp) {
-    const full = `${basePath}.webp`;
-    const thumb = `${basePath}-thumb.webp`;
-    const image = sharp(bytes, { failOn: 'none' }).rotate();
-    await image.clone().resize({ width: 1800, withoutEnlargement: true }).webp({ quality: 84, effort: 4 }).toFile(path.join(ROOT, full));
-    await image.clone().resize({ width: 640, withoutEnlargement: true }).webp({ quality: 76, effort: 4 }).toFile(path.join(ROOT, thumb));
-    return { src: `/${full.replaceAll(path.sep, '/')}`, thumbImage: `/${thumb.replaceAll(path.sep, '/')}` };
-  }
-  const ext = safeExt(mime);
-  if (!ext) throw new Error(`Unsupported image format: ${mime}`);
-  const file = `${basePath}${ext}`;
-  await fs.writeFile(path.join(ROOT, file), bytes);
-  return { src: `/${file.replaceAll(path.sep, '/')}`, thumbImage: `/${file.replaceAll(path.sep, '/')}` };
-}
-
-export async function download(url, maxBytes = 30 * 1024 * 1024) {
-  const response = await request(url, {}, 850);
-  const contentType = response.headers.get('content-type') || '';
-  const length = Number(response.headers.get('content-length') || 0);
-  const maxSizeMb=Math.floor(maxBytes / (1024 * 1024));
-  if (length > maxBytes) throw new Error(`Asset exceeds the ${maxSizeMb} MB safety limit.`);
-  const buffer = Buffer.from(await response.arrayBuffer());
-  if (buffer.length > maxBytes) throw new Error(`Asset exceeds the ${maxSizeMb} MB safety limit.`);
-  return { buffer, contentType };
-}
-
-export async function cachedJson(url, options = {}, namespace = 'provider', minIntervalMs = 850) {
-  const parsed=new URL(url);
-  parsed.searchParams.delete('key');
-  parsed.searchParams.delete('api_key');
-  parsed.searchParams.delete('access_token');
-  const cacheKey=crypto.createHash('sha256').update(`${parsed.origin}${parsed.pathname}?${parsed.searchParams}`).digest('hex');
-  const cacheFile=path.join(ROOT,'data','media-cache',namespace,`${cacheKey}.json`);
-  try {
-    const cached=JSON.parse(await fs.readFile(cacheFile,'utf8'));
-    if(Date.now()-Number(cached.fetchedAt)<24*60*60*1000) return cached.payload;
-  } catch (_) {}
-  const payload=await (await request(url,options,minIntervalMs)).json();
-  await writeJson(cacheFile,{fetchedAt:Date.now(),payload});
-  return payload;
-}
-
-export async function loadSharp() {
-  try { return (await import('sharp')).default; }
-  catch { return null; }
 }

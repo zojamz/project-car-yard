@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Brake calipers diagram">
+<title>Brake calipers diagram</title>
+<rect width="800" height="500" fill="#F4F7FA"/>
+
+<g stroke="#1E232A" stroke-width="3">
+<path d="M180 140 L330 140 L360 200 L360 310 L330 370 L180 370 L155 310 L155 200 Z" fill="#C8102E"/>
+<path d="M470 140 L620 140 L645 200 L645 310 L620 370 L470 370 L440 310 L440 200 Z" fill="#3A434D"/>
+</g>
+<rect x="195" y="180" width="130" height="22" rx="4" fill="#0A1118"/>
+<rect x="195" y="300" width="130" height="22" rx="4" fill="#0A1118"/>
+<circle cx="250" cy="255" r="30" fill="#F4F7FA" stroke="#1E232A" stroke-width="3"/>
+<circle cx="555" cy="255" r="22" fill="#F4F7FA" stroke="#1E232A" stroke-width="3"/>
+<rect x="485" y="180" width="130" height="22" rx="4" fill="#0A1118"/>
+<rect x="485" y="300" width="130" height="22" rx="4" fill="#0A1118"/>
+<text x="400" y="468" text-anchor="middle" font-family="monospace" font-size="19" fill="#1E232A" letter-spacing="3">FIXED vs FLOATING CALIPER — DIAGRAM</text>
+<rect x="24" y="24" width="10" height="10" fill="#00C8F0"/>
+<text x="44" y="35" font-family="monospace" font-size="16" fill="#525C68">DESIGN VARIES BY VEHICLE</text>
+
+</svg>

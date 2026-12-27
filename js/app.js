@@ -1,2258 +1,1248 @@
-/* ============================================================================
-   Nyumba Motors — Application Wiring (Car Yard, Parts Desk, VIN Fitment)
-   Classic script (file:// safe). Wires all 20 NyumbaMotion primitives.
-   ============================================================================ */
+/* =========================================================================
+   Project Car Yard — Storefront app (home)
+   Inventory + parts catalogue filtering, detail/cart/wishlist drawers,
+   VIN fitment + logbook upload, finance calculator, yard desk, guided
+   parts finder, header search. State via NyumbaStore; motion via
+   NyumbaMotion / NyumbaMotionPrimitives; scenes via CarSceneStage.
+   ========================================================================= */
 (function () {
     'use strict';
 
-    const M = window.NyumbaMotion;
-    const D = window.NyumbaData;
-    const HIGH_VALUE_THRESHOLD = 50000;
+    var M = window.NyumbaMotion;
+    var toast = M ? M.createToastStack() : { push: function (o) { console.log(o); } };
+    var D = window.NyumbaData || { parts: [], additionals: [], inventory: [] };
+    var FLEET = window.NyumbaFleet || { vehicles: [], bySlug: {}, flagshipOf: function () { return null; } };
+    var FIT = window.NyumbaFitment || null;
+    var STORE = window.NyumbaStore;
 
-    function formatPrice(val) {
-        return 'Ksh ' + Math.round(Number(val) || 0).toLocaleString('en-KE');
+    function $(sel, root) { return (root || document).querySelector(sel); }
+    function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+    function esc(s) { return M ? M.escapeHtml(s) : String(s == null ? '' : s); }
+    function ksh(n) { return M ? M.formatKsh(n) : 'Ksh ' + Number(n || 0).toLocaleString('en-KE'); }
+    function debounce(fn, ms) {
+        var t = null;
+        return function () { var args = arguments, self = this; clearTimeout(t); t = setTimeout(function () { fn.apply(self, args); }, ms); };
     }
 
-    function escapeHtml(str) {
-        return String(str).replace(/[&<>"']/g, (ch) => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        }[ch]));
-    }
-
-    function defaultCustomization() {
-        return {
-            ambientLight: { name: 'Off', hex: '#64748b' },
-            seatStyle: { name: 'Factory seats' },
-            seatMaterial: { name: 'Factory material' },
-            seatColor: { name: 'Factory colour', hex: '#1e293b' },
-            screen: { name: 'Factory screen' },
-            bodyKit: { name: 'Factory exterior' },
-            wheels: { name: 'Factory wheels' },
-            wrap: { name: 'Factory paint', hex: '#e2e8f0' }
-        };
-    }
-
-    function carPlaceholderSvg(car) {
-        return `<div class="car-image-placeholder" style="display:none;flex-direction:column;gap:6px;padding:16px;text-align:center;">
-            <i class="fas fa-car-side" style="font-size:2.4rem;color:var(--accent-primary);"></i>
-            <span style="font-family:var(--font-display);font-size:0.88rem;color:var(--text-primary);">${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}</span>
-            <span style="font-size:0.72rem;color:var(--text-muted);">${escapeHtml(car.stockCode)}</span>
-        </div>`;
-    }
-
-    /* ------------------------------------------------------------------------
-       Application State
-       ------------------------------------------------------------------------ */
-    const state = {
-        cars: D.cars.slice(),
-        parts: D.parts.map((p) => Object.assign({}, p)),
-        wishlist: new Set(),
-        cart: [],
-        vehicleCart: null,
-        customization: defaultCustomization(),
-        customerDraft: { name: '', phone: '', email: '', notes: '' },
-        buildList: D.initialBuildList.map((b) => Object.assign({}, b)),
-        pickQueue: D.initialPickQueue.map((q) => Object.assign({}, q)),
-        priorityJobs: D.initialPriorityJobs.map((j) => Object.assign({}, j)),
-        orders: D.initialOrders.map((o) => Object.assign({}, o)),
-        quoteRequests: D.initialQuoteRequests.map((q) => Object.assign({}, q)),
-        archivedInquiries: D.initialArchivedInquiries.map((a) => Object.assign({}, a)),
-        partCategory: 'all',
-        partCondition: 'all',
-        calcVehicle: D.cars[2] // Default 2020 Toyota Harrier
-    };
-
-    const toast = M.createToastStack();
-    let deskTabsApi = null;
-    let progressButtons = {};
-    let yardRevision = null;
-    let yardSaveQueue = Promise.resolve();
-    let pendingAttachmentPath = null;
-    let wishlistTouched = false;
-    let wishlistSyncWarningShown = false;
-    let wishlistWriteQueue = Promise.resolve();
-    let carPriceSlider = null;
-    let carMileageSlider = null;
-    let partPriceSlider = null;
-    let depositSlider = null;
-    let termSlider = null;
-
-
-    function persistYardState() {
-        if (!window.NyumbaStore.hasToken()) return Promise.resolve(false);
-        const snapshot = {
-            buildList: state.buildList,
-            pickQueue: state.pickQueue,
-            priorityJobs: state.priorityJobs,
-            archivedInquiries: state.archivedInquiries
-        };
-        yardSaveQueue = yardSaveQueue.then(async () => {
-            const result = await window.NyumbaStore.saveYardState(snapshot, yardRevision);
-            yardRevision = result.revision;
-            return true;
-        });
-        return yardSaveQueue;
-    }
-
-    function reportYardSaveError(error) {
-        toast.push({ title: 'Could not save yard changes', desc: error.message, type: 'danger' });
-    }
-
-    function persistWishlist() {
-        const items = [...state.wishlist];
-        try { localStorage.setItem('project-car-yard-shortlist', JSON.stringify(items)); } catch (_) {}
-        wishlistWriteQueue = wishlistWriteQueue.catch(() => {}).then(() => window.NyumbaStore.saveShortlist(items));
-        return wishlistWriteQueue.catch((error) => {
-            if (!wishlistSyncWarningShown) {
-                wishlistSyncWarningShown = true;
-                toast.push({ title: 'Shortlist saved on this device', desc: `Shared sync is unavailable: ${error.message}`, type: 'warning' });
-            }
-            return false;
-        });
-    }
-
-    function restoreWishlist() {
-        let localItems = [];
+    /* --------------------------- Scene lifecycle ------------------------- */
+    var liveStages = new Map();
+    function destroyStage(stage) {
+        if (!stage) return;
         try {
-            const parsed = JSON.parse(localStorage.getItem('project-car-yard-shortlist') || '[]');
-            if (Array.isArray(parsed)) localItems = [...new Set(parsed.filter((item) => typeof item === 'string' && item.length <= 80))];
-        } catch (_) {}
-        window.NyumbaStore.loadShortlist().then((savedItems) => {
-            if (wishlistTouched) return persistWishlist();
-            state.wishlist = new Set(savedItems.length ? savedItems : localItems);
-            if (!savedItems.length && localItems.length) persistWishlist();
-        }).catch((error) => {
-            if (!wishlistTouched) state.wishlist = new Set(localItems);
-            if (!wishlistSyncWarningShown) {
-                wishlistSyncWarningShown = true;
-                toast.push({ title: 'Shortlist sync unavailable', desc: `Saved items stay in this browser: ${error.message}`, type: 'warning' });
-            }
-        }).finally(() => {
-            filterCars(true);
-            filterParts(true);
-            renderWishlistRows();
-            updateHeaderCounts();
+            stage.playing = false; stage.visible = false;
+            if (stage.pause) stage.pause();
+            if (stage.deactivate) stage.deactivate();
+            if (stage._ro) stage._ro.disconnect();
+            if (stage._stopLoop) stage._stopLoop();
+        } catch (e) { /* already torn down */ }
+    }
+    function destroyStagesIn(container) {
+        if (!container) return;
+        $all('canvas', container).forEach(function (cv) {
+            if (liveStages.has(cv)) { destroyStage(liveStages.get(cv)); liveStages.delete(cv); }
         });
     }
-
-    /* ------------------------------------------------------------------------
-       Counters & Live Stock Odometer Sync
-       ------------------------------------------------------------------------ */
-    function updateHeaderCounts() {
-        const cartQty = state.cart.reduce((sum, item) => sum + item.qty, 0) + (state.vehicleCart ? 1 : 0);
-        M.renderOdometer(document.getElementById('cartCount'), String(cartQty));
-        M.renderOdometer(document.getElementById('wishlistCount'), String(state.wishlist.size));
-        const liveUnits = state.parts.reduce((s, p) => s + p.stockCount, 0);
-        const statStock = document.getElementById('statPartsInStock');
-        if (statStock) M.renderOdometer(statStock, String(liveUnits));
-    }
-
-    function updateCartTotalOdo() {
-        const total = state.cart.reduce((sum, entry) => {
-            const p = state.parts.find((x) => x.id === entry.id);
-            return sum + (p && !p.quoteOnly ? p.price * entry.qty : 0);
-        }, 0);
-        const el = document.getElementById('cartTotalOdo');
-        if (el) {
-            const needsQuote = !!(state.vehicleCart && state.vehicleCart.priceOnRequest) ||
-                state.cart.some((entry) => {
-                    const part = state.parts.find((item) => item.id === entry.id);
-                    return part && part.quoteOnly;
-                });
-            M.renderOdometer(el, `${formatPrice(total)}${needsQuote ? ' · final quote required' : ''}`);
+    function mediaOf(v) { return (window.NyumbaMedia && window.NyumbaMedia.getVehicleMedia(v)) || null; }
+    /* Photo-first stage: verified manifest photo (with credit) replaces the
+       procedural canvas; canvas remains the fallback for unmatched models. */
+    function stageMediaHtml(v, canvasAttr, labelText) {
+        var media = v ? mediaOf(v) : null;
+        var label = labelText || (v ? (v.make + ' ' + v.model) : '');
+        if (media && (media.heroImage || media.thumbImage)) {
+            var credit = media.credit ? '<span class="stage-credit">Photo: ' + esc(media.credit) + (media.license ? ' \u00b7 ' + esc(media.license) : '') + '</span>' : '';
+            return '<img class="stage-photo" src="' + esc(media.heroImage || media.thumbImage) + '" alt="' + esc(label) + '" loading="lazy" onerror="this.remove()">' + credit;
         }
+        return '<canvas ' + canvasAttr + ' aria-label="' + esc(label) + '"></canvas>';
     }
-
-    function updateBuildTotalOdo() {
-        const total = state.buildList.reduce((sum, b) => sum + b.price, 0);
-        const el = document.getElementById('buildTotalOdo');
-        if (el) M.renderOdometer(el, formatPrice(total));
-    }
-
-    /* ------------------------------------------------------------------------
-       Shared Utility Actions (Compare, Share, Invoice)
-       ------------------------------------------------------------------------ */
-    function shareSpecSheet(title, code) {
-        const url = new URL('spec-sheet.html', window.location.href);
-        url.searchParams.set('title', String(title || 'Parts request').slice(0, 120));
-        url.searchParams.set('reference', String(code || 'Pending').slice(0, 80));
-        const link = url.href;
-        const copy = navigator.clipboard?.writeText(link);
-        if (copy) {
-            copy.then(() => toast.push({ title: 'Share link copied', desc: 'The link opens a public request reference sheet.', type: 'success' }))
-                .catch(() => toast.push({ title: 'Share link ready', desc: link, type: 'info', duration: 10000 }));
-        } else {
-            toast.push({ title: 'Share link ready', desc: link, type: 'info', duration: 10000 });
-        }
-        if (navigator.share) navigator.share({ title: `${title} | Project Car Yard`, url: link }).catch(() => {});
-    }
-
-    function downloadInvoice(title, refCode, amount) {
-        const safeText = (value) => String(value ?? '').normalize('NFKD').replace(/[^\x20-\x7E]/g, '').slice(0, 100);
-        const pdfText = (value) => safeText(value).replace(/[\\()]/g, '\\$&');
-        const amountText = Number(amount) > 0 ? formatPrice(amount) : 'Price on request';
-        const lines = [
-            'PROJECT CAR YARD',
-            'PRO FORMA REQUEST SUMMARY',
-            `Reference: ${safeText(refCode || 'Pending')}`,
-            `Item: ${safeText(title || 'Vehicle or part request')}`,
-            `Estimated amount: ${safeText(amountText)}`,
-            `Prepared: ${new Date().toLocaleDateString('en-KE')}`,
-            '',
-            'This document is a request summary, not a tax invoice or payment receipt.',
-            'Supplier, VIN fitment, final price, and availability must be confirmed.'
-        ];
-        const commands = ['BT', '/F1 11 Tf', '50 790 Td'];
-        lines.forEach((line, index) => {
-            if (index) commands.push('0 -20 Td');
-            commands.push(`(${pdfText(line)}) Tj`);
+    function miniScene(canvas, vehicle) {
+        if (!canvas || !window.CarSceneStage || !vehicle) return null;
+        var stage = new window.CarSceneStage(canvas, {
+            vehicle: vehicle,
+            mediaGet: function (v) { return (window.NyumbaMedia && window.NyumbaMedia.getVehicleMedia(v)) || null; }
         });
-        commands.push('ET');
-        const stream = commands.join('\n');
-        const objects = [
-            '<< /Type /Catalog /Pages 2 0 R >>',
-            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-            `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`
-        ];
-        let pdf = '%PDF-1.4\n';
-        const offsets = [0];
-        objects.forEach((object, index) => {
-            offsets.push(pdf.length);
-            pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
-        });
-        const xrefOffset = pdf.length;
-        pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-        offsets.slice(1).forEach((offset) => { pdf += `${String(offset).padStart(10, '0')} 00000 n \n`; });
-        pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
-        const blobUrl = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = `project-car-yard-${safeText(refCode || 'request').replace(/[^a-z0-9-]/gi, '-').toLowerCase()}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-        toast.push({ title: 'Request summary downloaded', desc: 'This is a pro forma summary, not a receipt or confirmed quote.', type: 'success' });
+        liveStages.set(canvas, stage);
+        return stage;
     }
-
-    function compareItem(title, meta) {
-        toast.push({
-            title: 'Added to compare sheet',
-            desc: `${title} · ${meta}`,
-            type: 'info'
-        });
+    function vehicleForSlug(slug) {
+        if (!slug) return null;
+        if (FLEET.bySlug && FLEET.bySlug[slug]) return FLEET.bySlug[slug];
+        var all = FLEET.vehicles || D.vehicles || [];
+        for (var i = 0; i < all.length; i++) if (all[i].slug === slug) return all[i];
+        return null;
     }
-
-    /* ------------------------------------------------------------------------
-       #19 Carousel Depth: Featured Vehicle Models & Parts
-       ------------------------------------------------------------------------ */
-    function renderArrivalsCarousel() {
-        const track = document.getElementById('arrivalsTrack');
-        if (!track) return;
-        track.innerHTML = state.cars.map((car) => `
-            <div class="m-carousel-slide">
-                <article class="showcase-card">
-                    <div class="showcase-card-img">
-                        <img src="${car.image}" alt="${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-                        ${carPlaceholderSvg(car)}
-                        <span class="car-badge ${car.inStock ? '' : 'car-badge--transit'}" style="position:absolute;top:12px;left:12px;">${escapeHtml(car.availabilityLabel || 'Sample listing')}</span>
-                    </div>
-                    <div class="showcase-card-body">
-                        <div class="showcase-card-title">${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}</div>
-                        <div class="showcase-card-meta">
-                            <span class="tabular-nums">${escapeHtml(car.mileage)} · ${escapeHtml(car.transmission)}</span>
-                            <span class="showcase-price tabular-nums">${car.priceOnRequest ? 'Price on request' : formatPrice(car.price)}</span>
-                        </div>
-                        <button type="button" class="btn btn-ghost btn-sm" data-open-car="${car.id}" style="margin-top:auto;">
-                            <i class="fas fa-images"></i><span>Inspect Gallery &amp; Specs</span>
-                        </button>
-                    </div>
-                </article>
-            </div>`).join('');
-
-        M.initCarouselDepth(document.getElementById('arrivalsCarousel'), { slideWidth: 340 });
-        track.querySelectorAll('[data-open-car]').forEach((btn) => {
-            btn.addEventListener('click', () => openDetailDrawer('car', Number(btn.dataset.openCar)));
-        });
-    }
-
-    function renderFeaturedPartsCarousel() {
-        const track = document.getElementById('featuredPartsTrack');
-        if (!track) return;
-        const featured = state.parts.filter((p) => p.featured);
-        track.innerHTML = featured.map((part) => `
-            <div class="m-carousel-slide">
-                <article class="showcase-card">
-                    <div class="part-visual">
-                        ${D.partSchematicSvg(part.schema, '#00C8F0')}
-                    </div>
-                    <div class="showcase-card-body">
-                        <div class="part-oem-row">
-                            <span class="part-oem">${escapeHtml(part.quoteOnly ? 'VIN match required' : part.oem)}</span>
-                            <span class="tag-chip">${escapeHtml(part.oemType)}</span>
-                        </div>
-                        <div class="showcase-card-title">${escapeHtml(part.name)}</div>
-                        <div class="showcase-card-meta">
-                            <span>${escapeHtml(part.category)}</span>
-                            <span class="showcase-price tabular-nums">${part.quoteOnly ? 'Quote after VIN check' : formatPrice(part.price)}</span>
-                        </div>
-                        <button type="button" class="btn btn-primary btn-sm" data-quick-add-part="${part.id}" style="margin-top:auto;">
-                            <i class="fas fa-plus"></i><span>Add to Quote</span>
-                        </button>
-                    </div>
-                </article>
-            </div>`).join('');
-
-        M.initCarouselDepth(document.getElementById('featuredPartsCarousel'), { slideWidth: 320 });
-        track.querySelectorAll('[data-quick-add-part]').forEach((btn) => {
-            btn.addEventListener('click', () => addToCart(btn.dataset.quickAddPart));
-        });
-    }
-
-    /* ------------------------------------------------------------------------
-       Vehicle Inventory Grid + Filters (#1, #5, #7, #9, #10, #12, #15)
-       ------------------------------------------------------------------------ */
-    function populateCarInterestOptions() {
-        const select = document.getElementById('carInterest');
-        if (!select) return;
-        const existingValues = new Set(Array.from(select.options).map((o) => o.value));
-        state.cars.forEach((car) => {
-            const label = `${car.year} ${car.make} ${car.model}`;
-            if (!existingValues.has(label)) {
-                const opt = document.createElement('option');
-                opt.value = label;
-                opt.textContent = `${label} (${car.priceOnRequest ? 'price on request' : formatPrice(car.price)})`;
-                select.appendChild(opt);
-            }
-        });
-    }
-
-    function populatePartVehicleOptions() {
-        const select = document.getElementById('partVehicleFilter');
-        if (!select) return;
-        select.innerHTML = '<option value="all">All Vehicles</option>';
-        const labels = Array.from(new Set(state.cars.map((car) => `${car.make} ${car.model}`)));
-        labels.forEach((label) => {
-            const option = document.createElement('option');
-            option.value = label;
-            option.textContent = label;
-            select.appendChild(option);
-        });
-    }
-
-    function displayCars(filteredCars, withSkeleton = true) {
-        const carsGrid = document.getElementById('carsGrid');
-        if (!carsGrid) return;
-        carsGrid.innerHTML = '';
-
-        if (!filteredCars.length) {
-            carsGrid.innerHTML = `<div class="desk-empty" style="grid-column:1/-1;">No vehicles match your current filters. Adjust budget, mileage, or toggles above.</div>`;
-            return;
-        }
-
-        filteredCars.forEach((car) => {
-            const wishKey = `CAR-${car.id}`;
-            const liked = state.wishlist.has(wishKey);
-            const card = document.createElement('article');
-            card.className = 'car-card';
-            card.dataset.carId = String(car.id);
-            card.innerHTML = `
-                <div class="car-image">
-                    <img src="${car.image}" alt="${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-                    ${carPlaceholderSvg(car)}
-                    <div class="car-card-topbar">
-                        <span class="car-badge ${car.inStock ? '' : 'car-badge--transit'}">${escapeHtml(car.availabilityLabel || 'Sample listing')}</span>
-                        <div class="car-top-actions">
-                            ${M.renderLiquidHeart(liked, `Save ${car.year} ${car.make} ${car.model}`)}
-                            <button type="button" class="card-menu-btn" data-car-menu="${car.id}" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">
-                                <i class="fas fa-ellipsis-h"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                <div class="car-details">
-                    <div class="car-header">
-                        <div>
-                            <h3 class="car-title">${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}</h3>
-                            <div class="car-subcode">${escapeHtml(car.stockCode)} · ${escapeHtml(car.origin)}</div>
-                        </div>
-                        <div class="car-price" data-odo-price="${car.price}"></div>
-                    </div>
-                    <div class="car-specs">
-                        <div class="car-spec"><i class="fas fa-tachometer-alt"></i><span>${escapeHtml(car.mileage)}</span></div>
-                        <div class="car-spec"><i class="fas fa-cog"></i><span>${escapeHtml(car.transmission)}</span></div>
-                        <div class="car-spec"><i class="fas fa-gas-pump"></i><span>${escapeHtml(car.fuel)}</span></div>
-                        <div class="car-spec"><i class="fas fa-shield-halved"></i><span>Warranty details unverified</span></div>
-                    </div>
-                    <p class="car-description">${escapeHtml(car.description)}</p>
-                    <div class="car-footer-meta">
-                        ${M.renderAvatarFanOut(car.team, { small: true, label: 'Assigned specialists' })}
-                        <span class="tag-chip">${escapeHtml(car.availabilityLabel || 'Sample listing')}</span>
-                    </div>
-                    <div class="car-card-actions">
-                        <button type="button" class="btn-inquire" data-open-car="${car.id}"><i class="fas fa-eye"></i><span>View Specs</span></button>
-                        <button type="button" class="btn btn-primary btn-sm" data-customize-car="${car.id}">
-                            <i class="fas fa-wand-magic-sparkles"></i><span>Customize &amp; Add to Cart</span>
-                        </button>
-                    </div>
-                </div>`;
-
-            carsGrid.appendChild(card);
-
-            M.renderOdometer(card.querySelector('[data-odo-price]'), car.priceOnRequest ? 'Price on request' : formatPrice(car.price));
-
-            // Liquid heart (#10)
-            const heartBtn = card.querySelector('[data-heart-btn]');
-            heartBtn?.addEventListener('click', () => toggleWishlist(wishKey, `${car.year} ${car.make} ${car.model}`, heartBtn));
-
-            // Origin-aware ••• menu (#7)
-            const menuBtn = card.querySelector('[data-car-menu]');
-            menuBtn?.addEventListener('click', () => {
-                M.openOriginMenu(menuBtn, [
-                    { label: 'Compare Specs', icon: 'fas fa-code-compare', onClick: () => compareItem(`${car.year} ${car.make} ${car.model}`, `${car.mileage} · ${car.engine}`) },
-                    { label: 'Share Spec Sheet', icon: 'fas fa-share-nodes', onClick: () => shareSpecSheet(`${car.year} ${car.make} ${car.model}`, car.stockCode) },
-                    { label: 'Download Invoice', icon: 'fas fa-file-arrow-down', onClick: () => downloadInvoice(`${car.year} ${car.make} ${car.model}`, car.stockCode, car.price) },
-                    { label: 'Load in Calculator', icon: 'fas fa-calculator', onClick: () => selectCarForCalculator(car) },
-                    { separator: true },
-                    { label: 'Hide from View', icon: 'fas fa-trash-alt', danger: true, onClick: () => removeCarCardPreview(card, car) }
-                ]);
-            });
-
-            card.querySelector('[data-open-car]')?.addEventListener('click', () => openDetailDrawer('car', car.id));
-            card.querySelector('[data-customize-car]')?.addEventListener('click', () => addCarToCart(car.id));
-            card.querySelector('[data-inquire-car]')?.addEventListener('click', () => {
-                selectCarForCalculator(car);
-                inquireAboutCar(`${car.year} ${car.make} ${car.model}`);
-            });
-
-            if (withSkeleton) {
-                M.applySkeletonHandoff(card, 'card', 160 + (filteredCars.indexOf(car) % 3) * 70);
-            }
-        });
-    }
-
-    function removeCarCardPreview(cardEl, car) {
-        M.collapseAndRemove(cardEl, {
-            focusFallback: document.getElementById('makeFilter'),
-            onDone: () => {
-                toast.push({
-                    title: 'Listing hidden',
-                    desc: `${car.year} ${car.make} ${car.model} removed from view.`,
-                    type: 'warning',
-                    onUndo: () => {
-                        filterCars(false);
-                        toast.push({ title: 'Listing restored', desc: `${car.make} ${car.model} is back.`, type: 'success' });
-                    }
-                });
-            }
-        });
-    }
-
-    function filterCars(withSkeleton = true) {
-        const makeVal = document.getElementById('makeFilter').value;
-        const priceBracket = document.getElementById('priceFilter').value;
-        const yearVal = document.getElementById('yearFilter').value;
-        const sortVal = document.getElementById('carSortFilter').value;
-        const inStockOnly = document.getElementById('carInStockToggle').checked;
-        const warrantyOnly = document.getElementById('carWarrantyToggle').checked;
-        const refubOnly = document.getElementById('carConditionToggle').checked;
-        const maxPrice = Number(document.getElementById('carMaxPriceSlider').value || 1600000);
-        const maxMileage = Number(document.getElementById('carMaxMileageSlider').value || 100000);
-
-        let filtered = state.cars.filter((car) => {
-            if (makeVal !== 'all' && car.make !== makeVal) return false;
-            if (car.price > 0 && priceBracket === '0-600000' && car.price >= 600000) return false;
-            if (car.price > 0 && priceBracket === '600000-900000' && (car.price < 600000 || car.price > 900000)) return false;
-            if (car.price > 0 && priceBracket === '900000-1300000' && (car.price < 900000 || car.price > 1300000)) return false;
-            if (car.price > 0 && priceBracket === '1300000+' && car.price <= 1300000) return false;
-            if (yearVal === '2021-2024' && (car.year < 2021 || car.year > 2024)) return false;
-            if (yearVal === '2025-2026' && (car.year < 2025 || car.year > 2026)) return false;
-            if (yearVal === '2018-2020' && (car.year < 2018 || car.year > 2020)) return false;
-            if (yearVal === '2015-2017' && (car.year < 2015 || car.year > 2017)) return false;
-            if (yearVal === '2012-2014' && (car.year < 2012 || car.year > 2014)) return false;
-            if (inStockOnly && !car.inStock) return false;
-            if (warrantyOnly && !car.warranty) return false;
-            if (refubOnly && car.condition !== 'Refurbished') return false;
-            if (car.price > 0 && car.price > maxPrice) return false;
-            if (car.mileageNum > maxMileage) return false;
-            return true;
-        });
-
-        if (sortVal === 'price-asc' || sortVal === 'price-desc') {
-            filtered.sort((a, b) => {
-                if (!!a.priceOnRequest !== !!b.priceOnRequest) return a.priceOnRequest ? 1 : -1;
-                return sortVal === 'price-asc' ? a.price - b.price : b.price - a.price;
-            });
-        }
-        else if (sortVal === 'mileage-asc') filtered.sort((a, b) => a.mileageNum - b.mileageNum);
-
-        displayCars(filtered, withSkeleton);
-    }
-
-    function inquireAboutCar(carName) {
-        const finderInput = document.getElementById('finderVehicleInput');
-        if (finderInput) finderInput.value = carName;
-        document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        setTimeout(() => finderInput?.focus(), 550);
-    }
-    window.inquireAboutCar = inquireAboutCar;
-
-    /* ------------------------------------------------------------------------
-       Parts Catalog Grid + Filters (#1, #3, #4, #5, #7, #9, #10, #12, #15)
-       ------------------------------------------------------------------------ */
-    function filterParts(withSkeleton = true) {
-        const inStockOnly = document.getElementById('partInStockToggle').checked;
-        const oemOnly = document.getElementById('partOemToggle').checked;
-        const newOnly = document.getElementById('partNewOnlyToggle').checked;
-        const warrantyOnly = document.getElementById('partWarrantyToggle').checked;
-        const vehicleVal = document.getElementById('partVehicleFilter').value;
-        const sortVal = document.getElementById('partSortFilter').value;
-        const maxPrice = Number(document.getElementById('partMaxPriceSlider').value || 70000);
-
-        let list = state.parts.filter((p) => {
-            if (state.partCategory !== 'all' && p.category !== state.partCategory) return false;
-            if (state.partCondition !== 'all' && p.condition !== state.partCondition) return false;
-            if (inStockOnly && !p.inStock) return false;
-            if (oemOnly && p.oemType !== 'OEM') return false;
-            if (newOnly && p.condition !== 'New') return false;
-            if (warrantyOnly && !p.warranty) return false;
-            if (vehicleVal !== 'all' && !p.fits.includes(vehicleVal)) return false;
-            if (p.price > maxPrice) return false;
-            return true;
-        });
-
-        if (sortVal === 'price-asc') list.sort((a, b) => a.price - b.price);
-        else if (sortVal === 'price-desc') list.sort((a, b) => b.price - a.price);
-        else if (sortVal === 'stock-desc') list.sort((a, b) => b.stockCount - a.stockCount);
-
-        renderPartsGrid(list, withSkeleton);
-    }
-
-    function renderPartsGrid(list, withSkeleton = true) {
-        const grid = document.getElementById('partsGrid');
-        if (!grid) return;
-        grid.innerHTML = '';
-
-        if (!list.length) {
-            grid.innerHTML = `<div class="desk-empty" style="grid-column:1/-1;">No parts match these filters. Clear a toggle or adjust the price ceiling.</div>`;
-            return;
-        }
-
-        list.forEach((part, idx) => {
-            const liked = state.wishlist.has(part.id);
-            const stockClass = !part.quoteOnly && part.stockCount === 0 ? 'stock-pill--out' : part.stockCount <= 4 ? 'stock-pill--low' : '';
-            const stockLabel = part.quoteOnly ? 'VIN quote' : 'Sample listing';
-
-            const card = document.createElement('article');
-            card.className = 'part-card';
-            card.innerHTML = `
-                <div class="part-visual">
-                    ${D.partSchematicSvg(part.schema, '#00C8F0')}
-                    <div class="car-card-topbar">
-                        <span class="car-badge">${escapeHtml(part.make || part.oemType)} · sample reference</span>
-                        <div class="car-top-actions">
-                            ${M.renderLiquidHeart(liked, `Shortlist ${part.name}`)}
-                            <button type="button" class="card-menu-btn" data-part-menu="${part.id}" aria-label="Part actions" aria-haspopup="menu" aria-expanded="false">
-                                <i class="fas fa-ellipsis-h"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                <div class="part-body">
-                    <div class="part-oem-row">
-                        <span class="part-oem">${escapeHtml(part.oem)}</span>
-                        <span class="stock-pill ${stockClass}" data-stock-odo="${part.id}">${escapeHtml(stockLabel)}</span>
-                    </div>
-                    <h3 class="part-title">${escapeHtml(part.name)}</h3>
-                    <div class="part-fit-tags">
-                        ${part.fits.map((f) => `<span class="tag-chip">${escapeHtml(f)}</span>`).join('')}
-                        ${part.warranty ? '<span class="tag-chip">Warranty</span>' : ''}
-                    </div>
-                    <div class="part-suppliers-row">
-                        <span>OEM source requested</span>
-                        ${M.renderAvatarFanOut(part.suppliers, { small: true, label: 'Supplier brands' })}
-                    </div>
-                    <div class="part-footer">
-                        <div class="part-price" data-part-price></div>
-                        <button type="button" class="btn btn-primary btn-sm" data-order-part="${part.id}" data-motion="magnetic" data-mag-strength="0.2" data-mag-inner="0.14" ${part.stockCount === 0 && !part.quoteOnly ? 'disabled' : ''}>
-                            <span class="m-magnetic-inner">
-                                <i class="fas fa-cart-plus"></i>
-                                <span>${part.quoteOnly ? 'Add to Quote' : part.stockCount === 0 ? 'Restocking' : 'Order Part'}</span>
-                            </span>
-                        </button>
-                    </div>
-                </div>`;
-
-            grid.appendChild(card);
-
-            M.renderOdometer(card.querySelector('[data-part-price]'), part.quoteOnly ? 'Quote after VIN check' : formatPrice(part.price));
-
-            card.querySelector('[data-heart-btn]')?.addEventListener('click', (e) => {
-                toggleWishlist(part.id, part.name, e.currentTarget);
-            });
-
-            card.querySelector('[data-part-menu]')?.addEventListener('click', (e) => {
-                const trig = e.currentTarget;
-                M.openOriginMenu(trig, [
-                    { label: 'Inspect Part Details', icon: 'fas fa-circle-info', onClick: () => openDetailDrawer('part', part.id) },
-                    { label: 'Compare Part', icon: 'fas fa-code-compare', onClick: () => compareItem(part.name, `${part.oem} · ${formatPrice(part.price)}`) },
-                    { label: 'Share Spec Sheet', icon: 'fas fa-share-nodes', onClick: () => shareSpecSheet(part.name, part.oem) },
-                    { label: 'Download Invoice', icon: 'fas fa-file-arrow-down', onClick: () => downloadInvoice(part.name, part.oem, part.price) },
-                    { separator: true },
-                    { label: 'Add to Saved Build', icon: 'fas fa-wrench', onClick: () => addPartToBuild(part) }
-                ]);
-            });
-
-            card.querySelector('[data-order-part]')?.addEventListener('click', () => addToCart(part.id));
-
-            if (withSkeleton) {
-                M.applySkeletonHandoff(card, 'part-card', 150 + (idx % 3) * 65);
-            }
-        });
-
-        M.initMagneticButtons(grid);
-    }
-
-    function addPartToBuild(part) {
-                state.buildList.push({
-            id: `B-${Date.now()}`,
-            title: part.name,
-            oem: part.oem,
-            stage: 'Queued · Awaiting Bay',
-            price: part.price,
-            highValue: part.highValue || part.price >= HIGH_VALUE_THRESHOLD
-        });
-        renderBuildList();
-        persistYardState().catch(reportYardSaveError);
-        toast.push({ title: 'Added to Saved Build', desc: `${part.name} queued for installation.`, type: 'success' });
-    }
-
-    /* ------------------------------------------------------------------------
-       Wishlist / Liquid Heart (#10)
-       ------------------------------------------------------------------------ */
-    function toggleWishlist(key, label, btnEl) {
-        wishlistTouched = true;
-        const adding = !state.wishlist.has(key);
-        if (adding) state.wishlist.add(key);
-        else state.wishlist.delete(key);
-
-        M.setHeartState(btnEl, adding, true);
-        updateHeaderCounts();
-        renderWishlistRows();
-        persistWishlist();
-
-        toast.push({
-            title: adding ? 'Saved to shortlist' : 'Removed from shortlist',
-            desc: label,
-            type: adding ? 'success' : 'info'
-        });
-    }
-
-    /* ------------------------------------------------------------------------
-       Quote / Cart Drawer (#2, #6, #12, #18, #20)
-       ------------------------------------------------------------------------ */
-    function customizationOptionsFor(car) {
-        const makeKits = {
-            Toyota: ['TRD-style aero package', 'Modellista-style body kit', 'Locally fitted lip & spoiler set'],
-            Nissan: ['NISMO-style aero package', 'Locally fitted lip & spoiler set'],
-            Honda: ['Modulo-style aero package', 'Locally fitted lip & spoiler set'],
-            Mazda: ['Mazda accessory-style aero', 'Locally fitted lip & spoiler set'],
-            Subaru: ['STI-style aero package', 'Locally fitted lip & spoiler set'],
-            Lexus: ['F SPORT-style exterior package', 'Locally fitted lip & spoiler set'],
-            'Mercedes-Benz': ['AMG-style exterior package', 'Locally fitted lip & spoiler set'],
-            Audi: ['S line-style exterior package', 'Locally fitted lip & spoiler set'],
-            BMW: ['M Sport-style aero package', 'Locally fitted lip & spoiler set'],
-            'Land Rover': ['Black exterior styling pack', 'Locally fitted running boards & trim'],
-            Volkswagen: ['R-Line-style exterior package', 'Locally fitted lip & spoiler set']
-        };
-        const kits = makeKits[car.make] || ['Model-specific local body kit'];
+    function pseudoVehicle(item) {
+        var v = vehicleForSlug(item.vehicleSlug);
+        if (v) return v;
         return {
-            ambientLight: [
-                { name: 'Off', hex: '#64748b' },
-                { name: 'Ice blue', hex: '#38bdf8' },
-                { name: 'Graphite', hex: '#525C68' },
-                { name: 'Warm amber', hex: '#f59e0b' },
-                { name: 'Red', hex: '#ef4444' }
-            ],
-            seatStyle: [{ name: 'Factory seats' }, { name: 'Sport bucket seats' }],
-            seatMaterial: [{ name: 'Factory material' }, { name: 'Leather' }, { name: 'Fabric' }, { name: 'Alcantara / suede' }],
-            seatColor: [
-                { name: 'Black', hex: '#1e293b' },
-                { name: 'Saddle tan', hex: '#9a5b32' },
-                { name: 'Cream', hex: '#e7dcc8' },
-                { name: 'Burgundy', hex: '#7f1d3f' },
-                { name: 'Grey', hex: '#64748b' }
-            ],
-            screen: [{ name: 'Factory screen' }, { name: '10-inch infotainment upgrade' }, { name: '12-inch infotainment upgrade' }],
-            bodyKit: [{ name: 'Factory exterior' }].concat(kits.map((name) => ({ name }))),
-            wheels: [{ name: 'Factory wheels' }, { name: '18-inch sport alloys' }, { name: '20-inch sport alloys' }],
-            wrap: [
-                { name: 'Factory paint', hex: '#e2e8f0' },
-                { name: 'Satin black wrap', hex: '#171717' },
-                { name: 'Deep blue wrap', hex: '#1e3a8a' },
-                { name: 'Pearl white wrap', hex: '#f8fafc' },
-                { name: 'British racing green wrap', hex: '#14532d' }
-            ]
+            slug: item.vehicleSlug || item.id, make: item.make, model: item.model,
+            yearLabel: item.yearLabel || item.year || '', vehicleClass: item.vehicleClass || 'sedan',
+            silhouette: item.silhouette || 'sedan', powertrain: item.powertrain || 'ICE',
+            factoryColorHex: item.factoryColorHex || '#1E232A', scenes: ['city', 'suburban', 'countryside', 'highway', 'coastal']
         };
     }
 
-    function customizationGroup(key, title, options, selected, swatches = false) {
-        const className = swatches ? 'custom-swatch-btn' : 'custom-opt-btn';
-        const hostClass = swatches ? 'custom-swatch-row' : 'custom-option-grid';
-        return `<div>
-            <div class="custom-group-title">${escapeHtml(title)} <span class="custom-opt-sub">Local availability &amp; fitment quoted</span></div>
-            <div class="${hostClass}">
-                ${options.map((option) => {
-                    const active = selected && selected.name === option.name;
-                    return `<button type="button" class="${className}${active ? ' is-selected' : ''}" data-custom-key="${key}" data-custom-name="${escapeHtml(option.name)}" data-custom-hex="${option.hex || ''}" aria-pressed="${active ? 'true' : 'false'}">
-                        ${swatches ? `<span class="custom-swatch-circle" style="background:${escapeHtml(option.hex || '#64748b')};"></span>` : ''}
-                        <span>${escapeHtml(option.name)}</span>
-                        ${swatches ? '' : '<span class="custom-opt-price">Quote after fitment</span>'}
-                    </button>`;
-                }).join('')}
-            </div>
-        </div>`;
+    /* --------------------------- Stats + hero ---------------------------- */
+    (function initHeroStats() {
+        var sold = document.getElementById('statCarsSold');
+        if (sold && FLEET.vehicles) sold.textContent = String(FLEET.vehicles.length || 326);
+        var inStock = document.getElementById('statPartsInStock');
+        if (inStock && D.parts) {
+            var n = D.parts.filter(function (p) { return p.stock > 0; }).length;
+            inStock.textContent = String(n || D.parts.length);
+        }
+        if (window.NyumbaHomeHero && window.NyumbaHomeHero.refreshMatchedCount) window.NyumbaHomeHero.refreshMatchedCount();
+    })();
+
+    /* --------------------------- Drawers --------------------------------- */
+    var backdrop = document.getElementById('drawerBackdrop');
+    var cartDrawer = document.getElementById('cartDrawer');
+    var detailDrawer = document.getElementById('detailDrawer');
+    var detailStage = null;
+
+    function openDrawer(drawer) {
+        if (backdrop) backdrop.classList.add('is-open');
+        if (drawer) drawer.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+        var closeBtn = drawer ? drawer.querySelector('[data-close-drawer], .icon-btn') : null;
+        if (closeBtn) closeBtn.focus();
+    }
+    function closeDrawers() {
+        [cartDrawer, detailDrawer].forEach(function (d) { if (d) d.classList.remove('is-open'); });
+        if (backdrop) backdrop.classList.remove('is-open');
+        document.body.style.overflow = '';
+        if (detailStage) { destroyStage(detailStage); detailStage = null; }
+    }
+    if (backdrop) backdrop.addEventListener('click', closeDrawers);
+    $all('[data-close-drawer]').forEach(function (b) { b.addEventListener('click', closeDrawers); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeDrawers(); });
+
+    function openDetail(title, bodyHtml, footHtml) {
+        var t = document.getElementById('detailDrawerTitle');
+        var b = document.getElementById('detailDrawerBody');
+        var f = document.getElementById('detailDrawerFoot');
+        if (detailStage) { destroyStage(detailStage); detailStage = null; }
+        if (t) t.textContent = title || 'Details';
+        if (b) b.innerHTML = bodyHtml || '';
+        if (f) f.innerHTML = footHtml || '';
+        openDrawer(detailDrawer);
+        return b;
     }
 
-    function renderCustomizationStudio(car) {
-        const options = customizationOptionsFor(car);
-        const selected = state.customization;
-        const wrapColor = selected.wrap.hex || '#e2e8f0';
-        const ambientColor = selected.ambientLight.hex || '#64748b';
-        return `<section class="custom-section" id="cartCustomizationSection" aria-labelledby="cartCustomizationTitle">
-            <div class="section-badge">CUSTOMIZATION</div>
-            <h4 id="cartCustomizationTitle" class="section-title" style="font-size:1.35rem;margin:6px 0;">Build your ${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}</h4>
-            <p class="section-subtitle" style="font-size:0.82rem;margin-bottom:16px;">Configure interior and exterior options before sending your purchase request. Fitment, local supply, and final prices are confirmed by the team.</p>
-            <div class="custom-studio-grid">
-                <div class="custom-stage">
-                    <div class="custom-stage-header"><strong>Build preview</strong><span class="desk-hint">${escapeHtml(car.modelCode || car.model)} · Reference image</span></div>
-                    <div class="custom-preview-viewport" style="--wrap-tint:${escapeHtml(wrapColor)};--wrap-opacity:${selected.wrap.name === 'Factory paint' ? '0' : '0.22'};--ambient-color:${escapeHtml(ambientColor)};--ambient-glow:${escapeHtml(ambientColor)};">
-                        <img id="customPreviewImage" src="${car.image}" alt="${escapeHtml(car.year + ' ' + car.make + ' ' + car.model + ' exterior reference')}" onerror="this.style.display='none';">
-                        <div class="custom-wrap-tint"></div><div class="custom-ambient-overlay"></div><div class="custom-ambient-strip"></div>
-                        <div class="custom-hud-bar">
-                            <span class="custom-hud-chip"><span class="custom-hud-dot" style="background:${escapeHtml(wrapColor)}"></span>${escapeHtml(selected.wrap.name)}</span>
-                            <span class="custom-hud-chip">${escapeHtml(selected.bodyKit.name)}</span>
-                        </div>
-                    </div>
-                    <div class="custom-stage-thumbs">
-                        <button type="button" class="custom-thumb-card" data-custom-view="images/custom_interior_cockpit_1797942171299.jpg" data-view-label="Interior style reference">
-                            <img src="images/custom_interior_cockpit_1797942171299.jpg" alt="Interior customization style reference"><span class="custom-thumb-label">Interior reference</span>
-                        </button>
-                        <button type="button" class="custom-thumb-card" data-custom-view="images/custom_bucket_seats_1797942181457.jpg" data-view-label="Bucket seat style reference">
-                            <img src="images/custom_bucket_seats_1797942181457.jpg" alt="Bucket seat style reference"><span class="custom-thumb-label">Seat reference</span>
-                        </button>
-                        <button type="button" class="custom-thumb-card" data-custom-view="images/custom_exterior_bodykit_1797942192213.jpg" data-view-label="Body kit style reference">
-                            <img src="images/custom_exterior_bodykit_1797942192213.jpg" alt="Exterior body kit style reference"><span class="custom-thumb-label">Body kit reference</span>
-                        </button>
-                    </div>
-                    <p class="desk-hint" style="padding:0 16px 14px;">Reference photos illustrate style only; final parts and fitment are confirmed for this exact vehicle.</p>
-                </div>
-                <div class="custom-controls-panel">
-                    <div class="custom-group-title">Interior</div>
-                    ${customizationGroup('ambientLight', 'Ambient lighting', options.ambientLight, selected.ambientLight, true)}
-                    ${customizationGroup('seatStyle', 'Seat style', options.seatStyle, selected.seatStyle)}
-                    ${customizationGroup('seatMaterial', 'Seat material', options.seatMaterial, selected.seatMaterial)}
-                    ${customizationGroup('seatColor', 'Seat colour', options.seatColor, selected.seatColor, true)}
-                    ${customizationGroup('screen', 'Infotainment screen', options.screen, selected.screen)}
-                    <div class="custom-group-title">Exterior · NFS-inspired street styling</div>
-                    ${customizationGroup('bodyKit', `${car.make}-specific body kit`, options.bodyKit, selected.bodyKit)}
-                    ${customizationGroup('wheels', 'Wheels', options.wheels, selected.wheels)}
-                    ${customizationGroup('wrap', 'Paint / wrap colour', options.wrap, selected.wrap, true)}
-                    <div class="custom-price-box">
-                        <div class="custom-price-line"><span>Vehicle</span><strong>${car.priceOnRequest ? 'Price on request' : formatPrice(car.price)}</strong></div>
-                        <div class="custom-price-line"><span>Selected upgrades</span><strong>Priced after fitment &amp; local availability check</strong></div>
-                        <div class="custom-price-line custom-price-line--total"><span>Final purchase quote</span><strong>Confirmed by the team</strong></div>
-                    </div>
-                </div>
-            </div>
-        </section>`;
+    /* --------------------------- Wishlist heart -------------------------- */
+    function heartHtml(id) {
+        var on = STORE && STORE.isWishlist(id);
+        return '<button type="button" class="btn btn-ghost icon-toggle-btn" data-action="wishlist" data-id="' + esc(id) + '" aria-pressed="' + !!on + '" aria-label="Save to shortlist"><i class="fas fa-heart" style="color:' + (on ? 'var(--danger)' : 'inherit') + '"></i></button>';
+    }
+    function paintHearts() {
+        if (!STORE) return;
+        $all('[data-action="wishlist"]').forEach(function (btn) {
+            var on = STORE.isWishlist(btn.getAttribute('data-id'));
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            var icon = btn.querySelector('i');
+            if (icon) icon.style.color = on ? 'var(--danger)' : 'inherit';
+        });
     }
 
-    function addCarToCart(carId) {
-        const car = state.cars.find((item) => item.id === Number(carId));
-        if (!car) return;
-        state.vehicleCart = car;
-        state.customization = defaultCustomization();
-        renderCartDrawer();
-        openDrawer('cartDrawer');
-        toast.push({ title: 'Vehicle added to cart', desc: `${car.year} ${car.make} ${car.model} · Customize before requesting a quote.`, type: 'success' });
+    /* --------------------------- Featured vehicles ----------------------- */
+    function renderArrivals() {
+        var track = document.getElementById('arrivalsTrack');
+        if (!track) return;
+        destroyStagesIn(track);
+        var featured = [];
+        (FLEET.regions || []).forEach(function (r) {
+            var v = FLEET.flagshipOf(r.slug);
+            if (v) featured.push(v);
+        });
+        if (!featured.length) featured = (FLEET.vehicles || []).slice(0, 12);
+        track.innerHTML = featured.map(function (v) {
+            var region = FLEET.getRegion ? FLEET.getRegion(v.region) : null;
+            return '<article class="showcase-card">' +
+                '<div class="sc-stage">' + stageMediaHtml(v, 'data-mini-scene="' + esc(v.slug) + '"') + '</div>' +
+                '<div class="sc-body"><div class="sc-make">' + esc(v.make) + ' · ' + esc(region ? region.name : v.region) + '</div>' +
+                '<div class="sc-model">' + esc(v.model) + '</div>' +
+                '<div class="sc-meta"><span>' + esc(v.yearLabel) + '</span><span>' + esc(v.powertrain) + '</span><span>' + esc(v.specs && v.specs.power || '') + '</span></div></div>' +
+                '<div class="sc-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="view-vehicle" data-slug="' + esc(v.slug) + '">Inspect</button>' + heartHtml(v.slug) + '</div>' +
+                '</article>';
+        }).join('');
+        $all('canvas[data-mini-scene]', track).forEach(function (cv) {
+            miniScene(cv, vehicleForSlug(cv.getAttribute('data-mini-scene')));
+        });
+        if (window.NyumbaInitCarousels) window.NyumbaInitCarousels(document);
     }
 
-    function addToCart(partId) {
-        const part = state.parts.find((p) => p.id === partId);
-        if (!part || (!part.quoteOnly && part.stockCount <= 0)) return;
+    /* --------------------------- Inventory ------------------------------- */
+    var invState = { make: 'all', price: 'all', year: 'all', sort: 'featured', inStock: false, warranty: false, refurbished: false, maxPrice: 1600000, maxMileage: 100000 };
+    function invFiltered() {
+        var list = (D.inventory || []).slice();
+        list = list.filter(function (item) {
+            if (invState.make !== 'all' && item.make !== invState.make) return false;
+            if (invState.inStock && !item.inStock) return false;
+            if (invState.warranty && !item.warranty) return false;
+            if (invState.refurbished && item.condition === 'New') return false;
+            if (item.price > invState.maxPrice) return false;
+            if (item.mileage > invState.maxMileage) return false;
+            if (invState.price !== 'all') {
+                if (invState.price === '1300000+') { if (item.price < 1300000) return false; }
+                else { var p = invState.price.split('-'); if (item.price < +p[0] || item.price > +p[1]) return false; }
+            }
+            if (invState.year !== 'all') {
+                var y = invState.year.split('-').map(Number);
+                var yr = item.year || parseInt(item.yearLabel, 10) || 0;
+                if (yr < y[0] || yr > y[1]) return false;
+            }
+            return true;
+        });
+        if (invState.sort === 'price-asc') list.sort(function (a, b) { return a.price - b.price; });
+        if (invState.sort === 'price-desc') list.sort(function (a, b) { return b.price - a.price; });
+        if (invState.sort === 'mileage-asc') list.sort(function (a, b) { return a.mileage - b.mileage; });
+        return list;
+    }
+    function stockBadge(on, label) {
+        return '<span class="badge ' + (on ? 'badge--ok' : 'badge--out') + '"><span class="dot ' + (on ? 'dot--ok' : 'dot--out') + '"></span>' + label + '</span>';
+    }
+    function renderInventory() {
+        var grid = document.getElementById('carsGrid');
+        if (!grid) return;
+        destroyStagesIn(grid);
+        var list = invFiltered();
+        if (!list.length) {
+            grid.innerHTML = '<div class="car-empty" style="grid-column:1/-1;text-align:center;padding:48px;border:1px dashed var(--rule-strong);border-radius:var(--r-card);color:var(--graphite-muted);font-family:var(--font-mono)">No sample vehicles match those filters. Widen the budget or mileage.</div>';
+            return;
+        }
+        grid.innerHTML = list.map(function (item) {
+            return '<article class="inv-card">' +
+                '<div class="inv-stage">' + stageMediaHtml(vehicleForSlug(item.vehicleSlug), 'data-inv-scene="' + esc(item.vehicleSlug) + '"', item.make + ' ' + item.model) + '</div>' +
+                '<div class="inv-body"><div class="inv-make">' + esc(item.make) + '</div>' +
+                '<div class="inv-model">' + esc(item.model) + ' <span class="mono-sm">' + esc(item.yearLabel) + '</span></div>' +
+                '<div class="inv-meta"><span>' + esc(item.condition) + '</span><span>' + M.formatNum(item.mileage) + ' km</span><span>' + esc(item.region || '') + '</span></div>' +
+                '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px">' + stockBadge(item.inStock, item.inStock ? 'Sample available' : 'Awaiting stock') +
+                (item.warranty ? '<span class="badge badge--cyan">Sample warranty</span>' : '') + '</div></div>' +
+                '<div class="inv-foot"><span class="inv-price">' + ksh(item.price) + '</span><span class="badge">' + esc(item.id) + '</span></div>' +
+                '<div class="inv-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="view-inventory" data-slug="' + esc(item.vehicleSlug) + '">Details</button>' +
+                '<button type="button" class="btn btn-primary btn-sm" data-action="reserve" data-slug="' + esc(item.vehicleSlug) + '">Reserve</button>' + heartHtml(item.vehicleSlug) + '</div>' +
+                '</article>';
+        }).join('');
+        $all('canvas[data-inv-scene]', grid).forEach(function (cv) {
+            miniScene(cv, vehicleForSlug(cv.getAttribute('data-inv-scene')));
+        });
+        paintHearts();
+    }
+    function bindInventoryFilters() {
+        var make = document.getElementById('makeFilter');
+        if (make) {
+            var seen = {};
+            (D.inventory || []).forEach(function (i) { seen[i.make] = true; });
+            Object.keys(seen).sort().forEach(function (mk) {
+                if (!make.querySelector('option[value="' + mk + '"]')) {
+                    var o = document.createElement('option'); o.value = mk; o.textContent = mk; make.appendChild(o);
+                }
+            });
+            make.addEventListener('change', function () { invState.make = make.value; renderInventory(); });
+        }
+        var price = document.getElementById('priceFilter');
+        if (price) price.addEventListener('change', function () { invState.price = price.value; renderInventory(); });
+        var year = document.getElementById('yearFilter');
+        if (year) year.addEventListener('change', function () { invState.year = year.value; renderInventory(); });
+        var sort = document.getElementById('carSortFilter');
+        if (sort) sort.addEventListener('change', function () { invState.sort = sort.value; renderInventory(); });
+        [['carInStockToggle', 'inStock'], ['carWarrantyToggle', 'warranty'], ['carConditionToggle', 'refurbished']].forEach(function (pair) {
+            var el = document.getElementById(pair[0]);
+            if (el) el.addEventListener('change', function () { invState[pair[1]] = el.checked; renderInventory(); });
+        });
+        if (M) {
+            M.bindSlider(document.getElementById('carMaxPriceSlider'), function (v) { return ksh(v); }, function (v) { invState.maxPrice = v; renderInventory(); });
+            M.bindSlider(document.getElementById('carMaxMileageSlider'), function (v) { return M.formatNum(v) + ' km'; }, function (v) { invState.maxMileage = v; renderInventory(); });
+        }
+    }
 
-        const existing = state.cart.find((c) => c.id === partId);
-        if (existing) {
-            if (!part.quoteOnly && existing.qty >= part.stockCount) {
-                toast.push({ title: 'Demo quantity limit reached', desc: 'This sample item cannot be added again.', type: 'warning' });
+    /* --------------------------- Parts catalogue ------------------------- */
+    var partState = { category: 'all', condition: 'all', inStock: false, oem: false, newOnly: false, warranty: false, vehicle: 'all', sort: 'featured', maxPrice: 70000 };
+    function partIcon(part) {
+        var tags = (part.fitmentTags || []).join(' ');
+        if (tags.indexOf('brake') !== -1) return 'fa-compact-disc';
+        if (tags.indexOf('suspension') !== -1) return 'fa-compress-arrows-alt';
+        if (tags.indexOf('ev') !== -1) return 'fa-battery-full';
+        if (tags.indexOf('lighting') !== -1) return 'fa-lightbulb';
+        if (tags.indexOf('filter') !== -1) return 'fa-filter';
+        if (tags.indexOf('transmission') !== -1) return 'fa-gears';
+        if (tags.indexOf('electrical') !== -1) return 'fa-bolt';
+        if (tags.indexOf('body') !== -1) return 'fa-car-side';
+        if (tags.indexOf('cooling') !== -1) return 'fa-temperature-low';
+        return 'fa-gears';
+    }
+    function partsFiltered() {
+        var list = (D.parts || []).slice();
+        list = list.filter(function (p) {
+            if (partState.category !== 'all' && p.category !== partState.category) return false;
+            if (partState.condition !== 'all' && p.condition !== partState.condition) return false;
+            if (partState.inStock && !(p.stock > 0)) return false;
+            if (partState.oem && p.oem !== 'OEM') return false;
+            if (partState.newOnly && p.condition !== 'New') return false;
+            if (partState.warranty && !p.warranty) return false;
+            if (p.price > partState.maxPrice) return false;
+            if (partState.vehicle !== 'all') {
+                var v = vehicleForSlug(partState.vehicle);
+                if (!v || (v.compatiblePartTags || []).indexOf(p.fitmentTags[0]) === -1) {
+                    if (!v || p.make !== v.make) return false;
+                }
+            }
+            return true;
+        });
+        if (partState.sort === 'price-asc') list.sort(function (a, b) { return a.price - b.price; });
+        if (partState.sort === 'price-desc') list.sort(function (a, b) { return b.price - a.price; });
+        if (partState.sort === 'stock-desc') list.sort(function (a, b) { return (b.stock || 0) - (a.stock || 0); });
+        return list;
+    }
+    function partCardHtml(part) {
+        var stockCls = part.stock > 20 ? 'badge--ok' : part.stock > 0 ? 'badge--low' : 'badge--out';
+        return '<article class="part-card">' +
+            '<div class="pc-plate"><i class="fas ' + partIcon(part) + '" aria-hidden="true"></i></div>' +
+            '<div class="pc-body"><span class="badge">' + esc(part.category) + '</span> <span class="badge badge--cyan">' + esc(part.oem) + '</span>' +
+            '<div class="pc-name">' + esc(part.name) + '</div>' +
+            '<div class="pc-meta">OEM ' + esc(part.oemCode || '—') + ' · ' + esc(part.id) + '</div>' +
+            '<p class="pc-desc">' + esc(part.desc || '') + '</p>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span class="badge ' + stockCls + '">' + part.stock + ' in stock</span>' +
+            '<span class="badge">' + esc(part.condition) + '</span>' + (part.warranty ? '<span class="badge badge--ok">Warranty</span>' : '') + '</div></div>' +
+            '<div class="pc-foot"><span class="pc-price">' + ksh(part.price) + '</span><span class="pc-meta">' + esc(part.make || '') + '</span></div>' +
+            '<div class="pc-actions"><button type="button" class="btn btn-primary btn-sm" data-action="add-cart" data-kind="part" data-id="' + esc(part.id) + '">Add to Quote</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="view-part" data-id="' + esc(part.id) + '">Details</button>' + heartHtml(part.id) + '</div>' +
+            '</article>';
+    }
+    function renderParts() {
+        var grid = document.getElementById('partsGrid');
+        if (!grid) return;
+        var list = partsFiltered();
+        grid.innerHTML = list.length ? list.map(partCardHtml).join('') :
+            '<div style="grid-column:1/-1;text-align:center;padding:44px;border:1px dashed var(--rule-strong);border-radius:var(--r-card);color:var(--graphite-muted);font-family:var(--font-mono)">No parts match those filters.</div>';
+        paintHearts();
+    }
+    function renderFeaturedParts() {
+        var track = document.getElementById('featuredPartsTrack');
+        if (!track) return;
+        var featured = (D.parts || []).slice().sort(function (a, b) {
+            var score = function (p) { return (p.category === 'Service Kits' ? 2 : 0) + (p.oem === 'OEM' ? 1 : 0); };
+            return score(b) - score(a) || b.price - a.price;
+        }).slice(0, 8);
+        track.innerHTML = featured.map(function (p) {
+            return '<div style="flex:0 0 280px">' + partCardHtml(p) + '</div>';
+        }).join('');
+        paintHearts();
+        if (window.NyumbaInitCarousels) window.NyumbaInitCarousels(document);
+    }
+    function bindPartFilters() {
+        var catTabs = document.getElementById('partsCategoryTabs');
+        if (catTabs && M) M.initPillTabs(catTabs, function (v) { partState.category = v; renderParts(); });
+        var condTabs = document.getElementById('partsConditionTabs');
+        if (condTabs && M) M.initPillTabs(condTabs, function (v) { partState.condition = v; renderParts(); });
+        [['partInStockToggle', 'inStock'], ['partOemToggle', 'oem'], ['partNewOnlyToggle', 'newOnly'], ['partWarrantyToggle', 'warranty']].forEach(function (pair) {
+            var el = document.getElementById(pair[0]);
+            if (el) el.addEventListener('change', function () { partState[pair[1]] = el.checked; renderParts(); });
+        });
+        var veh = document.getElementById('partVehicleFilter');
+        if (veh) {
+            (FLEET.vehicles || []).slice(0, 326).forEach(function (v) {
+                var o = document.createElement('option');
+                o.value = v.slug;
+                o.textContent = v.make + ' ' + v.model + ' (' + v.yearLabel + ')';
+                veh.appendChild(o);
+            });
+            veh.addEventListener('change', function () { partState.vehicle = veh.value; renderParts(); });
+        }
+        var sort = document.getElementById('partSortFilter');
+        if (sort) sort.addEventListener('change', function () { partState.sort = sort.value; renderParts(); });
+        if (M) M.bindSlider(document.getElementById('partMaxPriceSlider'), function (v) { return ksh(v); }, function (v) { partState.maxPrice = v; renderParts(); });
+    }
+
+    /* --------------------------- Detail drawer --------------------------- */
+    function findPart(id) {
+        var all = (D.parts || []).concat(D.additionals || []);
+        for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+        return null;
+    }
+    function specSheetUrl(title, ref) {
+        return 'spec-sheet.html?title=' + encodeURIComponent(title || '') + '&reference=' + encodeURIComponent(ref || '');
+    }
+    function openVehicleDetail(slug, invItem) {
+        var v = vehicleForSlug(slug);
+        if (!v) return;
+        var inv = invItem || null;
+        if (!inv) {
+            (D.inventory || []).forEach(function (i) { if (i.vehicleSlug === slug) inv = i; });
+        }
+        var price = inv ? inv.price : 0;
+        var parts = FIT ? FIT.matchParts(v, 6) : [];
+        var adds = FIT ? FIT.matchAdditionals(v, 4) : [];
+        var body =
+            '<div class="detail-stage">' + stageMediaHtml(v, 'data-detail-scene', v.make + ' ' + v.model) + '</div>' +
+            '<div class="d-meta">' + esc(v.make) + ' · ' + esc(v.model) + ' · ' + esc(v.yearLabel) + ' · ' + esc(v.country || v.region) + '</div>' +
+            '<p style="margin-top:10px">' + esc(v.summary || '') + '</p>' +
+            '<table class="kv-table">' +
+            '<tr><th>Engine</th><td>' + esc(v.specs && v.specs.engine || '—') + '</td></tr>' +
+            '<tr><th>Power</th><td>' + esc(v.specs && v.specs.power || '—') + '</td></tr>' +
+            '<tr><th>Transmission</th><td>' + esc(v.specs && v.specs.transmission || '—') + '</td></tr>' +
+            '<tr><th>Seats</th><td>' + esc(v.specs && v.specs.seats || '—') + '</td></tr>' +
+            '<tr><th>Class</th><td>' + esc(v.vehicleClass) + ' · ' + esc(v.powertrain) + ' · ' + esc(v.drivetrain || '') + '</td></tr>' +
+            (price ? '<tr><th>Sample price</th><td>' + ksh(price) + ' (demo — confirm live)</td></tr>' : '') +
+            '</table>' +
+            '<h4 style="margin:18px 0 8px">Matched parts (catalog reference)</h4>' +
+            (parts.length ? parts.map(function (p) {
+                return '<div class="mini-row"><div><div class="mr-name">' + esc(p.name) + '</div><div class="mr-meta">' + esc(p.oemCode || p.id) + ' · ' + ksh(p.price) + '</div></div>' +
+                    '<button type="button" class="btn btn-ghost btn-sm" data-action="add-cart" data-kind="part" data-id="' + esc(p.id) + '">Add</button></div>';
+            }).join('') : '<p class="d-meta">No catalog matches — request by VIN.</p>') +
+            '<h4 style="margin:16px 0 8px">Model additionals</h4>' +
+            (adds.length ? adds.map(function (a) {
+                return '<div class="mini-row"><div><div class="mr-name">' + esc(a.name) + '</div><div class="mr-meta">' + ksh(a.price) + ' · ' + esc(a.id) + '</div></div>' +
+                    '<button type="button" class="btn btn-ghost btn-sm" data-action="add-cart" data-kind="additional" data-id="' + esc(a.id) + '">Add</button></div>';
+            }).join('') : '<p class="d-meta">No additionals listed for this model.</p>');
+        var foot =
+            '<div class="d-actions">' +
+            '<button type="button" class="btn btn-primary" data-action="add-cart-vehicle" data-slug="' + esc(v.slug) + '">Add Vehicle Request</button>' +
+            '<button type="button" class="btn btn-ghost" data-action="wishlist" data-id="' + esc(v.slug) + '">Shortlist</button>' +
+            '<a class="btn btn-ghost" href="' + specSheetUrl(v.make + ' ' + v.model + ' ' + v.yearLabel, v.id) + '">Spec Sheet</a>' +
+            '</div>';
+        var el = openDetail(v.make + ' ' + v.model, body, foot);
+        var cv = el.querySelector('[data-detail-scene]');
+        if (cv) {
+            detailStage = miniScene(cv, v);
+            if (detailStage && window.SceneBudget && window.SceneBudget.prioritize) window.SceneBudget.prioritize(detailStage);
+        }
+        paintHearts();
+    }
+    function openPartDetail(part, isAdditional) {
+        if (!part) return;
+        var vehicles = (FIT && !isAdditional) ? FIT.vehiclesForPart(part).slice(0, 6) : [];
+        var body =
+            '<div class="pc-plate" style="border:1px solid var(--rule);border-radius:var(--r-card);margin-bottom:14px"><i class="fas ' + partIcon(part) + '"></i></div>' +
+            '<div class="d-meta">' + esc(part.id) + ' · ' + esc(part.category) + ' · ' + esc(part.condition) + '</div>' +
+            '<p style="margin-top:10px">' + esc(part.desc || '') + '</p>' +
+            '<table class="kv-table">' +
+            '<tr><th>OEM / ref</th><td>' + esc(part.oemCode || '—') + ' (' + esc(part.oem || '') + ')</td></tr>' +
+            '<tr><th>Make</th><td>' + esc(part.make || '—') + '</td></tr>' +
+            '<tr><th>Powertrain</th><td>' + esc(part.powertrain || '—') + '</td></tr>' +
+            '<tr><th>Stock (sample)</th><td>' + part.stock + '</td></tr>' +
+            '<tr><th>Price</th><td>' + ksh(part.price) + '</td></tr>' +
+            (part.vehicleName ? '<tr><th>Matched model</th><td>' + esc(part.vehicleName) + '</td></tr>' : '') +
+            '</table>' +
+            (vehicles.length ? '<h4 style="margin:16px 0 8px">Catalogue-matched vehicles</h4><p class="d-meta">' +
+                vehicles.map(function (v) { return esc(v.make + ' ' + v.model + ' ' + v.yearLabel); }).join(' · ') +
+                '<br>Final fitment confirmed by VIN.</p>' : '');
+        var kind = isAdditional ? 'additional' : 'part';
+        var foot =
+            '<div class="d-actions">' +
+            '<button type="button" class="btn btn-primary" data-action="add-cart" data-kind="' + kind + '" data-id="' + esc(part.id) + '">Add to Quote — ' + ksh(part.price) + '</button>' +
+            '<button type="button" class="btn btn-ghost" data-action="add-build" data-kind="' + kind + '" data-id="' + esc(part.id) + '">Add to Build</button>' +
+            '<a class="btn btn-ghost" href="' + specSheetUrl(part.name, part.oemCode || part.id) + '">Spec Sheet</a>' +
+            '</div>';
+        openDetail(part.name, body, foot);
+    }
+
+    /* --------------------------- Cart drawer ----------------------------- */
+    function customerFromForm() {
+        var n = document.getElementById('cartCustomerName');
+        var p = document.getElementById('cartCustomerPhone');
+        var saved = {};
+        try { saved = JSON.parse(localStorage.getItem('nyumba-customer') || '{}'); } catch (e) {}
+        return {
+            name: (n && n.value.trim()) || saved.name || (document.getElementById('inqName') || {}).value || '',
+            phone: (p && p.value.trim()) || saved.phone || (document.getElementById('inqPhone') || {}).value || ''
+        };
+    }
+    function renderCart() {
+        var body = document.getElementById('cartDrawerBody');
+        var totalEl = document.getElementById('cartTotalOdo');
+        var countEl = document.getElementById('cartCount');
+        if (!STORE) return;
+        var st = STORE.getState();
+        if (countEl) countEl.textContent = String(STORE.cartCount());
+        if (totalEl) totalEl.textContent = ksh(STORE.cartTotal());
+        if (!body) return;
+        var saved = {};
+        try { saved = JSON.parse(localStorage.getItem('nyumba-customer') || '{}'); } catch (e) {}
+        var existingName = document.getElementById('cartCustomerName');
+        var existingPhone = document.getElementById('cartCustomerPhone');
+        if (existingName && existingName.value.trim()) saved.name = existingName.value;
+        if (existingPhone && existingPhone.value.trim()) saved.phone = existingPhone.value;
+        var cust =
+            '<div class="cart-customer">' +
+            '<label>Full name<input type="text" id="cartCustomerName" autocomplete="name" placeholder="Your full name" value="' + esc(saved.name || '') + '"></label>' +
+            '<label>Phone / WhatsApp<input type="tel" id="cartCustomerPhone" autocomplete="tel" placeholder="+254 ..." value="' + esc(saved.phone || '') + '"></label>' +
+            '</div>';
+        if (!st.cart.length) {
+            body.innerHTML = cust + '<div class="cart-empty">Your quote list is empty.<br>Add parts or a vehicle request to begin.</div>';
+            return;
+        }
+        body.innerHTML = cust + st.cart.map(function (item) {
+            return '<div class="cart-row"><div class="cr-thumb" style="display:grid;place-items:center;color:var(--graphite-muted)"><i class="fas ' + (item.kind === 'vehicle' ? 'fa-car' : 'fa-gears') + '"></i></div>' +
+                '<div class="cr-main"><div class="cr-name">' + esc(item.name) + '</div>' +
+                '<div class="cr-meta">' + esc(item.id) + (item.note ? ' · ' + esc(item.note) : '') + '</div>' +
+                '<div class="cr-meta">' + ksh(item.price) + ' each</div></div>' +
+                '<div><div class="cr-qty"><button type="button" data-cart-dec="' + esc(item.id) + '" data-kind="' + esc(item.kind) + '" aria-label="Decrease quantity">−</button><span>' + item.qty + '</span><button type="button" data-cart-inc="' + esc(item.id) + '" data-kind="' + esc(item.kind) + '" aria-label="Increase quantity">+</button></div>' +
+                '<div class="cr-meta" style="text-align:right;margin-top:4px">' + ksh(item.price * item.qty) + '</div>' +
+                '<button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px" data-cart-remove="' + esc(item.id) + '" data-kind="' + esc(item.kind) + '">Remove</button></div></div>';
+        }).join('');
+        $all('[data-cart-inc]', body).forEach(function (b) {
+            b.addEventListener('click', function () {
+                var item = findCartItem(b.getAttribute('data-cart-inc'), b.getAttribute('data-kind'));
+                if (item) STORE.setCartQty(item.id, item.kind, item.qty + 1);
+            });
+        });
+        $all('[data-cart-dec]', body).forEach(function (b) {
+            b.addEventListener('click', function () {
+                var item = findCartItem(b.getAttribute('data-cart-dec'), b.getAttribute('data-kind'));
+                if (item) STORE.setCartQty(item.id, item.kind, item.qty - 1);
+            });
+        });
+        $all('[data-cart-remove]', body).forEach(function (b) {
+            b.addEventListener('click', function () { STORE.removeFromCart(b.getAttribute('data-cart-remove'), b.getAttribute('data-kind')); });
+        });
+    }
+    function findCartItem(id, kind) {
+        if (!STORE) return null;
+        var found = null;
+        STORE.getState().cart.forEach(function (i) { if (i.id === id && i.kind === kind) found = i; });
+        return found;
+    }
+    function submitCartRequest(type) {
+        if (!STORE) return;
+        var st = STORE.getState();
+        if (!st.cart.length) { toast.push({ title: 'Quote list is empty', desc: 'Add a part or vehicle first.', type: 'error' }); return; }
+        var cust = customerFromForm();
+        if (!cust.name || cust.phone.length < 7) {
+            toast.push({ title: 'Name and phone required', desc: 'Add your contact details in the quote drawer.', type: 'error' });
+            var n = document.getElementById('cartCustomerName');
+            if (n) n.focus();
+            return;
+        }
+        try { localStorage.setItem('nyumba-customer', JSON.stringify(cust)); } catch (e) {}
+        var items = st.cart.map(function (i) { return { id: i.id, kind: i.kind, name: i.name, price: i.price, qty: i.qty }; });
+        var total = STORE.cartTotal();
+        STORE.submitRequest({
+            type: type, customerName: cust.name, phone: cust.phone,
+            total: total, items: items,
+            notes: type === 'quote' ? 'Quote request from quote drawer (' + items.length + ' lines).' : 'Purchase request from quote drawer (' + items.length + ' lines).'
+        }).then(function (res) {
+            var rec = (res && res.request) || {};
+            toast.push({
+                title: type === 'quote' ? 'Quote request sent' : 'Purchase request sent',
+                desc: (rec.id || 'Logged') + (res.offline ? ' — saved on this device (offline demo).' : ' — the parts desk will confirm fitment, price and availability.'),
+                type: 'success'
+            });
+            STORE.clearCart();
+            closeDrawers();
+            renderDeskPanels();
+            var desk = document.getElementById('desk');
+            if (desk) desk.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }).catch(function (err) {
+            toast.push({ title: 'Could not send request', desc: err.message, type: 'error' });
+        });
+    }
+
+    /* --------------------------- Wishlist drawer ------------------------- */
+    function resolveWishlistItem(id) {
+        var part = findPart(id);
+        if (part) return { kind: D.additionals.some(function (a) { return a.id === id; }) ? 'additional' : 'part', item: part };
+        var inv = null;
+        (D.inventory || []).forEach(function (i) { if (i.vehicleSlug === id) inv = i; });
+        if (inv) return { kind: 'vehicle', item: inv, slug: id };
+        var v = vehicleForSlug(id);
+        if (v) return { kind: 'vehicle', item: v, slug: id };
+        return null;
+    }
+    function openWishlist() {
+        var st = STORE ? STORE.getState() : { wishlist: [] };
+        if (!st.wishlist.length) {
+            openDetail('Shortlist', '<div class="cart-empty">Nothing shortlisted yet.<br>Tap the heart on any vehicle or part.</div>', '');
+            return;
+        }
+        var rows = st.wishlist.map(function (id) {
+            var r = resolveWishlistItem(id);
+            if (!r) return '';
+            var name, meta, price;
+            if (r.kind === 'vehicle') {
+                var v = vehicleForSlug(r.slug);
+                name = v ? (v.make + ' ' + v.model + ' ' + v.yearLabel) : r.slug;
+                meta = 'Vehicle model'; price = r.item.price || 0;
+            } else {
+                name = r.item.name; meta = r.item.oemCode || r.item.id; price = r.item.price || 0;
+            }
+            return '<div class="mini-row"><div><div class="mr-name">' + esc(name) + '</div><div class="mr-meta">' + esc(meta) + (price ? ' · ' + ksh(price) : '') + '</div></div>' +
+                '<div style="display:flex;gap:6px"><button type="button" class="btn btn-ghost btn-sm" data-action="wish-view" data-id="' + esc(id) + '">View</button>' +
+                '<button type="button" class="btn btn-ghost btn-sm" data-action="wishlist" data-id="' + esc(id) + '">Remove</button></div></div>';
+        }).join('');
+        openDetail('Shortlist (' + st.wishlist.length + ')', rows, '');
+    }
+
+    /* --------------------------- Global card actions --------------------- */
+    document.addEventListener('click', function (ev) {
+        var btn = ev.target.closest ? ev.target.closest('[data-action]') : null;
+        if (!btn) return;
+        var action = btn.getAttribute('data-action');
+        var id = btn.getAttribute('data-id');
+        var slug = btn.getAttribute('data-slug');
+        if (action === 'wishlist') {
+            if (!STORE) return;
+            var on = STORE.toggleWishlist(id);
+            paintHearts();
+            toast.push({ title: on ? 'Saved to shortlist' : 'Removed from shortlist', type: on ? 'success' : 'info' });
+            if (detailDrawer.classList.contains('is-open') && STORE.getState().wishlist) {
+                /* keep drawer in sync if it is the shortlist view */
+                var title = document.getElementById('detailDrawerTitle');
+                if (title && title.textContent.indexOf('Shortlist') === 0) openWishlist();
+            }
+            renderDeskPanels();
+        } else if (action === 'view-vehicle') {
+            openVehicleDetail(slug);
+        } else if (action === 'view-inventory') {
+            openVehicleDetail(slug);
+        } else if (action === 'view-part') {
+            var part = findPart(id);
+            var isAdd = !!(part && (D.additionals || []).some(function (a) { return a.id === id; }));
+            openPartDetail(part, isAdd);
+        } else if (action === 'wish-view') {
+            var r = resolveWishlistItem(id);
+            if (!r) return;
+            if (r.kind === 'vehicle') openVehicleDetail(r.slug);
+            else openPartDetail(r.item, r.kind === 'additional');
+        } else if (action === 'add-cart') {
+            var p = findPart(id);
+            if (!p || !STORE) return;
+            STORE.addToCart({ id: p.id, kind: btn.getAttribute('data-kind') || 'part', name: p.name, price: p.price, ref: p.oemCode || p.id, note: p.oemCode || '' });
+            toast.push({ title: 'Added to quote list', desc: p.name + ' — ' + ksh(p.price), type: 'success' });
+            renderCart();
+        } else if (action === 'add-cart-vehicle') {
+            var v = vehicleForSlug(slug);
+            if (!v || !STORE) return;
+            var inv = null;
+            (D.inventory || []).forEach(function (i) { if (i.vehicleSlug === slug) inv = i; });
+            STORE.addToCart({ id: 'VEH-' + v.id, kind: 'vehicle', name: v.make + ' ' + v.model + ' ' + v.yearLabel, price: inv ? inv.price : 0, ref: v.slug, note: inv ? 'Sample listing — confirm live unit' : 'Request live quote' });
+            toast.push({ title: 'Vehicle request added', desc: v.make + ' ' + v.model, type: 'success' });
+            renderCart();
+        } else if (action === 'add-build') {
+            var bp = findPart(id);
+            if (!bp || !STORE) return;
+            STORE.addToBuild({ id: bp.id, name: bp.name, ref: bp.oemCode || bp.id, price: bp.price, qty: 1, note: bp.make || '' });
+            toast.push({ title: 'Added to saved build', desc: bp.name, type: 'success' });
+            renderDeskLists();
+        } else if (action === 'reserve') {
+            var invItem = null;
+            (D.inventory || []).forEach(function (i) { if (i.vehicleSlug === slug) invItem = i; });
+            if (invItem && STORE) {
+                STORE.addToCart({ id: invItem.id, kind: 'vehicle', name: invItem.make + ' ' + invItem.model + ' ' + invItem.yearLabel, price: invItem.price, ref: invItem.vehicleSlug, note: 'Reservation — deposit via calculator' });
+                setCalcVehicle(invItem);
+                toast.push({ title: 'Added to quote list', desc: invItem.make + ' ' + invItem.model + ' — ' + ksh(invItem.price), type: 'success' });
+                renderCart();
+            }
+        }
+    });
+
+    /* --------------------------- Calculator ------------------------------ */
+    var calcVehicle = null;
+    function setCalcVehicle(item) {
+        calcVehicle = item;
+        var nameEl = document.getElementById('calcVehicleName');
+        var priceEl = document.getElementById('calcVehiclePrice');
+        if (nameEl) nameEl.textContent = item.make + ' ' + item.model + (item.yearLabel ? ' ' + item.yearLabel : '');
+        if (priceEl) priceEl.textContent = ksh(item.price);
+        recalcFinance();
+    }
+    function recalcFinance() {
+        if (!calcVehicle) return;
+        var depEl = document.getElementById('depositPctSlider');
+        var termEl = document.getElementById('termMonthsSlider');
+        var pct = depEl ? parseFloat(depEl.value) : 30;
+        var months = termEl ? parseInt(termEl.value, 10) : 36;
+        var price = calcVehicle.price || 0;
+        var deposit = price * pct / 100;
+        var principal = Math.max(0, price - deposit);
+        var r = 0.135 / 12;
+        var monthly = principal > 0 && months > 0 ? (principal * r) / (1 - Math.pow(1 + r, -months)) : 0;
+        var dEl = document.getElementById('calcDepositOdo');
+        var mEl = document.getElementById('calcMonthlyOdo');
+        if (dEl) dEl.textContent = ksh(deposit);
+        if (mEl) mEl.textContent = ksh(monthly);
+    }
+    function bindCalculator() {
+        var initial = null;
+        (D.inventory || []).forEach(function (i) {
+            if (!initial && /harrier/i.test(i.model)) initial = i;
+        });
+        if (!initial) initial = (D.inventory || [])[0] || { make: 'Toyota', model: 'Harrier', yearLabel: '2020', price: 1450000 };
+        if (M) {
+            M.bindSlider(document.getElementById('depositPctSlider'), function (v) { return v + '%'; }, recalcFinance);
+            M.bindSlider(document.getElementById('termMonthsSlider'), function (v) { return v + ' mo'; }, recalcFinance);
+        }
+        setCalcVehicle(initial);
+        var btn = document.getElementById('confirmReservationBtn');
+        if (btn) btn.addEventListener('click', function () {
+            if (!calcVehicle || !STORE) return;
+            var depEl = document.getElementById('depositPctSlider');
+            STORE.addToCart({
+                id: 'RES-' + (calcVehicle.vehicleSlug || calcVehicle.id), kind: 'vehicle',
+                name: calcVehicle.make + ' ' + calcVehicle.model + ' ' + (calcVehicle.yearLabel || ''),
+                price: calcVehicle.price, ref: calcVehicle.vehicleSlug || calcVehicle.id,
+                note: 'Reservation · deposit ' + (depEl ? depEl.value : '30') + '% indicative'
+            });
+            toast.push({ title: 'Reservation added to quote list', desc: calcVehicle.make + ' ' + calcVehicle.model + ' — ' + ksh(calcVehicle.price), type: 'success' });
+            renderCart();
+            openDrawer(cartDrawer);
+        });
+    }
+
+    /* --------------------------- Yard desk ------------------------------- */
+    function dragRowHtml(item, metaParts) {
+        return '<div class="drag-row" tabindex="0" aria-grabbed="false" data-id="' + esc(item.id) + '">' +
+            '<span class="drag-handle" aria-hidden="true"><i></i><i></i><i></i></span>' +
+            '<div class="drag-main"><div class="drag-name">' + esc(item.name) + '</div>' +
+            '<div class="drag-meta">' + metaParts.join(' · ') + '</div></div>' +
+            '<span class="drag-row-actions">' +
+            '<button type="button" data-desk-remove="' + esc(item.id) + '" data-price="' + (item.price || 0) + '">Remove</button>' +
+            '</span></div>';
+    }
+    function renderDeskLists() {
+        if (!STORE) return;
+        var st = STORE.getState();
+        var build = document.getElementById('buildList');
+        if (build) {
+            build.innerHTML = st.buildList.length ? st.buildList.map(function (i) {
+                return dragRowHtml(i, [esc(i.ref || ''), ksh(i.price) + ' × ' + (i.qty || 1), esc(i.note || '')].filter(Boolean));
+            }).join('') : '<p class="d-meta">Saved build is empty. Add parts from the catalogue.</p>';
+        }
+        var pick = document.getElementById('pickQueueList');
+        if (pick) {
+            pick.innerHTML = st.pickQueue.length ? st.pickQueue.map(function (i) {
+                return dragRowHtml(i, [esc(i.bay || ''), esc(i.ref || ''), ksh(i.price || 0)].filter(Boolean));
+            }).join('') : '<p class="d-meta">Pick queue is empty.</p>';
+        }
+        var jobs = document.getElementById('priorityJobsList');
+        if (jobs) {
+            jobs.innerHTML = st.priorityJobs.length ? st.priorityJobs.map(function (i) {
+                return dragRowHtml(i, [esc(i.bay || ''), esc(i.ref || ''), ksh(i.price || 0)].filter(Boolean));
+            }).join('') : '<p class="d-meta">No priority jobs.</p>';
+        }
+        var total = document.getElementById('buildTotalOdo');
+        if (total) total.textContent = ksh(STORE.buildTotal());
+        bindDeskList(build, 'buildList');
+        bindDeskList(pick, 'pickQueue');
+        bindDeskList(jobs, 'priorityJobs');
+        /* Remove buttons (hold-to-confirm for high-value build lines) */
+        $all('[data-desk-remove]').forEach(function (btn) {
+            var price = parseFloat(btn.getAttribute('data-price') || '0');
+            var id = btn.getAttribute('data-desk-remove');
+            var listId = btn.closest('.m-drag-list') ? btn.closest('.m-drag-list').id : '';
+            function doRemove() {
+                if (!STORE) return;
+                if (listId === 'buildList') STORE.removeFromBuild(id);
+                else if (listId === 'pickQueueList') removeDeskItem('pickQueue', id);
+                else if (listId === 'priorityJobsList') removeDeskItem('priorityJobs', id);
+                renderDeskLists();
+            }
+            if (listId === 'buildList' && price >= 50000 && M) {
+                btn.classList.add('m-hold-btn', 'm-hold-btn--sm');
+                btn.innerHTML = '<span class="m-hold-fill"></span><span class="m-hold-content">Hold · Remove</span>';
+                M.initHoldButton(btn, doRemove, 900);
+            } else {
+                btn.addEventListener('click', doRemove);
+            }
+        });
+    }
+    function removeDeskItem(key, id) {
+        if (!STORE) return;
+        var st = STORE.getState();
+        st[key] = st[key].filter(function (i) { return i.id !== id; });
+        STORE.reorderList(key, st[key].map(function (i) { return i.id; }));
+    }
+    function bindDeskList(listEl, key) {
+        if (!listEl || !window.NyumbaMotionPrimitives) return;
+        window.NyumbaMotionPrimitives.initDragList(listEl, function (order) {
+            if (STORE) STORE.reorderList(key === 'buildList' ? 'buildList' : key, order);
+            var total = document.getElementById('buildTotalOdo');
+            if (total && STORE && key === 'buildList') total.textContent = ksh(STORE.buildTotal());
+        });
+    }
+    function orderRowHtml(o) {
+        var meta = [o.id, o.type, o.status, o.createdAt ? o.createdAt.slice(0, 10) : ''].filter(Boolean).join(' · ');
+        return '<div class="mini-row" style="flex-direction:column;align-items:stretch">' +
+            '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><div class="mr-name">' + esc(o.customerName || 'Customer') + '</div>' +
+            '<div class="mr-meta">' + esc(meta) + '</div>' +
+            (o.notes ? '<div class="mr-meta" style="margin-top:3px">' + esc(o.notes) + '</div>' : '') +
+            (o.vehicle && o.vehicle.label ? '<div class="mr-meta">Vehicle: ' + esc(o.vehicle.label) + '</div>' : '') +
+            '</div><div class="mr-name tabular-nums">' + (o.total ? ksh(o.total) : '') + '</div></div>' +
+            '<div class="swipe-actions">' +
+            '<button type="button" data-order-dispatch="' + esc(o.id) + '">Dispatch</button>' +
+            '<button type="button" data-order-archive="' + esc(o.id) + '">Archive</button>' +
+            '<button type="button" data-order-remove="' + esc(o.id) + '">Remove</button>' +
+            '<button type="button" data-order-view="' + esc(o.id) + '">View</button>' +
+            '</div></div>';
+    }
+    var lastRemovedOrder = null;
+    function renderDeskPanels() {
+        if (!STORE) return;
+        var st = STORE.getState();
+        var ordersHost = document.getElementById('yardOrdersList');
+        if (ordersHost) {
+            ordersHost.innerHTML = (st.orders.length ? st.orders.map(orderRowHtml).join('') :
+                '<p class="d-meta">No yard orders yet. Submitted requests appear here.</p>') +
+                (lastRemovedOrder ? '<div class="mini-row"><span>Removed ' + esc(lastRemovedOrder.id) + '</span><button type="button" class="btn btn-ghost btn-sm" id="undoRemoveBtn">Undo</button></div>' : '');
+            var undo = document.getElementById('undoRemoveBtn');
+            if (undo) undo.addEventListener('click', function () {
+                STORE.restoreOrder(lastRemovedOrder);
+                lastRemovedOrder = null;
+                renderDeskPanels();
+            });
+            bindOrderActions(ordersHost);
+        }
+        var quotesHost = document.getElementById('quoteRequestsList');
+        if (quotesHost) {
+            quotesHost.innerHTML = st.quotes.length ? st.quotes.map(orderRowHtml).join('') :
+                '<p class="d-meta">No pending quote requests.</p>';
+            bindOrderActions(quotesHost);
+        }
+        var wishHost = document.getElementById('wishlistRowsList');
+        if (wishHost) {
+            wishHost.innerHTML = st.wishlist.length ? st.wishlist.map(function (id) {
+                var r = resolveWishlistItem(id);
+                var name = r ? (r.kind === 'vehicle' ? ((vehicleForSlug(r.slug) || {}).make || '') + ' ' + (((vehicleForSlug(r.slug) || {}).model) || r.slug) : r.item.name) : id;
+                return '<div class="mini-row"><div class="mr-name">' + esc(name) + '</div>' +
+                    '<div style="display:flex;gap:6px"><button type="button" class="btn btn-ghost btn-sm" data-action="wish-view" data-id="' + esc(id) + '">View</button>' +
+                    '<button type="button" class="btn btn-ghost btn-sm" data-action="wishlist" data-id="' + esc(id) + '">Remove</button></div></div>';
+            }).join('') : '<p class="d-meta">Shortlist is empty — tap a heart on any card.</p>';
+        }
+        var archHost = document.getElementById('archivedInquiriesList');
+        if (archHost) {
+            archHost.innerHTML = st.archivedInquiries.length ? st.archivedInquiries.map(function (i) {
+                return '<div class="mini-row"><div><div class="mr-name">' + esc(i.name) + '</div><div class="mr-meta">' + esc(i.ref || '') + ' · ' + esc(i.note || '') + '</div></div></div>';
+            }).join('') : '<p class="d-meta">Nothing archived.</p>';
+        }
+        var wishCount = document.getElementById('wishlistCount');
+        if (wishCount) wishCount.textContent = String(st.wishlist.length);
+        var cartCountEl = document.getElementById('cartCount');
+        if (cartCountEl) cartCountEl.textContent = String(STORE.cartCount());
+    }
+    function bindOrderActions(host) {
+        if (!host || !STORE) return;
+        $all('[data-order-dispatch]', host).forEach(function (b) {
+            b.addEventListener('click', function () {
+                var id = b.getAttribute('data-order-dispatch');
+                STORE.updateOrderStatus(id, 'Dispatched');
+                toast.push({ title: 'Order dispatched', desc: id, type: 'success' });
+                renderDeskPanels();
+            });
+        });
+        $all('[data-order-archive]', host).forEach(function (b) {
+            b.addEventListener('click', function () {
+                STORE.archiveOrder(b.getAttribute('data-order-archive'));
+                toast.push({ title: 'Archived', type: 'info' });
+                renderDeskLists(); renderDeskPanels();
+            });
+        });
+        $all('[data-order-remove]', host).forEach(function (b) {
+            b.addEventListener('click', function () {
+                lastRemovedOrder = STORE.removeOrder(b.getAttribute('data-order-remove'));
+                toast.push({ title: 'Removed', desc: 'Use Undo in Yard Orders to restore.', type: 'info' });
+                renderDeskPanels();
+            });
+        });
+        $all('[data-order-view]', host).forEach(function (b) {
+            b.addEventListener('click', function () {
+                var id = b.getAttribute('data-order-view');
+                var all = STORE.getState().orders.concat(STORE.getState().quotes);
+                var found = null;
+                all.forEach(function (o) { if (o.id === id) found = o; });
+                if (!found) return;
+                var items = (found.items || []).map(function (i) {
+                    return '<div class="mini-row"><div><div class="mr-name">' + esc(i.name || i.id) + '</div><div class="mr-meta">' + esc(i.id) + ' × ' + (i.qty || 1) + '</div></div><span class="tabular-nums">' + ksh((i.price || 0) * (i.qty || 1)) + '</span></div>';
+                }).join('') || '<p class="d-meta">No line items.</p>';
+                openDetail('Request ' + found.id,
+                    '<table class="kv-table">' +
+                    '<tr><th>Customer</th><td>' + esc(found.customerName || '') + '</td></tr>' +
+                    '<tr><th>Phone</th><td>' + esc(found.phone || '') + '</td></tr>' +
+                    '<tr><th>Type / status</th><td>' + esc(found.type || '') + ' · ' + esc(found.status || '') + '</td></tr>' +
+                    '<tr><th>Total</th><td>' + ksh(found.total || 0) + '</td></tr>' +
+                    (found.vin ? '<tr><th>VIN</th><td>' + esc(found.vin) + '</td></tr>' : '') +
+                    (found.notes ? '<tr><th>Notes</th><td>' + esc(found.notes) + '</td></tr>' : '') +
+                    '</table><h4 style="margin:14px 0 8px">Items</h4>' + items, '');
+            });
+        });
+    }
+    function bindDesk() {
+        var tabs = document.getElementById('deskTabs');
+        if (tabs && M) M.initPillTabs(tabs, function (v) { switchDeskPanel(v); });
+        var clearBtn = document.getElementById('clearBuildHoldBtn');
+        if (clearBtn && M) {
+            M.initHoldButton(clearBtn, function () {
+                if (!STORE) return;
+                var ids = STORE.getState().buildList.map(function (i) { return i.id; });
+                ids.forEach(function (id) { STORE.removeFromBuild(id); });
+                toast.push({ title: 'Saved build cleared', type: 'info' });
+                renderDeskLists();
+            }, 1000);
+        }
+        renderDeskLists();
+        renderDeskPanels();
+        if (STORE) {
+            STORE.pullShortlist().then(function () { renderDeskPanels(); paintHearts(); });
+            STORE.subscribe(function () {
+                /* counts + panels refresh; drag lists re-render only on explicit actions */
+                var wc = document.getElementById('wishlistCount');
+                var cc = document.getElementById('cartCount');
+                if (wc) wc.textContent = String(STORE.getState().wishlist.length);
+                if (cc) cc.textContent = String(STORE.cartCount());
+                renderCart();
+            });
+        }
+    }
+    function switchDeskPanel(key) {
+        $all('.desk-panel').forEach(function (p) {
+            p.classList.toggle('is-active', p.getAttribute('data-panel') === key);
+        });
+        if (M) {
+            var tabs = document.getElementById('deskTabs');
+            if (tabs) M.movePillIndicator(tabs, tabs.querySelector('[data-value="' + key + '"]'));
+        }
+    }
+
+    /* --------------------------- Finder stepper -------------------------- */
+    var finder = {
+        step: 1, vehicle: '', category: 'Brakes & Rotors', condition: 'Genuine OEM',
+        budget: 35000, delivery: 'Yard Pickup'
+    };
+    function setFinderStep(n) {
+        finder.step = Math.max(1, Math.min(5, n));
+        $all('.finder-step').forEach(function (s) {
+            s.classList.toggle('is-active', parseInt(s.getAttribute('data-finder-step'), 10) === finder.step);
+        });
+        var badge = document.getElementById('finderStepBadge');
+        if (badge) badge.textContent = 'STEP ' + finder.step + ' OF 5';
+        var fill = document.getElementById('finderProgressFill');
+        if (fill) fill.style.transform = 'scaleX(' + (finder.step / 5) + ')';
+        var back = document.getElementById('finderBackBtn');
+        var next = document.getElementById('finderNextBtn');
+        var submit = document.getElementById('submitInquiryBtn');
+        if (back) back.style.visibility = finder.step === 1 ? 'hidden' : 'visible';
+        if (next) next.style.display = finder.step === 5 ? 'none' : '';
+        if (submit) submit.style.display = finder.step === 5 ? '' : 'none';
+    }
+    function bindFinder() {
+        var form = document.getElementById('inquiryForm');
+        if (!form) return;
+        $all('[data-vehicle-preset]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var input = document.getElementById('finderVehicleInput');
+                if (input) { input.value = btn.getAttribute('data-vehicle-preset'); input.focus(); }
+            });
+        });
+        [['cat', 'category'], ['cond', 'condition'], ['deliv', 'delivery']].forEach(function (pair) {
+            var attr = 'data-finder-' + pair[0];
+            $all('[' + attr + ']').forEach(function (card) {
+                card.addEventListener('click', function () {
+                    var group = card.closest('[role="radiogroup"]') || card.parentNode;
+                    $all('[' + attr + ']', group).forEach(function (c) {
+                        var on = c === card;
+                        c.classList.toggle('is-selected', on);
+                        c.setAttribute('aria-checked', on ? 'true' : 'false');
+                    });
+                    finder[pair[1]] = card.getAttribute(attr);
+                });
+            });
+        });
+        if (M) M.bindSlider(document.getElementById('finderBudgetSlider'), function (v) { return ksh(v); }, function (v) { finder.budget = v; });
+        var next = document.getElementById('finderNextBtn');
+        var back = document.getElementById('finderBackBtn');
+        if (next) next.addEventListener('click', function () {
+            if (finder.step === 1) {
+                var input = document.getElementById('finderVehicleInput');
+                var val = input ? input.value.trim() : '';
+                if (val.length < 3) {
+                    toast.push({ title: 'Tell us the vehicle or VIN', desc: 'Enter a make/model/year or a 17-character VIN.', type: 'error' });
+                    if (input) input.focus();
+                    return;
+                }
+                finder.vehicle = val;
+            }
+            setFinderStep(finder.step + 1);
+        });
+        if (back) back.addEventListener('click', function () { setFinderStep(finder.step - 1); });
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            var name = (document.getElementById('inqName') || {}).value || '';
+            var phone = (document.getElementById('inqPhone') || {}).value || '';
+            var email = (document.getElementById('inqEmail') || {}).value || '';
+            var notesField = (document.getElementById('inqNotes') || {}).value || '';
+            name = String(name).trim(); phone = String(phone).trim();
+            if (!name || phone.length < 7) {
+                toast.push({ title: 'Name and phone required', desc: 'So the parts desk can send your quote.', type: 'error' });
+                var focusEl = document.getElementById('inqName');
+                if (focusEl) focusEl.focus();
                 return;
             }
-            existing.qty += 1;
-        } else {
-            state.cart.push({ id: partId, qty: 1 });
-        }
-
-        updateHeaderCounts();
-        toast.push({
-            title: 'Added to quote',
-            desc: `${part.name} (${part.oem})`,
-            type: part.quoteOnly ? 'info' : part.stockCount <= 4 ? 'warning' : 'success'
-        });
-
-        if (!part.quoteOnly && part.stockCount <= 4) {
-            toast.push({
-                title: 'Low stock warning',
-                desc: `Only ${part.stockCount} listed in demo stock.`,
-                type: 'warning'
-            });
-        }
-        renderCartDrawer();
-    }
-
-    function openDrawer(drawerId) {
-        document.getElementById('drawerBackdrop')?.classList.add('is-open');
-        document.querySelectorAll('.drawer').forEach((d) => d.classList.remove('is-open'));
-        document.getElementById(drawerId)?.classList.add('is-open');
-    }
-
-    function closeAllDrawers() {
-        document.getElementById('drawerBackdrop')?.classList.remove('is-open');
-        document.querySelectorAll('.drawer').forEach((d) => d.classList.remove('is-open'));
-    }
-
-    function renderCartDrawer() {
-        const body = document.getElementById('cartDrawerBody');
-        const foot = document.getElementById('cartDrawerFoot');
-        if (!body || !foot) return;
-
-        const hasItems = state.cart.length > 0 || !!state.vehicleCart;
-        foot.style.display = 'flex';
-        body.innerHTML = '';
-        if (!hasItems) {
-            body.innerHTML = `<div class="desk-empty">Your cart is empty. Add a vehicle or request a genuine OEM part quote from the catalog.</div>`;
-        }
-
-        if (state.vehicleCart) {
-            const car = state.vehicleCart;
-            const vehicleRow = document.createElement('div');
-            vehicleRow.className = 'cart-item';
-            vehicleRow.innerHTML = `
-                <div class="cart-item-info">
-                    <div class="cart-item-title">${escapeHtml(car.year + ' ' + car.make + ' ' + car.model)}</div>
-                    <div class="cart-item-sub">${escapeHtml(car.modelCode || car.stockCode)} · ${car.priceOnRequest ? 'Price and availability to be confirmed' : formatPrice(car.price)}</div>
-                </div>
-                <button type="button" class="icon-btn" data-remove-car aria-label="Remove vehicle from cart"><i class="fas fa-trash-alt"></i></button>`;
-            body.appendChild(vehicleRow);
-            vehicleRow.querySelector('[data-remove-car]').addEventListener('click', () => {
-                const removedCar = state.vehicleCart;
-                const removedCustomization = Object.assign({}, state.customization);
-                M.collapseAndRemove(vehicleRow, {
-                    focusFallback: document.getElementById('cartNavBtn'),
-                    onDone: () => {
-                        state.vehicleCart = null;
-                        state.customization = defaultCustomization();
-                        updateHeaderCounts();
-                        updateCartTotalOdo();
-                        renderCartDrawer();
-                        toast.push({
-                            title: 'Vehicle removed from cart',
-                            desc: `${removedCar.year} ${removedCar.make} ${removedCar.model}`,
-                            type: 'info',
-                            onUndo: () => {
-                                state.vehicleCart = removedCar;
-                                state.customization = removedCustomization;
-                                updateHeaderCounts();
-                                renderCartDrawer();
-                            }
-                        });
-                    }
-                });
-            });
-            body.insertAdjacentHTML('beforeend', renderCustomizationStudio(car));
-        }
-
-        state.cart.forEach((entry) => {
-            const part = state.parts.find((item) => item.id === entry.id);
-            if (!part) return;
-            const row = document.createElement('div');
-            row.className = 'cart-item';
-            row.dataset.cartId = part.id;
-            row.innerHTML = `
-                <div class="cart-item-info">
-                    <div class="cart-item-title">${escapeHtml(part.name)}</div>
-                    <div class="cart-item-sub">${escapeHtml(part.make)} · ${escapeHtml(part.oem)} · ${part.quoteOnly ? 'Exact part number and price pending VIN check' : formatPrice(part.price * entry.qty)}</div>
-                </div>
-                <div class="qty-stepper" role="group" aria-label="Quantity for ${escapeHtml(part.name)}">
-                    <button type="button" data-dec aria-label="Decrease quantity">−</button>
-                    <span>${entry.qty}</span>
-                    <button type="button" data-inc aria-label="Increase quantity">+</button>
-                </div>
-                <button type="button" class="icon-btn" data-remove-part aria-label="Remove ${escapeHtml(part.name)}"><i class="fas fa-trash-alt"></i></button>`;
-            body.appendChild(row);
-            row.querySelector('[data-dec]').addEventListener('click', () => {
-                if (entry.qty > 1) {
-                    entry.qty -= 1;
-                    renderCartDrawer();
-                    updateHeaderCounts();
+            try { localStorage.setItem('nyumba-customer', JSON.stringify({ name: name, phone: phone })); } catch (e) {}
+            var vehInput = document.getElementById('finderVehicleInput');
+            var vehicleLabel = (vehInput && vehInput.value.trim()) || finder.vehicle || 'Not specified';
+            var isVin = /^[A-HJ-NPR-Z0-9]{17}$/.test(vehicleLabel.toUpperCase());
+            var notes = [finder.category, finder.condition, 'Budget ' + ksh(finder.budget), finder.delivery, notesField].filter(Boolean).join(' · ');
+            if (!STORE) return;
+            STORE.submitRequest({
+                type: isVin ? 'vin-upload' : 'inquiry',
+                customerName: name, phone: phone, email: String(email).trim(),
+                vin: isVin ? vehicleLabel.toUpperCase() : '',
+                notes: notes, total: finder.budget,
+                vehicle: { label: vehicleLabel },
+                customization: { category: finder.category, condition: finder.condition, budget: finder.budget, delivery: finder.delivery }
+            }).then(function (res) {
+                var rec = (res && res.request) || {};
+                var box = document.getElementById('inquiryConfirmBox');
+                if (box) box.classList.add('is-open');
+                var host = document.getElementById('inquiryCheckHost');
+                if (host && M) { host.innerHTML = M.createCheckmarkSvg({ size: 'md', playing: true, label: 'Request logged' }); M.animateCheckmark(host); }
+                var summary = document.getElementById('finderStaffSummary');
+                if (summary) {
+                    summary.textContent = (rec.id || 'Logged') + ' · ' + name + ' · ' + vehicleLabel + ' · ' + finder.category + ' · ' + finder.condition +
+                        ' · Budget ' + ksh(finder.budget) + ' · ' + finder.delivery + ' · ' + phone;
                 }
-            });
-            row.querySelector('[data-inc]').addEventListener('click', () => {
-                if (part.quoteOnly || entry.qty < part.stockCount) {
-                    entry.qty += 1;
-                    renderCartDrawer();
-                    updateHeaderCounts();
-                } else {
-                    toast.push({ title: 'Demo quantity limit reached', desc: 'This sample item cannot be added again.', type: 'warning' });
-                }
-            });
-            row.querySelector('[data-remove-part]').addEventListener('click', () => {
-                removeCartItemReversible(row, entry, part);
+                toast.push({ title: 'Parts request logged', desc: (rec.id || '') + (res && res.offline ? ' Saved on this device (offline demo).' : ''), type: 'success' });
+                renderDeskPanels();
+            }).catch(function (err) {
+                toast.push({ title: 'Could not log request', desc: err.message, type: 'error' });
             });
         });
-
-        if (hasItems) {
-            body.insertAdjacentHTML('beforeend', `<form class="checkout-fields" id="checkoutForm">
-                <strong>Customer details</strong>
-                <input id="checkoutName" name="name" type="text" placeholder="Full name" autocomplete="name" required value="${escapeHtml(state.customerDraft.name)}">
-                <input id="checkoutPhone" name="phone" type="tel" placeholder="Phone number" autocomplete="tel" required value="${escapeHtml(state.customerDraft.phone)}">
-                <input id="checkoutEmail" name="email" type="email" placeholder="Email (optional)" autocomplete="email" value="${escapeHtml(state.customerDraft.email)}">
-                <textarea id="checkoutNotes" name="notes" placeholder="Notes or preferred specifications" rows="3">${escapeHtml(state.customerDraft.notes)}</textarea>
-                <p class="desk-hint">This demo saves a request for manual VIN fitment, supplier price, local availability, and delivery confirmation. It is not a payment or confirmed purchase.</p>
-            </form>`);
-            body.querySelectorAll('#checkoutForm input, #checkoutForm textarea').forEach((input) => {
-                input.addEventListener('input', () => {
-                    state.customerDraft = {
-                        name: body.querySelector('#checkoutName').value,
-                        phone: body.querySelector('#checkoutPhone').value,
-                        email: body.querySelector('#checkoutEmail').value,
-                        notes: body.querySelector('#checkoutNotes').value
-                    };
-                });
-            });
-
-            body.querySelectorAll('[data-custom-key]').forEach((button) => {
-                button.addEventListener('click', () => {
-                    const value = { name: button.dataset.customName };
-                    if (button.dataset.customHex) value.hex = button.dataset.customHex;
-                    state.customization[button.dataset.customKey] = value;
-                    renderCartDrawer();
-                });
-            });
-            body.querySelectorAll('[data-custom-view]').forEach((button) => {
-                button.addEventListener('click', () => {
-                    const image = body.querySelector('#customPreviewImage');
-                    image.src = button.dataset.customView;
-                    image.alt = button.dataset.viewLabel;
-                });
-            });
-        }
-
-        const submitButton = document.getElementById('submitOrderBtn');
-        const quoteButton = document.getElementById('requestQuoteDrawerBtn');
-        if (submitButton) submitButton.disabled = !hasItems;
-        if (quoteButton) quoteButton.disabled = !hasItems;
-        updateCartTotalOdo();
+        setFinderStep(1);
     }
 
-    function removeCartItemReversible(row, entry, part) {
-        const snapshot = { id: entry.id, qty: entry.qty };
-        const index = state.cart.findIndex((item) => item.id === entry.id);
-        M.collapseAndRemove(row, {
-            focusFallback: document.getElementById('cartNavBtn'),
-            onDone: () => {
-                state.cart = state.cart.filter((c) => c.id !== part.id);
-                updateHeaderCounts();
-                updateCartTotalOdo();
-                if (!state.cart.length) renderCartDrawer();
-                toast.push({
-                    title: 'Removed from quote',
-                    desc: part.name,
-                    type: 'info',
-                    onUndo: () => {
-                        const existing = state.cart.find((item) => item.id === snapshot.id);
-                        if (existing) existing.qty += snapshot.qty;
-                        else state.cart.splice(Math.min(index, state.cart.length), 0, snapshot);
-                        updateHeaderCounts();
-                        renderCartDrawer();
-                    }
-                });
+    /* --------------------------- Fitment + logbook ----------------------- */
+    var attachmentPath = '';
+    function localDecodeVin(vin) {
+        var wmi = vin.slice(0, 3), p2 = vin.slice(0, 2);
+        var yearMap = { F: 2015, G: 2016, H: 2017, J: 2018, K: 2019, L: 2020, M: 2021, N: 2022, P: 2023, R: 2024, S: 2025, T: 2026 };
+        var year = yearMap[vin[9]] || 2020;
+        var make = 'Toyota';
+        if (wmi === 'JTH' || wmi === '2T2') make = 'Lexus';
+        else if (p2 === 'JF') make = 'Subaru';
+        else if (p2 === 'JM') make = 'Mazda';
+        else if (p2 === 'JN') make = 'Nissan';
+        else if (p2 === 'JH' || wmi === '1HG' || wmi === '2HG') make = 'Honda';
+        else if (p2 === 'WB' || wmi === '5UX') make = 'BMW';
+        else if (wmi === 'WDD' || wmi === 'W1K' || wmi === 'WDB' || wmi === '4JG') make = 'Mercedes-Benz';
+        else if (p2 === 'WA') make = 'Audi';
+        else if (p2 === 'WV') make = 'Volkswagen';
+        else if (wmi === 'SAL') make = 'Land Rover';
+        var parts = (D.parts || []).filter(function (p) { return String(p.make || '').toLowerCase() === make.toLowerCase(); }).slice(0, 6);
+        return { vehicle: year + ' ' + make + ' (WMI ' + wmi + ')', make: make, year: year, parts: parts };
+    }
+    function renderFitmentParts(parts) {
+        var grid = document.getElementById('fitmentResultsGrid');
+        if (!grid) return;
+        if (!parts.length) { grid.innerHTML = '<p class="d-meta">No candidate entries yet — the desk will confirm by VIN.</p>'; return; }
+        grid.innerHTML = parts.map(function (p) {
+            var full = findPart(p.id) || p;
+            return '<div class="fitment-chip"><div class="fc-name">' + esc(full.name) + '</div>' +
+                '<div class="fc-meta">' + esc(full.oemCode || full.oem || p.id) + ' · ' + esc(full.make || '') + (full.price ? ' · ' + ksh(full.price) : '') + '</div>' +
+                (full.id && STORE ? '<button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px" data-action="add-cart" data-kind="part" data-id="' + esc(full.id) + '">Add to Quote</button>' : '') +
+                '</div>';
+        }).join('');
+    }
+    function setFitmentStatus(title, code, ok) {
+        var t = document.getElementById('fitmentStatusTitle');
+        var c = document.getElementById('fitmentDecodedCode');
+        var icon = document.getElementById('fitmentStatusIcon');
+        if (t) t.textContent = title;
+        if (c) c.textContent = code;
+        if (icon && M) icon.innerHTML = ok ? M.createCheckmarkSvg({ size: 'sm', playing: true }) : '<i class="fas fa-file-signature" style="font-size:1.2rem;color:var(--graphite-muted)"></i>';
+    }
+    function bindFitment() {
+        var btn = document.getElementById('checkFitmentBtn');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            var vinEl = document.getElementById('vinInput');
+            var nameEl = document.getElementById('vinRequestName');
+            var phoneEl = document.getElementById('vinRequestPhone');
+            var vin = vinEl ? vinEl.value.trim().toUpperCase() : '';
+            var name = nameEl ? nameEl.value.trim() : '';
+            var phone = phoneEl ? phoneEl.value.trim() : '';
+            if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) {
+                setFitmentStatus('Enter a valid 17-character VIN', 'Letters I, O and Q are not used in VINs. Check the plate or logbook.', false);
+                toast.push({ title: 'Invalid VIN', desc: 'A VIN is 17 characters (no I, O, Q).', type: 'error' });
+                if (vinEl) vinEl.focus();
+                return;
             }
-        });
-    }
-
-    function showCartConfirmation(heading, summary) {
-        const body = document.getElementById('cartDrawerBody');
-        const foot = document.getElementById('cartDrawerFoot');
-        foot.style.display = 'none';
-        body.innerHTML = `<div class="confirmation-panel">
-            ${M.createCheckmarkSvg({ size: 'lg', playing: true, label: heading })}
-            <h4>${escapeHtml(heading)}</h4>
-            <p>${escapeHtml(summary)}</p>
-            <button type="button" class="btn btn-ghost btn-sm" id="backToPartsBtn">Continue Browsing</button>
-        </div>`;
-        body.querySelector('#backToPartsBtn')?.addEventListener('click', closeAllDrawers);
-    }
-
-    /* ------------------------------------------------------------------------
-       Detail Drawer (#4 Tabs, #5 Skeleton Handoff, #19 Multi-Angle Gallery)
-       ------------------------------------------------------------------------ */
-    function openDetailDrawer(kind, id) {
-        const titleEl = document.getElementById('detailDrawerTitle');
-        const body = document.getElementById('detailDrawerBody');
-        const foot = document.getElementById('detailDrawerFoot');
-        if (!body || !foot) return;
-
-        let html = '';
-        let footHtml = '';
-
-        if (kind === 'car') {
-            const car = state.cars.find((c) => c.id === id);
-            if (!car) return;
-            titleEl.textContent = `${car.year} ${car.make} ${car.model}`;
-            html = `
-                <div class="m-carousel" id="detailGalleryCarousel">
-                    <div class="m-carousel-viewport" style="padding:8px 0 18px;">
-                        <div class="m-carousel-track">
-                            ${car.gallery.map((g) => `
-                                <div class="m-carousel-slide">
-                                    <div class="showcase-card" style="min-height:190px;">
-                                        <div class="showcase-card-img" style="height:150px;">
-                                            ${g.url ? `<img src="${g.url}" alt="${escapeHtml(g.label)}" onerror="this.style.display='none';">` : D.partSchematicSvg(g.kind || 'kit', '#00C8F0')}
-                                        </div>
-                                        <div style="padding:10px 12px;font-size:0.78rem;">
-                                            <strong>${escapeHtml(g.label)}</strong> · <span style="color:var(--text-secondary);">${escapeHtml(g.note)}</span>
-                                        </div>
-                                    </div>
-                                </div>`).join('')}
-                        </div>
-                    </div>
-                    <div class="m-carousel-controls">
-                        <button type="button" class="m-carousel-btn" data-carousel-prev aria-label="Previous angle"><i class="fas fa-chevron-left"></i></button>
-                        <div class="m-carousel-dots"></div>
-                        <button type="button" class="m-carousel-btn" data-carousel-next aria-label="Next angle"><i class="fas fa-chevron-right"></i></button>
-                    </div>
-                </div>
-                <div class="m-pill-tabs m-pill-tabs--subtle" id="detailTabs" role="tablist">
-                    <span class="m-pill-indicator" aria-hidden="true"></span>
-                    <button type="button" class="m-pill-tab is-active" role="tab" aria-selected="true" data-value="overview">Overview</button>
-                    <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="fitment">Fitment</button>
-                    <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="warranty">Warranty</button>
-                    <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="delivery">Delivery</button>
-                </div>
-                <div class="detail-tab-pane" id="detailTabContent">
-                    <strong>${escapeHtml(car.stockCode)}</strong> · VIN <code>${escapeHtml(car.vin || 'confirmed after vehicle selection')}</code><br>${escapeHtml(car.description)}<br>Price: <strong>${car.priceOnRequest ? 'On request' : formatPrice(car.price)}</strong> · Mileage: ${escapeHtml(car.mileage)}.
-                </div>`;
-            footHtml = `<button type="button" class="btn btn-primary btn-full" id="drawerReserveCarBtn" data-motion="magnetic" data-mag-strength="0.2" data-mag-inner="0.12">
-                <span class="m-magnetic-inner"><i class="fas fa-wand-magic-sparkles"></i><span>Customize &amp; Add to Cart</span></span>
-            </button>`;
-            body.innerHTML = html;
-            foot.innerHTML = footHtml;
-
-            const panes = {
-                overview: `<strong>${escapeHtml(car.stockCode)}</strong> · VIN <code>${escapeHtml(car.vin || 'confirmed after vehicle selection')}</code><br>${escapeHtml(car.description)}<br>Price: <strong>${car.priceOnRequest ? 'On request' : formatPrice(car.price)}</strong> · Mileage: ${escapeHtml(car.mileage)}.`,
-                fitment: `This sample ${escapeHtml(car.make)} vehicle listing has no VIN-linked parts catalogue. Confirm any part fitment with the vehicle VIN and supplier.`,
-                warranty: 'Warranty and inspection terms are not verified for this sample vehicle listing.',
-                delivery: 'This demo has no live yard or delivery data. Confirm vehicle availability and delivery options with the team.'
+            if (!name || phone.length < 7) {
+                toast.push({ title: 'Name and phone required', desc: 'So the desk can send your fitment result.', type: 'error' });
+                if (nameEl) nameEl.focus();
+                return;
+            }
+            setFitmentStatus('Checking catalogue…', vin, false);
+            var finish = function (result, offline) {
+                setFitmentStatus(result.vehicle || 'Catalogue match queued', result.matchSummary || (result.vehicle + ' · supplier confirmation required'), true);
+                renderFitmentParts(result.parts || []);
+                if (STORE) {
+                    STORE.submitRequest({
+                        type: 'vin-upload', customerName: name, phone: phone, vin: vin,
+                        attachmentPath: attachmentPath,
+                        notes: (offline ? 'VIN fitment request (offline catalog reference). ' : 'VIN fitment request. ') + (result.vehicle || ''),
+                        vehicle: { label: result.vehicle || vin },
+                        items: (result.parts || []).map(function (p) { return { id: p.id, name: p.name }; })
+                    }).then(function (res) {
+                        var rec = (res && res.request) || {};
+                        toast.push({ title: 'Fitment request logged', desc: (rec.id || '') + ' — the desk will confirm exact OEM fitment.', type: 'success' });
+                        renderDeskPanels();
+                    });
+                }
             };
-            const detailTabsApi = M.initPillTabs(body.querySelector('#detailTabs'), (val) => {
-                body.querySelector('#detailTabContent').innerHTML = panes[val] || panes.overview;
-            });
-            const detailGalApi = M.initCarouselDepth(body.querySelector('#detailGalleryCarousel'), { slideWidth: 280 });
-            setTimeout(() => { detailTabsApi?.refresh(); detailGalApi?.refresh(); }, 80);
-            M.initMagneticButtons(foot);
-            M.initMagneticButtons(foot);
-            foot.querySelector('#drawerReserveCarBtn')?.addEventListener('click', () => {
-                if (car.price > 0) selectCarForCalculator(car);
-                addCarToCart(car.id);
-            });
-        } else if (kind === 'part') {
-            const part = state.parts.find((p) => p.id === id);
-            if (!part) return;
-            titleEl.textContent = part.name;
-            html = `
-                <div class="m-carousel" id="detailGalleryCarousel">
-                    <div class="m-carousel-viewport" style="padding:8px 0 18px;">
-                        <div class="m-carousel-track">
-                            ${[
-                                { label: 'Primary Schematic', kind: part.schema },
-                                { label: 'Exploded Mounting View', kind: 'kit' },
-                                { label: 'Hardware & Seals', kind: 'filter' }
-                            ].map((g) => `
-                                <div class="m-carousel-slide">
-                                    <div class="showcase-card"><div class="part-visual">${D.partSchematicSvg(g.kind, '#00C8F0')}</div>
-                                    <div style="padding:10px 12px;font-size:0.78rem;"><strong>${escapeHtml(g.label)}</strong> · ${escapeHtml(part.oem)}</div></div>
-                                </div>`).join('')}
-                        </div>
-                    </div>
-                    <div class="m-carousel-controls">
-                        <button type="button" class="m-carousel-btn" data-carousel-prev aria-label="Previous angle"><i class="fas fa-chevron-left"></i></button>
-                        <div class="m-carousel-dots"></div>
-                        <button type="button" class="m-carousel-btn" data-carousel-next aria-label="Next angle"><i class="fas fa-chevron-right"></i></button>
-                    </div>
-                </div>
-                <div class="m-pill-tabs m-pill-tabs--subtle" id="detailTabs" role="tablist">
-                    <span class="m-pill-indicator" aria-hidden="true"></span>
-                    <button type="button" class="m-pill-tab is-active" role="tab" aria-selected="true" data-value="overview">Overview</button>
-                    <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="fitment">Fitment</button>
-                    <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="warranty">Warranty</button>
-                    <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="delivery">Delivery</button>
-                </div>
-                <div class="detail-tab-pane" id="detailTabContent">${escapeHtml(part.description)}</div>`;
-            footHtml = `<button type="button" class="btn btn-primary btn-full" id="drawerAddPartBtn" data-motion="magnetic" data-mag-strength="0.2" data-mag-inner="0.12"><span class="m-magnetic-inner"><i class="fas fa-cart-plus"></i><span>${part.quoteOnly ? 'Add genuine OEM quote request' : 'Order Part · ' + formatPrice(part.price)}</span></span></button>`;
-            body.innerHTML = html;
-            foot.innerHTML = footHtml;
-
-            const panes = {
-                overview: `${escapeHtml(part.description)}<br><strong>Reference code:</strong> ${escapeHtml(part.oem)} · <strong>Availability:</strong> confirm with supplier`,
-                fitment: 'Exact fitment is not verified in this demo catalog. Confirm against the VIN and supplier catalogue.',
-                warranty: 'Warranty terms must be confirmed with the supplier before an order is accepted.',
-                delivery: 'This demo has no live supplier, delivery, or local availability data.'
-            };
-            const detailTabsApi = M.initPillTabs(body.querySelector('#detailTabs'), (val) => {
-                body.querySelector('#detailTabContent').innerHTML = panes[val] || panes.overview;
-            });
-            const detailGalApi = M.initCarouselDepth(body.querySelector('#detailGalleryCarousel'), { slideWidth: 280 });
-            setTimeout(() => { detailTabsApi?.refresh(); detailGalApi?.refresh(); }, 80);
-            M.initMagneticButtons(foot);
-            foot.querySelector('#drawerAddPartBtn')?.addEventListener('click', () => {
-                addToCart(part.id);
-                openDrawer('cartDrawer');
-            });
-        } else if (kind === 'order') {
-            const ord = state.orders.find((o) => o.id === id);
-            if (!ord) return;
-            titleEl.textContent = `Order ${ord.id}`;
-            body.innerHTML = `
-                <div class="detail-tab-pane">
-                    <strong>${escapeHtml(ord.customer)}</strong> · ${escapeHtml(ord.date)}<br>
-                    ${escapeHtml(ord.summary)}<br>
-                    Vehicle: ${escapeHtml(ord.vehicle)}<br>
-                    Status: <span class="desk-badge">${escapeHtml(ord.status)}</span><br>
-                    Total: <strong class="tabular-nums">${formatPrice(ord.total)}</strong>
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;">
-                    <span class="desk-hint">Staff assignment pending review</span>
-                </div>`;
-            foot.innerHTML = `<button type="button" class="btn btn-ghost btn-full" id="drawerInvoiceBtn"><i class="fas fa-file-arrow-down"></i><span>Download Invoice</span></button>`;
-            foot.querySelector('#drawerInvoiceBtn')?.addEventListener('click', () => downloadInvoice(ord.summary, ord.id, ord.total));
-        }
-
-        openDrawer('detailDrawer');
-        M.applySkeletonHandoff(body, 'drawer', 190);
-    }
-
-    /* ------------------------------------------------------------------------
-       VIN Fitment Checker (#5, #6, #13, #18)
-       ------------------------------------------------------------------------ */
-    function runVinLookup(rawVin) {
-        const vin = String(rawVin || '').trim().toUpperCase();
-        const statusHeader = document.getElementById('fitmentStatusHeader');
-        const statusIcon = document.getElementById('fitmentStatusIcon');
-        const statusTitle = document.getElementById('fitmentStatusTitle');
-        const decodedEl = document.getElementById('fitmentDecodedCode');
-        const resultsGrid = document.getElementById('fitmentResultsGrid');
-        const nameInput = document.getElementById('vinRequestName');
-        const phoneInput = document.getElementById('vinRequestPhone');
-        const vinInput = document.getElementById('vinInput');
-        if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) {
-            vinInput.setCustomValidity('Enter a valid 17-character VIN or chassis number.');
-            vinInput.reportValidity();
-            vinInput.setCustomValidity('');
-            return;
-        }
-        if (!nameInput.reportValidity() || !phoneInput.reportValidity()) return;
-
-        statusHeader.classList.remove('is-verified');
-        statusIcon.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-        statusTitle.textContent = 'Checking VIN catalog...';
-        decodedEl.textContent = vin;
-        let lookup = null;
-        let lookupError = '';
-        let saveError = '';
-        let savedRequest = null;
-        progressButtons.fitment?.start(async (setProgress) => {
-            setProgress(8);
-            try {
-                const response = await fetch('/api/fitment', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({vin}) });
-                const body = await response.json();
-                if (!response.ok) throw new Error(body.error || 'Live VIN lookup unavailable.');
-                lookup = body;
-            } catch (error) { lookupError = error.message; }
-            setProgress(55);
-            try { savedRequest = await window.NyumbaStore.addRequest({
-                type:'vin-upload', customerName:nameInput.value.trim(), phone:phoneInput.value.trim(), vin,
-                attachmentPath:pendingAttachmentPath || '',
-                notes:lookup ? `Live catalog match: ${String(lookup.matchSummary||'VIN decoded').slice(0,300)}. Please confirm exact supplier part numbers, pricing, and local availability.` : `Live catalog lookup unavailable (${lookupError}). Please confirm exact OEM fitment, pricing, and local availability manually.`
-            }); } catch (error) { saveError = error.message; return false; }
-            pendingAttachmentPath = null;
-            setProgress(100);
-            return true;
-        }, { doneText:'Request Saved' }).then((ok) => {
-            if (!ok || !savedRequest) { if (saveError) { statusTitle.textContent='Could not save request'; resultsGrid.textContent=saveError; toast.push({title:'Could not save VIN request',desc:saveError,type:'danger'}); } return; }
-            const parts = Array.isArray(lookup?.parts) ? lookup.parts : [];
-            const supplierConfirmed = lookup?.source === 'supplier' && lookup.fitmentConfirmed === true && parts.length > 0;
-            statusHeader.classList.toggle('is-verified', supplierConfirmed);
-            statusIcon.innerHTML = supplierConfirmed ? '<i class="fas fa-circle-check" style="color:var(--accent-green);"></i>' : '<i class="fas fa-circle-question" style="color:var(--accent-amber);"></i>';
-            statusTitle.textContent = supplierConfirmed ? 'Supplier catalogue confirmed a fitment' : lookup ? 'VIN decoded; part fitment still needs review' : 'Request queued for staff review';
-            decodedEl.textContent = `${savedRequest.id} · ${lookup?.vehicle || vin} · ${supplierConfirmed ? 'supplier response received' : 'fitment not confirmed'}`;
-            resultsGrid.innerHTML = '';
-            if (parts.length) {
-                parts.forEach((part, idx) => {
-                    const row = document.createElement('div');
-                    row.className = 'fitment-row';
-                    const title = String(part.name || part.description || 'Catalog part');
-                    const code = String(part.oem || part.partNumber || part.number || '');
-                    row.innerHTML = `<div class="fitment-row-icon"><i class="fas fa-gears"></i></div><div class="fitment-row-info"><div class="fitment-row-name">${escapeHtml(title)}</div><div class="fitment-row-sub">${escapeHtml(code)} · ${supplierConfirmed ? 'Supplier result' : 'Supplier confirmation required'}</div></div><span class="desk-badge desk-badge--amber">${supplierConfirmed ? 'Supplier fitment' : 'Review required'}</span>`;
-                    resultsGrid.appendChild(row);
-                    M.applySkeletonHandoff(row, 'fitment-row', 180 + idx * 55);
+            if (FIT && FIT.checkVin) {
+                FIT.checkVin(vin).then(function (result) { finish(result, false); }).catch(function () {
+                    finish(localDecodeVin(vin), true);
                 });
             } else {
-                const row = document.createElement('div');
-                row.className = 'desk-empty';
-                row.textContent = lookupError ? `Request ${savedRequest.id} was saved. ${lookupError}` : `Request ${savedRequest.id} was saved. The provider returned no matched parts.`;
-                resultsGrid.appendChild(row);
-            }
-            toast.push({ title:supplierConfirmed ? 'Supplier lookup completed' : lookup ? 'VIN decoded; fitment pending' : 'Fitment request saved', desc:`${savedRequest.id} is queued for staff confirmation.`, type:'success' });
-        }).catch((error) => {
-            statusIcon.innerHTML = '<i class="fas fa-triangle-exclamation" style="color:var(--accent-red);"></i>';
-            statusTitle.textContent = 'Could not save request';
-            resultsGrid.textContent = error.message;
-            toast.push({title:'Could not save VIN request',desc:error.message,type:'danger'});
-        });
-    }
-
-    /* ------------------------------------------------------------------------
-       Calculator (#9, #12, #3)
-       ------------------------------------------------------------------------ */
-    function selectCarForCalculator(car) {
-        state.calcVehicle = car;
-        document.getElementById('calcVehicleName').textContent = `${car.year} ${car.make} ${car.model}`;
-        document.getElementById('calcVehiclePrice').textContent = car.priceOnRequest ? 'Price on request' : formatPrice(car.price);
-        updateCalculatorOutputs();
-    }
-
-    function updateCalculatorOutputs() {
-        const car = state.calcVehicle || state.cars[2];
-        if (!car.price || car.price <= 0) {
-            M.renderOdometer(document.getElementById('calcDepositOdo'), 'Quote required');
-            M.renderOdometer(document.getElementById('calcMonthlyOdo'), 'Quote required');
-            return;
-        }
-        const pct = Number(document.getElementById('depositPctSlider').value || 30);
-        const months = Number(document.getElementById('termMonthsSlider').value || 36);
-        const deposit = Math.round(car.price * (pct / 100));
-        const principal = car.price - deposit;
-        const r = 0.135 / 12;
-        const monthly = Math.round((principal * r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1));
-        M.renderOdometer(document.getElementById('calcDepositOdo'), formatPrice(deposit));
-        M.renderOdometer(document.getElementById('calcMonthlyOdo'), formatPrice(monthly));
-    }
-
-    async function createCartRequest(type) {
-        const form = document.getElementById('checkoutForm');
-        if (!form || !form.reportValidity()) return null;
-
-        const name = form.querySelector('#checkoutName').value.trim();
-        const phone = form.querySelector('#checkoutPhone').value.trim();
-        if (!name || !phone) return null;
-
-        const items = state.cart.map((entry) => {
-            const part = state.parts.find((item) => item.id === entry.id);
-            return part ? {
-                id: part.id,
-                oem: part.oem,
-                make: part.make,
-                name: part.name,
-                qty: entry.qty,
-                unitPrice: part.price,
-                fitment: 'Confirm by VIN',
-                availability: 'Confirm local supply'
-            } : null;
-        }).filter(Boolean);
-        const car = state.vehicleCart;
-        const total = (car && !car.priceOnRequest ? car.price : 0) +
-            items.reduce((sum, item) => sum + (Number(item.unitPrice) || 0) * item.qty, 0);
-
-        return window.NyumbaStore.addRequest({
-            type,
-            customerName: name,
-            phone,
-            email: form.querySelector('#checkoutEmail').value.trim(),
-            notes: form.querySelector('#checkoutNotes').value.trim(),
-            total,
-            vehicle: car ? {
-                id: car.id,
-                stockCode: car.stockCode,
-                name: `${car.year} ${car.make} ${car.model}`,
-                make: car.make,
-                modelCode: car.modelCode || '',
-                basePrice: car.price
-            } : null,
-            customization: car ? Object.assign({}, state.customization) : null,
-            items
-        });
-    }
-
-    function completeCartRequest(record, heading) {
-        state.cart = [];
-        state.vehicleCart = null;
-        state.customization = defaultCustomization();
-        state.customerDraft = { name: '', phone: '', email: '', notes: '' };
-        updateHeaderCounts();
-        showCartConfirmation(heading, `${record.id} saved. VIN fitment, local availability, and final pricing need manual confirmation. No payment has been taken.`);
-        toast.push({ title: 'Request sent', desc: `${record.id} is now visible in the admin requests page.`, type: 'success' });
-    }
-
-    /* ------------------------------------------------------------------------
-       Yard & Inventory Desk Lists (#2, #14, #15, #17, #20)
-       ------------------------------------------------------------------------ */
-    function gripHandleHtml(ariaLabel) {
-        return `<button type="button" class="m-drag-handle" aria-label="${escapeHtml(ariaLabel)}" title="Drag or press Space + Arrow keys to reorder">
-            <span></span><span></span><span></span><span></span><span></span><span></span>
-        </button>`;
-    }
-
-    function renderBuildList() {
-        const list = document.getElementById('buildList');
-        if (!list) return;
-        list.innerHTML = '';
-
-        if (!state.buildList.length) {
-            list.innerHTML = `<div class="desk-empty">Saved build list is empty. Add parts from the catalog menu to plan installation order.</div>`;
-            updateBuildTotalOdo();
-            return;
-        }
-
-        state.buildList.forEach((item) => {
-            const row = document.createElement('div');
-            row.className = 'm-drag-item';
-            row.dataset.id = item.id;
-            row.innerHTML = `
-                ${gripHandleHtml(`Reorder ${item.title}`)}
-                <div class="desk-row-body">
-                    <div class="desk-row-title">${escapeHtml(item.title)}</div>
-                    <div class="desk-row-meta">
-                        <span class="part-oem">${escapeHtml(item.oem)}</span>
-                        <span>${escapeHtml(item.stage)}</span>
-                        <span class="tabular-nums">${formatPrice(item.price)}</span>
-                    </div>
-                </div>
-                <div class="desk-row-right">
-                    ${item.highValue ? '<span class="desk-badge desk-badge--amber">High Value</span>' : ''}
-                    ${item.highValue
-                        ? `<button type="button" class="m-hold-btn m-hold-btn--compact" data-hold-del>
-                                <span class="m-hold-fill"></span>
-                                <span class="m-hold-content"><i class="fas fa-trash-alt"></i><span class="m-hold-text">Hold Remove</span></span>
-                           </button>`
-                        : `<button type="button" class="icon-btn" data-del-build aria-label="Remove ${escapeHtml(item.title)}"><i class="fas fa-trash-alt m-collapse-trash-icon"></i></button>`}
-                </div>`;
-            list.appendChild(row);
-
-            const holdBtn = row.querySelector('[data-hold-del]');
-            if (holdBtn) {
-                M.attachHoldToConfirm(holdBtn, {
-                    holdingLabel: 'Hold…',
-                    confirmedLabel: 'Removed',
-                    onConfirm: () => {
-                        M.collapseAndRemove(row, {
-                            focusFallback: document.getElementById('clearBuildHoldBtn'),
-                            onDone: () => {
-                                state.buildList = state.buildList.filter((b) => b.id !== item.id);
-                                persistYardState().catch(reportYardSaveError);
-                                updateBuildTotalOdo();
-                                toast.push({ title: 'High-value build item removed', desc: item.title, type: 'danger' });
-                                if (!state.buildList.length) renderBuildList();
-                            }
-                        });
-                    }
-                });
-            }
-
-            row.querySelector('[data-del-build]')?.addEventListener('click', () => {
-                const snap = Object.assign({}, item);
-                M.collapseAndRemove(row, {
-                    focusFallback: document.getElementById('clearBuildHoldBtn'),
-                    onDone: () => {
-                        state.buildList = state.buildList.filter((b) => b.id !== item.id);
-                        persistYardState().catch(reportYardSaveError);
-                        updateBuildTotalOdo();
-                        if (!state.buildList.length) renderBuildList();
-                        toast.push({
-                            title: 'Removed from build list',
-                            desc: item.title,
-                            type: 'info',
-                            onUndo: () => {
-                                state.buildList.push(snap);
-                                persistYardState().catch(reportYardSaveError);
-                                renderBuildList();
-                            }
-                        });
-                    }
-                });
-            });
-        });
-
-        M.initDragList(list, {
-            onReorder: (ids) => {
-                state.buildList.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
-                persistYardState().catch(reportYardSaveError);
-                toast.push({ title: 'Build order updated', desc: 'Install sequence rearranged.', type: 'info' });
+                finish(localDecodeVin(vin), true);
             }
         });
-        updateBuildTotalOdo();
-    }
-
-    function renderPickQueue() {
-        const list = document.getElementById('pickQueueList');
-        if (!list) return;
-        list.innerHTML = state.pickQueue.map((item) => `
-            <div class="m-drag-item" data-id="${item.id}">
-                ${gripHandleHtml(`Reorder ${item.title}`)}
-                <div class="desk-row-body">
-                    <div class="desk-row-title">${escapeHtml(item.title)}</div>
-                    <div class="desk-row-meta">
-                        <span>${escapeHtml(item.bin)}</span>
-                        <span class="tabular-nums">Qty: ${item.qty}</span>
-                        <span>${escapeHtml(item.orderRef)}</span>
-                    </div>
-                </div>
-                <span class="desk-badge ${item.priority === 'Urgent' ? 'desk-badge--red' : item.priority === 'Same-Day' ? 'desk-badge--amber' : ''}">${escapeHtml(item.priority)}</span>
-            </div>`).join('');
-
-        M.initDragList(list, {
-            onReorder: (ids) => {
-                state.pickQueue.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
-                persistYardState().catch(reportYardSaveError);
-                toast.push({ title: 'Pick queue updated', desc: 'Warehouse sequence saved.', type: 'info' });
-            }
-        });
-    }
-
-    function renderPriorityJobs() {
-        const list = document.getElementById('priorityJobsList');
-        if (!list) return;
-        list.innerHTML = state.priorityJobs.map((job) => `
-            <div class="m-drag-item" data-id="${job.id}">
-                ${gripHandleHtml(`Reorder ${job.title}`)}
-                <div class="desk-row-body">
-                    <div class="desk-row-title">${escapeHtml(job.title)}</div>
-                    <div class="desk-row-meta">
-                        <span>${escapeHtml(job.status)}</span>
-                        <span>ETA: ${escapeHtml(job.eta)}</span>
-                    </div>
-                </div>
-                ${M.renderAvatarFanOut([job.assignee], { small: true, label: job.assignee.name })}
-            </div>`).join('');
-
-        M.initDragList(list, {
-            onReorder: (ids) => {
-                state.priorityJobs.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
-                persistYardState().catch(reportYardSaveError);
-                toast.push({ title: 'Job priority updated', desc: 'Bay queue reordered.', type: 'info' });
-            }
-        });
-    }
-
-    function renderYardOrders() {
-        const host = document.getElementById('yardOrdersList');
-        if (!host) return;
-        host.innerHTML = '';
-
-        if (!state.orders.length) {
-            host.innerHTML = `<div class="desk-empty">All yard orders cleared.</div>`;
-            return;
-        }
-
-        state.orders.forEach((ord) => {
-            const row = document.createElement('div');
-            row.className = 'm-swipe-row';
-            row.innerHTML = `
-                <div class="m-swipe-actions">
-                    <button type="button" class="m-swipe-action-btn m-swipe-action--dispatch" data-act="dispatch"><i class="fas fa-truck-fast"></i><span>Dispatch</span></button>
-                    <button type="button" class="m-swipe-action-btn m-swipe-action--archive" data-act="archive"><i class="fas fa-box-archive"></i><span>Archive</span></button>
-                    <button type="button" class="m-swipe-action-btn m-swipe-action--remove" data-act="remove"><i class="fas fa-trash-alt"></i><span>Remove</span></button>
-                </div>
-                <div class="m-swipe-front" tabindex="0">
-                    <div class="desk-row-body">
-                        <div class="desk-row-title">${escapeHtml(ord.id)} · ${escapeHtml(ord.customer)}</div>
-                        <div class="desk-row-meta">
-                            <span>${escapeHtml(ord.summary)}</span>
-                            <span class="tabular-nums">${formatPrice(ord.total)}</span>
-                        </div>
-                    </div>
-                    <div class="desk-row-right">
-                        <span class="desk-badge ${ord.status === 'Dispatched' ? 'desk-badge--green' : ''}">${escapeHtml(ord.status)}</span>
-                        <button type="button" class="icon-btn" data-ord-menu aria-label="Order actions" aria-haspopup="menu" aria-expanded="false"><i class="fas fa-ellipsis-h"></i></button>
-                        <button type="button" class="m-swipe-toggle-btn" aria-label="Toggle row actions" aria-expanded="false"><i class="fas fa-chevron-left"></i></button>
-                    </div>
-                </div>`;
-            host.appendChild(row);
-            const swipeCtrl = M.initSwipeRow(row);
-
-            row.querySelector('[data-act="dispatch"]')?.addEventListener('click', async () => {
-                try {
-                    await window.NyumbaStore.updateRequest(ord.id, { status:'Dispatched' });
-                    ord.status = 'Dispatched'; swipeCtrl?.close(); renderYardOrders();
-                    toast.push({ title:'Order dispatched', desc:`${ord.id} handed to courier.`, type:'success' });
-                } catch (error) { toast.push({title:'Could not dispatch order',desc:error.message,type:'danger'}); }
-            });
-
-            row.querySelector('[data-act="archive"]')?.addEventListener('click', () => {
-                const orderIndex = state.orders.findIndex((order) => order.id === ord.id);
-                const archived = { id: ord.id, client: ord.customer, subject: ord.summary, date: 'Today' };
-                M.collapseAndRemove(row, {
-                    focusFallback: document.querySelector('#deskTabs [data-value="orders"]'),
-                    onDone: async () => {
-                        try { await window.NyumbaStore.updateRequest(ord.id, {status:'Completed'}); } catch (error) { toast.push({title:'Could not archive order',desc:error.message,type:'danger'}); renderYardOrders(); return; }
-                        state.orders = state.orders.filter((o) => o.id !== ord.id);
-                        state.archivedInquiries.unshift(archived);
-                        persistYardState().catch(reportYardSaveError);
-                        renderArchivedInquiries();
-                        if (!state.orders.length) renderYardOrders();
-                        toast.push({
-                            title: 'Order archived',
-                            desc: `${ord.id} moved to Archived tab.`,
-                            type: 'info',
-                            onUndo: () => {
-                                state.archivedInquiries = state.archivedInquiries.filter((item) => item.id !== archived.id);
-                                persistYardState().catch(reportYardSaveError);
-                                state.orders.splice(Math.min(orderIndex, state.orders.length), 0, ord);
-                                renderArchivedInquiries();
-                                renderYardOrders();
-                            }
-                        });
-                    }
-                });
-            });
-
-            row.querySelector('[data-act="remove"]')?.addEventListener('click', () => {
-                swipeCtrl?.close();
-                toast.push({
-                    title: 'Confirm order cancellation',
-                    desc: `Use ••• menu or hold Cancel button to cancel ${ord.id} safely.`,
-                    type: 'warning'
-                });
-                openOrderCancelPrompt(row, ord);
-            });
-
-            row.querySelector('[data-ord-menu]')?.addEventListener('click', (e) => {
-                M.openOriginMenu(e.currentTarget, [
-                    { label: 'View Order Drawer', icon: 'fas fa-folder-open', onClick: () => openDetailDrawer('order', ord.id) },
-                    { label: 'Share Spec Sheet', icon: 'fas fa-share-nodes', onClick: () => shareSpecSheet(ord.summary, ord.id) },
-                    { label: 'Download Invoice', icon: 'fas fa-file-arrow-down', onClick: () => downloadInvoice(ord.summary, ord.id, ord.total) },
-                    { separator: true },
-                    { label: 'Cancel Order (Hold Required)', icon: 'fas fa-ban', danger: true, onClick: () => openOrderCancelPrompt(row, ord) }
-                ]);
+        var uploadBtn = document.getElementById('uploadLogbookBtn');
+        var fileInput = document.getElementById('logbookFileInput');
+        var status = document.getElementById('logbookStatus');
+        if (uploadBtn && fileInput) uploadBtn.addEventListener('click', function () { fileInput.click(); });
+        if (fileInput) fileInput.addEventListener('change', function () {
+            var file = fileInput.files && fileInput.files[0];
+            if (!file || !STORE) return;
+            if (status) status.textContent = 'Uploading ' + file.name + '…';
+            STORE.uploadLogbook(file).then(function (res) {
+                attachmentPath = res.path || '';
+                if (status) status.textContent = 'Selected: ' + file.name + ' — it will be sent privately with your fitment request.';
+                toast.push({ title: 'Logbook file attached', desc: file.name, type: 'success' });
+            }).catch(function (err) {
+                if (status) status.textContent = err.message;
+                toast.push({ title: 'Upload failed', desc: err.message, type: 'error' });
             });
         });
     }
 
-    function openOrderCancelPrompt(rowEl, ord) {
-        const right = rowEl.querySelector('.desk-row-right');
-        if (!right || right.querySelector('[data-inline-hold]')) return;
-        const holdBtn = document.createElement('button');
-        holdBtn.type = 'button';
-        holdBtn.className = 'm-hold-btn m-hold-btn--compact';
-        holdBtn.dataset.inlineHold = '1';
-        holdBtn.innerHTML = `<span class="m-hold-fill"></span><span class="m-hold-content"><i class="fas fa-ban"></i><span class="m-hold-text">Hold Cancel</span></span>`;
-        right.prepend(holdBtn);
-        M.attachHoldToConfirm(holdBtn, {
-            holdingLabel: 'Hold…',
-            confirmedLabel: 'Cancelled',
-            onConfirm: () => {
-                M.collapseAndRemove(rowEl, {
-                    focusFallback: document.querySelector('#deskTabs [data-value="orders"]'),
-                    onDone: async () => {
-                        try { await window.NyumbaStore.updateRequest(ord.id, { status: 'Cancelled' }); }
-                        catch (error) { toast.push({ title: 'Could not cancel order', desc: error.message, type: 'danger' }); renderYardOrders(); return; }
-                        state.orders = state.orders.filter((o) => o.id !== ord.id);
-                        ord.status = 'Cancelled';
-                        if (!state.orders.length) renderYardOrders();
-                        toast.push({ title: 'Order cancelled', desc: `${ord.id} was marked cancelled.`, type: 'danger' });
-                    }
-                });
-            }
-        });
-        holdBtn.focus();
-    }
-
-    function renderQuoteRequests() {
-        const host = document.getElementById('quoteRequestsList');
-        if (!host) return;
-        host.innerHTML = '';
-
-        if (!state.quoteRequests.length) {
-            host.innerHTML = `<div class="desk-empty">No pending quote requests.</div>`;
-            return;
-        }
-
-        state.quoteRequests.forEach((qt) => {
-            const row = document.createElement('div');
-            row.className = 'm-swipe-row';
-            row.innerHTML = `
-                <div class="m-swipe-actions">
-                    <button type="button" class="m-swipe-action-btn m-swipe-action--dispatch" data-act="dispatch"><i class="fas fa-paper-plane"></i><span>Dispatch</span></button>
-                    <button type="button" class="m-swipe-action-btn m-swipe-action--archive" data-act="archive"><i class="fas fa-box-archive"></i><span>Archive</span></button>
-                </div>
-                <div class="m-swipe-front" tabindex="0">
-                    <div class="desk-row-body">
-                        <div class="desk-row-title">${escapeHtml(qt.id)} · ${escapeHtml(qt.client)}</div>
-                        <div class="desk-row-meta">
-                            <span>${escapeHtml(qt.items)}</span>
-                            <span class="tabular-nums">${formatPrice(qt.total)}</span>
-                        </div>
-                    </div>
-                    <div class="desk-row-right">
-                        <span class="desk-hint">Staff assignment pending</span>
-                        <button type="button" class="m-hold-btn m-hold-btn--compact" data-cancel-qt>
-                            <span class="m-hold-fill"></span>
-                            <span class="m-hold-content"><i class="fas fa-xmark"></i><span class="m-hold-text">Hold Cancel</span></span>
-                        </button>
-                        <button type="button" class="m-swipe-toggle-btn" aria-label="Toggle quote actions" aria-expanded="false"><i class="fas fa-chevron-left"></i></button>
-                    </div>
-                </div>`;
-            host.appendChild(row);
-            const swipeCtrl = M.initSwipeRow(row);
-
-            M.attachHoldToConfirm(row.querySelector('[data-cancel-qt]'), {
-                holdingLabel: 'Hold…',
-                confirmedLabel: 'Cancelled',
-                onConfirm: () => {
-                    M.collapseAndRemove(row, {
-                        focusFallback: document.querySelector('#deskTabs [data-value="quotes"]'),
-                        onDone: async () => {
-                            try { await window.NyumbaStore.updateRequest(qt.id, {status:'Cancelled'}); } catch (error) { toast.push({title:'Could not cancel quote',desc:error.message,type:'danger'}); renderQuoteRequests(); return; }
-                            state.quoteRequests = state.quoteRequests.filter((q) => q.id !== qt.id);
-                            if (!state.quoteRequests.length) renderQuoteRequests();
-                            toast.push({ title: 'Quote cancelled', desc: `${qt.id} removed.`, type: 'danger' });
-                        }
-                    });
+    /* --------------------------- Header search --------------------------- */
+    function bindHeaderSearch() {
+        var input = document.getElementById('headerSearchInput');
+        var results = document.getElementById('headerSearchResults');
+        var wrap = document.getElementById('headerSearch');
+        if (!input || !results) return;
+        function hide() { results.classList.remove('is-open'); results.innerHTML = ''; }
+        function run() {
+            var q = input.value.trim().toLowerCase();
+            if (q.length < 2) { hide(); return; }
+            var hits = [];
+            (D.parts || []).forEach(function (p) {
+                if (hits.length < 5 && ((p.name + ' ' + (p.oemCode || '') + ' ' + p.id).toLowerCase().indexOf(q) !== -1)) {
+                    hits.push({ kind: 'part', id: p.id, title: p.name, meta: (p.oemCode || p.id) + ' · ' + ksh(p.price) });
                 }
             });
-
-            row.querySelector('[data-act="dispatch"]')?.addEventListener('click', async () => {
-                try {
-                    await window.NyumbaStore.updateRequest(qt.id, {status:'Dispatched'});
-                    swipeCtrl?.close(); toast.push({title:'Quote marked as dispatched',desc:`${qt.id} is marked Dispatched. Send the PDF through the configured notification provider.`,type:'success'});
-                } catch (error) { toast.push({title:'Could not dispatch quote',desc:error.message,type:'danger'}); }
-            });
-            row.querySelector('[data-act="archive"]')?.addEventListener('click', () => {
-                const quoteIndex = state.quoteRequests.findIndex((quote) => quote.id === qt.id);
-                const archived = { id: qt.id, client: qt.client, subject: qt.items, date: 'Today' };
-                M.collapseAndRemove(row, {
-                    focusFallback: document.querySelector('#deskTabs [data-value="quotes"]'),
-                    onDone: async () => {
-                        try { await window.NyumbaStore.updateRequest(qt.id, {status:'Completed'}); } catch (error) { toast.push({title:'Could not archive quote',desc:error.message,type:'danger'}); renderQuoteRequests(); return; }
-                        state.quoteRequests = state.quoteRequests.filter((q) => q.id !== qt.id);
-                        state.archivedInquiries.unshift(archived);
-                        persistYardState().catch(reportYardSaveError);
-                        renderArchivedInquiries();
-                        if (!state.quoteRequests.length) renderQuoteRequests();
-                        toast.push({
-                            title: 'Quote archived',
-                            desc: `${qt.id} moved to Archived tab.`,
-                            type: 'info',
-                            onUndo: () => {
-                                state.archivedInquiries = state.archivedInquiries.filter((item) => item.id !== archived.id);
-                                persistYardState().catch(reportYardSaveError);
-                                state.quoteRequests.splice(Math.min(quoteIndex, state.quoteRequests.length), 0, qt);
-                                renderArchivedInquiries();
-                                renderQuoteRequests();
-                            }
-                        });
-                    }
-                });
-            });
-        });
-    }
-
-    function renderWishlistRows() {
-        const host = document.getElementById('wishlistRowsList');
-        if (!host) return;
-        host.innerHTML = '';
-
-        const keys = Array.from(state.wishlist);
-        if (!keys.length) {
-            host.innerHTML = `<div class="desk-empty">No saved cars or parts yet. Tap any heart icon to fill it!</div>`;
-            return;
-        }
-
-        keys.forEach((key) => {
-            const isCar = key.startsWith('CAR-');
-            const obj = isCar ? state.cars.find((c) => `CAR-${c.id}` === key) : state.parts.find((p) => p.id === key);
-            if (!obj) return;
-            const title = isCar ? `${obj.year} ${obj.make} ${obj.model}` : obj.name;
-            const row = document.createElement('div');
-            row.className = 'm-swipe-row';
-            row.innerHTML = `
-                <div class="m-swipe-actions">
-                    ${!isCar ? `<button type="button" class="m-swipe-action-btn m-swipe-action--quote" data-act="quote"><i class="fas fa-cart-plus"></i><span>Quote</span></button>` : ''}
-                    <button type="button" class="m-swipe-action-btn m-swipe-action--remove" data-act="remove"><i class="fas fa-trash-alt"></i><span>Remove</span></button>
-                </div>
-                <div class="m-swipe-front" tabindex="0">
-                    <div class="desk-row-body">
-                        <div class="desk-row-title">${escapeHtml(title)}</div>
-                        <div class="desk-row-meta">
-                            <span>${isCar ? 'Vehicle' : escapeHtml(obj.oem)}</span>
-                            <span class="tabular-nums">${formatPrice(obj.price)}</span>
-                        </div>
-                    </div>
-                    <button type="button" class="m-swipe-toggle-btn" aria-label="Toggle wishlist actions" aria-expanded="false"><i class="fas fa-chevron-left"></i></button>
-                </div>`;
-            host.appendChild(row);
-            M.initSwipeRow(row);
-
-            row.querySelector('[data-act="quote"]')?.addEventListener('click', () => addToCart(obj.id));
-            row.querySelector('[data-act="remove"]')?.addEventListener('click', () => {
-                M.collapseAndRemove(row, {
-                    focusFallback: document.querySelector('#deskTabs [data-value="quotes"]'),
-                    onDone: () => {
-                        state.wishlist.delete(key);
-                        wishlistTouched = true;
-                        persistWishlist();
-                        updateHeaderCounts();
-                        if (!state.wishlist.size) renderWishlistRows();
-                        toast.push({
-                            title: 'Removed from shortlist',
-                            desc: title,
-                            type: 'info',
-                            onUndo: () => {
-                                state.wishlist.add(key);
-                                wishlistTouched = true;
-                                persistWishlist();
-                                updateHeaderCounts();
-                                renderWishlistRows();
-                            }
-                        });
-                    }
-                });
-            });
-        });
-    }
-
-    function renderArchivedInquiries() {
-        const host = document.getElementById('archivedInquiriesList');
-        if (!host) return;
-        host.innerHTML = '';
-
-        if (!state.archivedInquiries.length) {
-            host.innerHTML = `<div class="desk-empty">Archive is empty.</div>`;
-            return;
-        }
-
-        state.archivedInquiries.forEach((item) => {
-            const row = document.createElement('div');
-            row.className = 'm-drag-item';
-            row.innerHTML = `
-                <div class="desk-row-body">
-                    <div class="desk-row-title">${escapeHtml(item.id)} · ${escapeHtml(item.client)}</div>
-                    <div class="desk-row-meta"><span>${escapeHtml(item.subject)}</span><span>${escapeHtml(item.date)}</span></div>
-                </div>
-                <button type="button" class="icon-btn" data-del-arc aria-label="Delete archived inquiry ${escapeHtml(item.id)}"><i class="fas fa-trash-alt m-collapse-trash-icon"></i></button>`;
-            host.appendChild(row);
-
-            row.querySelector('[data-del-arc]')?.addEventListener('click', () => {
-                const snap = Object.assign({}, item);
-                M.collapseAndRemove(row, {
-                    focusFallback: document.querySelector('#deskTabs [data-value="archived"]'),
-                    onDone: () => {
-                        state.archivedInquiries = state.archivedInquiries.filter((a) => a.id !== item.id);
-                        persistYardState().catch(reportYardSaveError);
-                        if (!state.archivedInquiries.length) renderArchivedInquiries();
-                        toast.push({
-                            title: 'Archived inquiry cleared',
-                            desc: item.client,
-                            type: 'info',
-                            onUndo: () => {
-                                state.archivedInquiries.unshift(snap);
-                                persistYardState().catch(reportYardSaveError);
-                                renderArchivedInquiries();
-                            }
-                        });
-                    }
-                });
-            });
-        });
-    }
-
-    /* ------------------------------------------------------------------------
-       #8 Search Expand Query Handler
-       ------------------------------------------------------------------------ */
-    function handleHeaderSearch(query, resultsEl) {
-        const q = String(query || '').trim().toLowerCase();
-        if (!q || !resultsEl) {
-            resultsEl?.classList.remove('is-open');
-            return;
-        }
-
-        const matchedParts = state.parts.filter((p) =>
-            p.name.toLowerCase().includes(q) || p.oem.toLowerCase().includes(q) || p.fits.some((f) => f.toLowerCase().includes(q))
-        );
-        const matchedCars = state.cars.filter((c) =>
-            `${c.year} ${c.make} ${c.model}`.toLowerCase().includes(q) || c.stockCode.toLowerCase().includes(q)
-        );
-
-        let html = '';
-        if (matchedParts.length) {
-            html += `<div class="search-res-group">Parts &amp; OEM Codes</div>`;
-            html += matchedParts.slice(0, 4).map((p) => `
-                <button type="button" class="search-res-item" data-search-kind="part" data-search-id="${p.id}">
-                    <div><div>${escapeHtml(p.name)}</div><div class="search-res-meta">${escapeHtml(p.make)} · VIN fitment check required</div></div>
-                    <span class="search-res-price">${p.quoteOnly ? 'Quote' : formatPrice(p.price)}</span>
-                </button>`).join('');
-        }
-        if (matchedCars.length) {
-            html += `<div class="search-res-group">Vehicles</div>`;
-            html += matchedCars.slice(0, 3).map((c) => `
-                <button type="button" class="search-res-item" data-search-kind="car" data-search-id="${c.id}">
-                    <div><div>${escapeHtml(c.year + ' ' + c.make + ' ' + c.model)}</div><div class="search-res-meta">${escapeHtml(c.stockCode)} · ${escapeHtml(c.mileage)}</div></div>
-                    <span class="search-res-price">${c.priceOnRequest ? 'Price on request' : formatPrice(c.price)}</span>
-                </button>`).join('');
-        }
-        if (!html) {
-            html = `<div class="desk-empty" style="padding:18px;border:0;">No matches for "${escapeHtml(query)}".</div>`;
-        }
-
-        resultsEl.innerHTML = html;
-        resultsEl.classList.add('is-open');
-
-        resultsEl.querySelectorAll('.search-res-item').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                resultsEl.classList.remove('is-open');
-                openDetailDrawer(btn.dataset.searchKind, btn.dataset.searchKind === 'car' ? Number(btn.dataset.searchId) : btn.dataset.searchId);
-            });
-        });
-    }
-
-    /* ------------------------------------------------------------------------
-       Bootstrap
-       ------------------------------------------------------------------------ */
-    document.addEventListener('DOMContentLoaded', () => {
-        populatePartVehicleOptions();
-
-        // Loading screen fade
-        window.addEventListener('load', () => {
-            const screen = document.getElementById('loadingScreen');
-            setTimeout(() => {
-                screen?.classList.add('hidden');
-                setTimeout(() => { if (screen) screen.style.display = 'none'; }, 580);
-                // #13 Hero Headline reveal once screen clears, then restore #8 Magnetic Type span
-                const heroEl = document.getElementById('heroHeadline');
-                M.textDecode(heroEl, 'Precision Cars & Genuine Parts', { duration: 540 });
-                setTimeout(() => {
-                    if (!heroEl) return;
-                    heroEl.innerHTML = 'Precision Cars &amp; <span class="sig-mag-type" data-mag-type>Genuine Parts</span>';
-                    M.initSignatureVisuals(heroEl);
-                }, M.prefersReducedMotion() ? 20 : 580);
-            }, 650);
-        });
-
-        // Signature Visual Effects (Exploded View, Before/After, 3D Flip, X-Ray, Split-Flap, Dither)
-        M.initSignatureVisuals(document);
-
-        // #11 Dark Mode Wipe
-        M.initThemeToggle(document.getElementById('themeToggleBtn'), {
-            onToggle: (theme) => toast.push({ title: `${theme === 'light' ? 'Light' : 'Dark'} theme active`, desc: 'Preference saved automatically.', type: 'info', duration: 2400 })
-        });
-
-        // #8 Search Expand
-        M.initSearchExpand(document.getElementById('headerSearch'), { onQuery: handleHeaderSearch });
-
-        // #15 Avatar Fan-Out stacks
-        const specialists = document.getElementById('deskSpecialistsStack');
-        if (specialists) specialists.textContent = 'Staff assignment appears after a request is reviewed.';
-
-        // #6 Button to Progress controls (initialized before #3 Magnetic so inner wrapper stays live)
-        progressButtons.fitment = M.initProgressButton(document.getElementById('checkFitmentBtn'), { doneText: 'Request Saved' });
-        progressButtons.upload = M.initProgressButton(document.getElementById('uploadLogbookBtn'), { doneText: 'File Selected' });
-        progressButtons.submitOrder = M.initProgressButton(document.getElementById('submitOrderBtn'), { doneText: 'Order Sent' });
-        progressButtons.requestQuote = M.initProgressButton(document.getElementById('requestQuoteDrawerBtn'), { doneText: 'Quote Sent' });
-        progressButtons.inquiry = M.initProgressButton(document.getElementById('submitInquiryBtn'), { doneText: 'Inquiry Sent' });
-
-        // #3 Magnetic Buttons (static DOM)
-        M.initMagneticButtons(document);
-
-        // #1 Toggle Squash
-        M.initToggleSquash(document);
-
-        // #7 Origin Aware Menus for selects
-        ['makeFilter', 'priceFilter', 'yearFilter', 'carSortFilter', 'partVehicleFilter', 'partSortFilter'].forEach((id) => {
-            M.upgradeSelectToOriginMenu(document.getElementById(id), { align: 'start' });
-        });
-
-        // #9 Velocity Tilt Sliders
-        carPriceSlider = M.initVelocitySlider(document.getElementById('carPriceSliderWrap'), {
-            formatValue: (v) => formatPrice(v),
-            onChange: () => filterCars(false)
-        });
-        carMileageSlider = M.initVelocitySlider(document.getElementById('carMileageSliderWrap'), {
-            formatValue: (v) => `${Number(v).toLocaleString('en-KE')} km`,
-            onChange: () => filterCars(false)
-        });
-        partPriceSlider = M.initVelocitySlider(document.getElementById('partPriceSliderWrap'), {
-            formatValue: (v) => formatPrice(v),
-            onChange: () => filterParts(false)
-        });
-        depositSlider = M.initVelocitySlider(document.getElementById('depositSliderWrap'), {
-            formatValue: (v) => `${v}%`,
-            onChange: updateCalculatorOutputs
-        });
-        termSlider = M.initVelocitySlider(document.getElementById('termSliderWrap'), {
-            formatValue: (v) => `${v} mo`,
-            onChange: updateCalculatorOutputs
-        });
-
-        // #4 Tap Pill Glide tabs
-        M.initPillTabs(document.getElementById('partsCategoryTabs'), (val) => {
-            state.partCategory = val;
-            filterParts(true);
-        });
-        M.initPillTabs(document.getElementById('partsConditionTabs'), (val) => {
-            state.partCondition = val;
-            filterParts(true);
-        });
-        deskTabsApi = M.initPillTabs(document.getElementById('deskTabs'), (val) => {
-            document.querySelectorAll('.desk-panel').forEach((p) => p.classList.toggle('is-active', p.dataset.panel === val));
-        });
-
-        // #2 Hold to Confirm — Clear Saved Build
-        M.attachHoldToConfirm(document.getElementById('clearBuildHoldBtn'), {
-            holdingLabel: 'Keep holding to clear…',
-            confirmedLabel: 'Build Cleared',
-            onConfirm: () => {
-                const items = Array.from(document.querySelectorAll('#buildList > .m-drag-item'));
-                if (!items.length) return;
-                items.forEach((el, idx) => {
-                    setTimeout(() => M.collapseAndRemove(el, {
-                        focusFallback: document.getElementById('clearBuildHoldBtn')
-                    }), idx * 55);
-                });
-                setTimeout(() => {
-                    state.buildList = [];
-                    persistYardState().catch(reportYardSaveError);
-                    renderBuildList();
-                    document.getElementById('clearBuildHoldBtn')?.focus();
-                    toast.push({ title: 'Saved build cleared', desc: 'All staged parts removed.', type: 'danger' });
-                }, items.length * 55 + 480);
-            }
-        });
-
-        // Filter listeners
-        ['makeFilter', 'priceFilter', 'yearFilter', 'carSortFilter', 'carInStockToggle', 'carWarrantyToggle', 'carConditionToggle'].forEach((id) => {
-            document.getElementById(id)?.addEventListener('change', () => filterCars(true));
-        });
-        ['partInStockToggle', 'partOemToggle', 'partNewOnlyToggle', 'partWarrantyToggle', 'partVehicleFilter', 'partSortFilter'].forEach((id) => {
-            document.getElementById(id)?.addEventListener('change', () => filterParts(true));
-        });
-
-        // Navbar controls
-        document.getElementById('cartNavBtn')?.addEventListener('click', () => {
-            renderCartDrawer();
-            openDrawer('cartDrawer');
-        });
-        document.getElementById('heroQuoteBtn')?.addEventListener('click', () => {
-            renderCartDrawer();
-            openDrawer('cartDrawer');
-        });
-        document.getElementById('wishlistNavBtn')?.addEventListener('click', () => {
-            deskTabsApi?.setValue('quotes', false);
-            document.getElementById('desk')?.scrollIntoView({ behavior: 'smooth' });
-        });
-        document.getElementById('drawerBackdrop')?.addEventListener('click', closeAllDrawers);
-        document.querySelectorAll('[data-close-drawer]').forEach((b) => b.addEventListener('click', closeAllDrawers));
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !document.querySelector('.m-origin-menu.is-open')) {
-                closeAllDrawers();
-            }
-        });
-
-        // Mobile menu
-        const hamburger = document.getElementById('hamburgerBtn');
-        const navMenu = document.getElementById('navMenu');
-        hamburger?.addEventListener('click', () => {
-            const open = hamburger.classList.toggle('active');
-            navMenu?.classList.toggle('active', open);
-            hamburger.setAttribute('aria-expanded', String(open));
-        });
-        document.querySelectorAll('.nav-link').forEach((link) => {
-            link.addEventListener('click', () => {
-                hamburger?.classList.remove('active');
-                navMenu?.classList.remove('active');
-                hamburger?.setAttribute('aria-expanded', 'false');
-            });
-        });
-
-        // Header scroll state
-        const header = document.querySelector('.header');
-        window.addEventListener('scroll', () => {
-            header?.classList.toggle('scrolled', window.scrollY > 80);
-        }, { passive: true });
-
-        // Fitment lookup & file upload progress
-        document.getElementById('checkFitmentBtn')?.addEventListener('click', () => {
-            runVinLookup(document.getElementById('vinInput').value);
-        });
-        const fileInput = document.getElementById('logbookFileInput');
-        document.getElementById('uploadLogbookBtn')?.addEventListener('click', () => fileInput?.click());
-        fileInput?.addEventListener('change', () => {
-            const file = fileInput.files && fileInput.files[0];
-            if (!file) return;
-            const statusEl = document.getElementById('logbookStatus');
-            const allowed = new Set(['application/pdf','image/jpeg','image/png','image/webp']);
-            if (!allowed.has(file.type) || file.size > 10 * 1024 * 1024) {
-                toast.push({title:'File not accepted',desc:'Choose a PDF, JPEG, PNG, or WebP file no larger than 10 MB.',type:'warning'});
-                fileInput.value = '';
-                return;
-            }
-            let uploadedPath = '';
-            let uploadError = '';
-            progressButtons.upload.start(async (setProgress) => {
-                try {
-                const configResponse = await fetch('/api/config');
-                const config = await configResponse.json();
-                if (!configResponse.ok) throw new Error(config.error || 'Storage is unavailable.');
-                const folder = crypto.randomUUID();
-                const fileId = crypto.randomUUID();
-                const ext = ({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type];
-                uploadedPath = `${folder}/${fileId}.${ext}`;
-                await new Promise((resolve, reject) => {
-                    const xhr = new XMLHttpRequest();
-                    xhr.open('POST', `${config.supabaseUrl}/storage/v1/object/logbook-uploads/${uploadedPath}`);
-                    xhr.setRequestHeader('apikey', config.publishableKey);
-                    xhr.setRequestHeader('Content-Type', file.type);
-                    xhr.upload.onprogress = (event) => { if (event.lengthComputable) setProgress(Math.min(95, event.loaded / event.total * 95)); };
-                    xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error('Upload failed. Please retry.'));
-                    xhr.onerror = () => reject(new Error('Upload connection failed.'));
-                    xhr.onabort = () => reject(new Error('Upload canceled.'));
-                    xhr.send(file);
-                });
-                setProgress(100);
-                return true;
-                } catch (error) { uploadError=error.message; return false; }
-            }, {doneText:'Uploaded'}).then((ok) => {
-                if (!ok) { statusEl.textContent=uploadError||'Upload failed.'; statusEl.style.display='inline-flex'; toast.push({title:'Could not upload file',desc:statusEl.textContent,type:'danger'}); return; }
-                pendingAttachmentPath = uploadedPath;
-                statusEl.textContent = `${file.name} uploaded securely. Submit the VIN request to attach it.`;
-                statusEl.style.display = 'inline-flex';
-                statusEl.style.alignItems = 'center';
-                statusEl.style.gap = '6px';
-            }).catch((error) => {
-                pendingAttachmentPath = null;
-                statusEl.textContent = error.message;
-                statusEl.style.display = 'inline-flex';
-                toast.push({title:'Could not upload file',desc:error.message,type:'danger'});
-            });
-        });
-
-        // Calculator reservation button
-        document.getElementById('confirmReservationBtn')?.addEventListener('click', () => {
-            const car = state.calcVehicle || state.cars[2];
-            toast.push({ title: 'Part Reserved / Vehicle Held', desc: `Hold request opened for ${car.year} ${car.make} ${car.model}.`, type: 'success' });
-            inquireAboutCar(`${car.year} ${car.make} ${car.model}`);
-        });
-
-        // Cart drawer submit order / request quote (#6 + #18)
-        document.getElementById('submitOrderBtn')?.addEventListener('click', () => {
-            if (!state.cart.length && !state.vehicleCart) {
-                toast.push({ title: 'Cart is empty', desc: 'Add a vehicle or OEM part request first.', type: 'warning' });
-                return;
-            }
-            if (!document.getElementById('checkoutForm')?.reportValidity()) return;
-            let record = null;
-            let requestError = '';
-            progressButtons.submitOrder.start(async (setProgress) => {
-                setProgress(10);
-                try { record = await createCartRequest(state.vehicleCart ? 'car-purchase' : 'parts-order'); setProgress(100); return !!record; }
-                catch (error) { requestError=error.message; return false; }
-            }, { doneText: 'Request Sent' }).then((ok) => {
-                if (ok && record) completeCartRequest(record, 'Purchase Request Sent');
-                else if (requestError) toast.push({ title: 'Could not save request', desc: requestError, type: 'danger' });
-            });
-        });
-
-        document.getElementById('requestQuoteDrawerBtn')?.addEventListener('click', () => {
-            if (!state.cart.length && !state.vehicleCart) return;
-            if (!document.getElementById('checkoutForm')?.reportValidity()) return;
-            let record = null;
-            let requestError = '';
-            progressButtons.requestQuote.start(async (setProgress) => {
-                setProgress(10);
-                try { record = await createCartRequest('quote'); setProgress(100); return !!record; }
-                catch (error) { requestError=error.message; return false; }
-            }, { doneText: 'Quote Sent' }).then((ok) => {
-                if (ok && record) completeCartRequest(record, 'Quote Request Sent');
-                else if (requestError) toast.push({ title: 'Could not save quote request', desc: requestError, type: 'danger' });
-            });
-        });
-
-        // Guided Parts Finder Stepper (One-Question-At-A-Time + #6 + #18)
-        const finderForm = document.getElementById('inquiryForm');
-        if (finderForm) {
-            const TOTAL_STEPS = 5;
-            let currentStep = 1;
-            const finderState = {
-                category: 'Brakes & Rotors',
-                condition: 'Genuine OEM',
-                budget: 35000,
-                delivery: 'Yard Pickup'
-            };
-
-            const budgetSlider = M.initVelocitySlider(document.getElementById('finderBudgetSliderWrap'), {
-                formatValue: (v) => formatPrice(v),
-                onChange: (v) => { finderState.budget = v; }
-            });
-
-            const stepBadge = document.getElementById('finderStepBadge');
-            const progressFill = document.getElementById('finderProgressFill');
-            const backBtn = document.getElementById('finderBackBtn');
-            const nextBtn = document.getElementById('finderNextBtn');
-            const submitBtn = document.getElementById('submitInquiryBtn');
-
-            function showStep(n) {
-                currentStep = Math.max(1, Math.min(TOTAL_STEPS, n));
-                finderForm.querySelectorAll('[data-finder-step]').forEach((el) => {
-                    el.classList.toggle('is-active', Number(el.dataset.finderStep) === currentStep);
-                });
-                if (stepBadge) stepBadge.textContent = `STEP ${currentStep} OF ${TOTAL_STEPS}`;
-                if (progressFill) progressFill.style.transform = `scaleX(${(currentStep / TOTAL_STEPS).toFixed(2)})`;
-                if (backBtn) backBtn.style.visibility = currentStep > 1 ? 'visible' : 'hidden';
-                if (nextBtn) nextBtn.style.display = currentStep < TOTAL_STEPS ? 'inline-flex' : 'none';
-                if (submitBtn) submitBtn.style.display = currentStep === TOTAL_STEPS ? 'inline-flex' : 'none';
-                if (currentStep === 3) budgetSlider?.update();
-            }
-
-            finderForm.querySelectorAll('[data-vehicle-preset]').forEach((chip) => {
-                chip.addEventListener('click', () => {
-                    const inp = document.getElementById('finderVehicleInput');
-                    if (inp) { inp.value = chip.dataset.vehiclePreset; inp.focus(); }
-                });
-            });
-
-            function bindRadioGroup(attr, key) {
-                const btns = finderForm.querySelectorAll(`[${attr}]`);
-                btns.forEach((btn) => {
-                    btn.addEventListener('click', () => {
-                        btns.forEach((b) => { b.classList.remove('is-selected'); b.setAttribute('aria-checked', 'false'); });
-                        btn.classList.add('is-selected');
-                        btn.setAttribute('aria-checked', 'true');
-                        finderState[key] = btn.getAttribute(attr);
-                    });
-                });
-            }
-            bindRadioGroup('data-finder-cat', 'category');
-            bindRadioGroup('data-finder-cond', 'condition');
-            bindRadioGroup('data-finder-deliv', 'delivery');
-
-            backBtn?.addEventListener('click', () => showStep(currentStep - 1));
-            nextBtn?.addEventListener('click', () => {
-                if (currentStep === 1) {
-                    const vInp = document.getElementById('finderVehicleInput');
-                    if (vInp && !vInp.reportValidity()) return;
+            (FLEET.vehicles || []).forEach(function (v) {
+                if (hits.length < 9 && ((v.make + ' ' + v.model + ' ' + v.yearLabel).toLowerCase().indexOf(q) !== -1)) {
+                    hits.push({ kind: 'vehicle', id: v.slug, title: v.make + ' ' + v.model + ' ' + v.yearLabel, meta: v.region });
                 }
-                showStep(currentStep + 1);
             });
-
-            finderForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-                if (!finderForm.reportValidity()) return;
-                const vehicle = document.getElementById('finderVehicleInput')?.value.trim() || 'Unspecified vehicle';
-                const name = finderForm.querySelector('#inqName').value.trim();
-                const phone = finderForm.querySelector('#inqPhone').value.trim();
-                const email = finderForm.querySelector('#inqEmail').value.trim();
-                const extra = finderForm.querySelector('#inqNotes').value.trim();
-                const summaryLine = `${vehicle} | ${finderState.category} | ${finderState.condition} | Max ${formatPrice(finderState.budget)} | ${finderState.delivery} | ${name} (${phone})`;
-                let request = null;
-                let requestError = '';
-                progressButtons.inquiry.start(async (setProgress) => {
-                    setProgress(10);
-                    try {
-                        request = await window.NyumbaStore.addRequest({ type:'inquiry', customerName:name, phone, email, notes:extra ? `${summaryLine} - ${extra}` : summaryLine });
-                        setProgress(100);
-                        return true;
-                    } catch (error) { requestError=error.message; return false; }
-                }, { doneText:'Request Sent' }).then((ok) => {
-                    if (!ok) {
-                        if (requestError) toast.push({title:'Could not save request',desc:requestError,type:'danger'});
-                        return;
-                    }
-                    const box = document.getElementById('inquiryConfirmBox');
-                    const host = document.getElementById('inquiryCheckHost');
-                    const summaryEl = document.getElementById('finderStaffSummary');
-                    host.innerHTML = M.createCheckmarkSvg({ size:'md', playing:true, label:'Parts Request Sent' });
-                    if (summaryEl) summaryEl.textContent = `${request.id}: ${summaryLine}`;
-                    box.classList.add('is-visible');
-                    toast.push({title:'Parts finder request saved',desc:`${request.id} queued for yard staff.`,type:'success'});
-                    finderForm.reset();
-                    showStep(1);
-                });
+            (D.additionals || []).forEach(function (a) {
+                if (hits.length < 10 && ((a.name + ' ' + (a.vehicleName || '')).toLowerCase().indexOf(q) !== -1)) {
+                    hits.push({ kind: 'additional', id: a.id, title: a.name, meta: (a.vehicleName || '') + ' · ' + ksh(a.price) });
+                }
             });
+            if (!hits.length) {
+                results.innerHTML = '<div class="search-result"><span>No matches — try a part number or model.</span></div>';
+            } else {
+                results.innerHTML = hits.map(function (h) {
+                    return '<div class="search-result" role="option" tabindex="0" data-search-kind="' + esc(h.kind) + '" data-search-id="' + esc(h.id) + '"><span>' + esc(h.title) + '</span><small>' + esc(h.meta) + '</small></div>';
+                }).join('');
+            }
+            results.classList.add('is-open');
+            results.style.display = '';
         }
-
-        // Scroll AOS observer
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) entry.target.classList.add('aos-animate');
-            });
-        }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
-        document.querySelectorAll('[data-aos]').forEach((el) => observer.observe(el));
-
-
-        const yardLoginForm = document.getElementById('yardDeskLoginForm');
-        yardLoginForm?.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            const button = document.getElementById('yardDeskLoginBtn');
-            const errorHost = document.getElementById('yardDeskLoginError');
-            button.disabled = true;
-            button.textContent = 'Signing in...';
-            errorHost.hidden = true;
-            try {
-                const response = await fetch('/api/admin/login', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: yardLoginForm.elements.email.value.trim(), password: yardLoginForm.elements.password.value })
-                });
-                const result = await response.json();
-                if (!response.ok) throw new Error(result.error || 'Sign in failed.');
-                window.NyumbaStore.setToken(result.access_token);
-                const [requestRows, savedState] = await Promise.all([window.NyumbaStore.loadRequests(), window.NyumbaStore.loadYardState()]);
-                yardRevision = savedState.revision;
-                state.buildList = Array.isArray(savedState.state.buildList) ? savedState.state.buildList : [];
-                state.pickQueue = Array.isArray(savedState.state.pickQueue) ? savedState.state.pickQueue : [];
-                state.priorityJobs = Array.isArray(savedState.state.priorityJobs) ? savedState.state.priorityJobs : [];
-                state.archivedInquiries = Array.isArray(savedState.state.archivedInquiries) ? savedState.state.archivedInquiries : [];
-                state.orders = requestRows.filter((r) => ['car-purchase','parts-order'].includes(r.type) && !['Cancelled','Completed'].includes(r.status)).map((r) => ({ id:r.id, customer:r.customerName, summary:r.vehicle?.name || (r.items||[]).map((i) => i.name).join(', ') || r.type, total:Number(r.total)||0, status:r.status }));
-                state.quoteRequests = requestRows.filter((r) => r.type === 'quote' && !['Cancelled','Completed'].includes(r.status)).map((r) => ({ id:r.id, client:r.customerName, items:(r.items||[]).map((i) => i.name).join(', ') || 'Quote review', total:Number(r.total)||0, team:D.specialists }));
-                document.getElementById('yardDeskLogin').hidden = true;
-                document.getElementById('yardDeskPanel').hidden = false;
-                renderBuildList(); renderPickQueue(); renderPriorityJobs(); renderYardOrders(); renderQuoteRequests(); renderArchivedInquiries();
-                updateHeaderCounts();
-            } catch (error) {
-                window.NyumbaStore.setToken('');
-                errorHost.textContent = error.message;
-                errorHost.hidden = false;
-            } finally {
-                button.disabled = false;
-                button.textContent = 'Sign in';
+        input.addEventListener('input', debounce(run, 130));
+        results.addEventListener('click', function (ev) {
+            var row = ev.target.closest ? ev.target.closest('[data-search-kind]') : null;
+            if (!row) return;
+            var kind = row.getAttribute('data-search-kind'), id = row.getAttribute('data-search-id');
+            hide();
+            if (wrap) wrap.classList.remove('is-open');
+            if (kind === 'vehicle') openVehicleDetail(id);
+            else { var p = findPart(id); if (p) openPartDetail(p, kind === 'additional'); }
+        });
+        document.addEventListener('click', function (ev) {
+            if (wrap && !wrap.contains(ev.target)) hide();
+        });
+        input.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape') hide();
+            if (ev.key === 'Enter') {
+                var first = results.querySelector('[data-search-kind]');
+                if (first) first.click();
             }
         });
+    }
 
-        // Initial render
-        populateCarInterestOptions();
-        renderArrivalsCarousel();
-        renderFeaturedPartsCarousel();
-        filterCars(true);
-        filterParts(true);
-        renderBuildList();
-        renderPickQueue();
-        renderPriorityJobs();
-        renderYardOrders();
-        renderQuoteRequests();
-        renderWishlistRows();
-        renderArchivedInquiries();
-        updateHeaderCounts();
-        updateCalculatorOutputs();
-        restoreWishlist();
-    });
+    /* --------------------------- Nav misc -------------------------------- */
+    function bindNavMisc() {
+        var burger = document.getElementById('hamburgerBtn');
+        var menu = document.getElementById('navMenu');
+        if (burger && menu) burger.addEventListener('click', function () {
+            var open = menu.classList.toggle('is-open');
+            burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        var cartBtn = document.getElementById('cartNavBtn');
+        if (cartBtn) cartBtn.addEventListener('click', function () { renderCart(); openDrawer(cartDrawer); });
+        var wishBtn = document.getElementById('wishlistNavBtn');
+        if (wishBtn) wishBtn.addEventListener('click', openWishlist);
+        var heroQuote = document.getElementById('heroQuoteBtn');
+        if (heroQuote) heroQuote.addEventListener('click', function () {
+            var contact = document.getElementById('contact');
+            if (contact) contact.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setTimeout(function () { var i = document.getElementById('finderVehicleInput'); if (i) i.focus(); }, 500);
+        });
+        var submitOrder = document.getElementById('submitOrderBtn');
+        if (submitOrder) submitOrder.addEventListener('click', function () { submitCartRequest('parts-order'); });
+        var reqQuote = document.getElementById('requestQuoteDrawerBtn');
+        if (reqQuote) reqQuote.addEventListener('click', function () { submitCartRequest('quote'); });
+        /* scroll-spy */
+        var sections = [['home', '#home'], ['inventory', '#inventory'], ['parts', '#parts'], ['fitment', '#fitment'], ['contact', '#contact']];
+        if ('IntersectionObserver' in window) {
+            var spy = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (!entry.isIntersecting) return;
+                    $all('.nav-item').forEach(function (li) { li.classList.remove('is-active'); });
+                    var link = $('a[href="#' + entry.target.id + '"]');
+                    if (link && link.closest) { var li = link.closest('.nav-item'); if (li) li.classList.add('is-active'); }
+                });
+            }, { rootMargin: '-40% 0px -55% 0px' });
+            sections.forEach(function (s) { var el = document.getElementById(s[0]); if (el) spy.observe(el); });
+        }
+    }
+
+    /* --------------------------- Init ------------------------------------ */
+    function init() {
+        renderArrivals();
+        bindInventoryFilters();
+        renderParts();
+        renderFeaturedParts();
+        bindPartFilters();
+        renderInventory();
+        bindCalculator();
+        bindDesk();
+        bindFinder();
+        bindFitment();
+        bindHeaderSearch();
+        bindNavMisc();
+        renderCart();
+        paintHearts();
+        var loader = document.getElementById('loadingScreen');
+        setTimeout(function () {
+            if (loader) {
+                loader.classList.add('is-hidden');
+                setTimeout(function () { if (loader.parentNode) loader.parentNode.removeChild(loader); }, 500);
+            }
+        }, 350);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+
+    window.NyumbaApp = {
+        renderInventory: renderInventory,
+        renderParts: renderParts,
+        renderCart: renderCart,
+        openVehicleDetail: openVehicleDetail,
+        openPartDetail: openPartDetail,
+        openWishlist: openWishlist,
+        setCalcVehicle: setCalcVehicle
+    };
 })();

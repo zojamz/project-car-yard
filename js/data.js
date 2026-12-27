@@ -1,480 +1,326 @@
-/* ============================================================================
-   Nyumba Motors — Domain Data (Vehicles, Genuine Parts, VIN Fitment, Yard Desk)
-   Classic script (file:// safe). Exposes window.NyumbaData.
-   ============================================================================ */
-(function (global) {
+/* Project Car Yard — catalogue data.
+ * Defines window.NyumbaData: the spare-parts catalogue (49 core items),
+ * make/model additionals generated per vehicle, demo inventory derived from
+ * the 343-vehicle fleet, and the initial yard-desk state. This file is also
+ * loaded by server.js inside a VM, so it must not touch the DOM.
+ */
+(function () {
     'use strict';
 
-    /** Crisp inline SVG technical blueprints for parts (always sharp, zero broken imgs). */
-    function partSchematicSvg(kind, accent = '#00C8F0') {
-        const drawings = {
-            brake: `
-                <circle cx="90" cy="60" r="40" fill="none" stroke="${accent}" stroke-width="2.5" opacity="0.9"/>
-                <circle cx="90" cy="60" r="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.5"/>
-                <circle cx="90" cy="60" r="10" fill="${accent}" fill-opacity="0.22" stroke="${accent}" stroke-width="1.8"/>
-                <circle cx="90" cy="42" r="3" fill="currentColor" opacity="0.65"/>
-                <circle cx="106" cy="51" r="3" fill="currentColor" opacity="0.65"/>
-                <circle cx="106" cy="69" r="3" fill="currentColor" opacity="0.65"/>
-                <circle cx="90" cy="78" r="3" fill="currentColor" opacity="0.65"/>
-                <circle cx="74" cy="69" r="3" fill="currentColor" opacity="0.65"/>
-                <circle cx="74" cy="51" r="3" fill="currentColor" opacity="0.65"/>
-                <path d="M122 30 A 44 44 0 0 1 132 76 L 118 72 A 30 30 0 0 0 112 40 Z" fill="${accent}" fill-opacity="0.28" stroke="${accent}" stroke-width="1.8"/>`,
-            filter: `
-                <rect x="64" y="22" width="52" height="76" rx="8" fill="${accent}" fill-opacity="0.14" stroke="${accent}" stroke-width="2.2"/>
-                <line x1="64" y1="36" x2="116" y2="36" stroke="${accent}" stroke-width="1.6"/>
-                <path d="M74 36 L74 88 M82 36 L82 88 M90 36 L90 88 M98 36 L98 88 M106 36 L106 88" stroke="currentColor" stroke-width="1.4" opacity="0.45"/>
-                <rect x="74" y="16" width="32" height="6" rx="2" fill="currentColor" opacity="0.35"/>`,
-            shock: `
-                <rect x="83" y="14" width="14" height="22" rx="3" fill="currentColor" opacity="0.35"/>
-                <path d="M72 34 L108 42 L72 52 L108 62 L72 72 L108 82 L72 90" fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                <rect x="84" y="34" width="12" height="72" rx="2" fill="${accent}" fill-opacity="0.2" stroke="currentColor" stroke-width="1.4" opacity="0.6"/>
-                <circle cx="90" cy="108" r="6" fill="none" stroke="${accent}" stroke-width="2"/>`,
-            belt: `
-                <circle cx="62" cy="60" r="22" fill="none" stroke="${accent}" stroke-width="2.2"/>
-                <circle cx="120" cy="46" r="14" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.65"/>
-                <circle cx="116" cy="82" r="10" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.65"/>
-                <path d="M56 39 L120 32 A 14 14 0 0 1 134 46 L 126 84 A 10 10 0 0 1 112 91 L 56 81 A 22 22 0 0 1 56 39 Z" fill="none" stroke="${accent}" stroke-width="2.5" stroke-dasharray="6 3"/>`,
-            light: `
-                <path d="M40 72 Q 52 34 114 32 L 138 56 Q 124 84 62 84 Z" fill="${accent}" fill-opacity="0.16" stroke="${accent}" stroke-width="2.2"/>
-                <circle cx="84" cy="59" r="14" fill="${accent}" fill-opacity="0.28" stroke="#ffffff" stroke-width="1.6"/>
-                <line x1="112" y1="45" x2="128" y2="57" stroke="currentColor" stroke-width="2" opacity="0.6"/>
-                <line x1="106" y1="54" x2="124" y2="66" stroke="currentColor" stroke-width="1.6" opacity="0.45"/>`,
-            rack: `
-                <rect x="34" y="54" width="112" height="12" rx="4" fill="${accent}" fill-opacity="0.2" stroke="${accent}" stroke-width="2"/>
-                <rect x="26" y="48" width="14" height="24" rx="3" fill="currentColor" opacity="0.4"/>
-                <rect x="140" y="48" width="14" height="24" rx="3" fill="currentColor" opacity="0.4"/>
-                <path d="M62 32 L78 54 M118 32 L102 54" stroke="currentColor" stroke-width="2" opacity="0.55"/>
-                <circle cx="90" cy="60" r="10" fill="${accent}" fill-opacity="0.35" stroke="${accent}" stroke-width="1.8"/>`,
-            kit: `
-                <rect x="44" y="34" width="92" height="60" rx="8" fill="${accent}" fill-opacity="0.12" stroke="${accent}" stroke-width="2.2"/>
-                <path d="M72 34 L72 24 L108 24 L108 34" fill="none" stroke="${accent}" stroke-width="2.2"/>
-                <circle cx="72" cy="64" r="12" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.6"/>
-                <rect x="96" y="52" width="24" height="24" rx="4" fill="${accent}" fill-opacity="0.3" stroke="${accent}" stroke-width="1.6"/>
-                <line x1="44" y1="48" x2="136" y2="48" stroke="currentColor" stroke-width="1.2" opacity="0.3"/>`,
-            plug: `
-                <rect x="82" y="16" width="16" height="16" rx="2" fill="currentColor" opacity="0.4"/>
-                <rect x="76" y="32" width="28" height="28" rx="4" fill="${accent}" fill-opacity="0.18" stroke="${accent}" stroke-width="2"/>
-                <line x1="76" y1="40" x2="104" y2="40" stroke="currentColor" stroke-width="1.4" opacity="0.5"/>
-                <line x1="76" y1="48" x2="104" y2="48" stroke="currentColor" stroke-width="1.4" opacity="0.5"/>
-                <rect x="72" y="60" width="36" height="14" rx="2" fill="currentColor" opacity="0.35"/>
-                <rect x="80" y="74" width="20" height="20" rx="2" fill="none" stroke="${accent}" stroke-width="2"/>
-                <path d="M88 94 L88 104 M92 104 L98 98" stroke="${accent}" stroke-width="2.2" stroke-linecap="round"/>`
-        };
-
-        return `<svg viewBox="0 0 180 120" class="part-schematic-svg" role="img" aria-label="Technical schematic">
-            <defs>
-                <pattern id="bp-${kind}" width="16" height="16" patternUnits="userSpaceOnUse">
-                    <path d="M 16 0 L 0 0 0 16" fill="none" stroke="currentColor" stroke-width="0.4" opacity="0.12"/>
-                </pattern>
-            </defs>
-            <rect width="180" height="120" fill="url(#bp-${kind})"/>
-            ${drawings[kind] || drawings.kit}
-        </svg>`;
+    function slugify(str) {
+        return String(str)
+            .replace(/½/g, '-1-2')
+            .normalize('NFD').replace(/[̀-ͯ]/g, '')
+            .toLowerCase()
+            .replace(/&/g, 'and')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .replace(/-{2,}/g, '-');
     }
 
-    const specialists = [
-        { name: 'Samuel Mwangi', role: 'Lead Toyota Specialist', initials: 'SM', bg: '#525C68' },
-        { name: 'Faith Wanjiku', role: 'OEM Parts Advisor', initials: 'FW', bg: '#525C68' },
-        { name: 'Brian Otieno', role: 'Master Technician', initials: 'BO', bg: '#525C68' },
-        { name: 'Amina Hassan', role: 'Import & Logbook Desk', initials: 'AH', bg: '#525C68' }
+    function hashCode(str) {
+        var h = 0;
+        for (var i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+        return Math.abs(h);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Spare parts catalogue (OEM + aftermarket, ICE / EV / heavy / vintage) */
+    /* ------------------------------------------------------------------ */
+    var PARTS = [
+        { id: 'PCY-ENG-001', name: 'Oil Filter (Spin-On)', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'OF-2041', price: 850, stock: 120, warranty: true, make: 'Toyota', powertrain: 'ICE', fitmentTags: ['filters', 'engine'], desc: 'Spin-on oil filter for 1.6–3.0L petrol engines.' },
+        { id: 'PCY-ENG-002', name: 'Air Filter (Panel)', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: '17801-0M020', price: 2400, stock: 85, warranty: true, make: 'Toyota', powertrain: 'ICE', fitmentTags: ['filters', 'engine'], desc: 'Genuine panel air filter for Toyota 1.8–2.5L engines.' },
+        { id: 'PCY-ENG-003', name: 'Fuel Filter', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: '23300-21010', price: 3100, stock: 64, warranty: true, make: 'Nissan', powertrain: 'ICE', fitmentTags: ['filters', 'engine'], desc: 'In-line fuel filter for Nissan petrol engines.' },
+        { id: 'PCY-ENG-004', name: 'Cabin Pollen Filter', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'CF-118', price: 1600, stock: 140, warranty: true, make: 'Honda', powertrain: 'ICE', fitmentTags: ['filters', 'interior'], desc: 'Activated-carbon cabin filter for Honda Civic and Fit.' },
+        { id: 'PCY-BRK-001', name: 'Front Brake Pads (Ceramic)', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'BP-5521', price: 6800, stock: 48, warranty: true, make: 'Toyota', powertrain: 'ICE', fitmentTags: ['brakes'], desc: 'Ceramic front pads for Toyota sedans and SUVs.' },
+        { id: 'PCY-BRK-002', name: 'Slotted Front Rotors (Pair)', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: '43512-0K010', price: 14500, stock: 22, warranty: true, make: 'Mercedes-Benz', powertrain: 'ICE', fitmentTags: ['brakes', 'performance'], desc: 'Genuine slotted rotors for Mercedes-Benz C/E-Class.' },
+        { id: 'PCY-SUS-001', name: 'Front Shock Absorber', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: '48510-60B20', price: 9800, stock: 31, warranty: true, make: 'Mazda', powertrain: 'ICE', fitmentTags: ['suspension'], desc: 'Genuine front strut for Mazda CX-5 and 3.' },
+        { id: 'PCY-SUS-002', name: 'Coilover Kit (Set of 4)', category: 'Accessories', condition: 'New', oem: 'Aftermarket', oemCode: 'CO-4X4-SET', price: 68500, stock: 6, warranty: true, make: 'Land Rover', powertrain: 'ICE', fitmentTags: ['suspension', 'offroad', 'performance'], desc: 'Height-adjustable coilovers for 4x4 and performance builds.' },
+        { id: 'PCY-SUS-003', name: 'Suspension Bushing Kit', category: 'Service Kits', condition: 'New', oem: 'Aftermarket', oemCode: 'BK-2210', price: 5400, stock: 40, warranty: true, make: 'Subaru', powertrain: 'ICE', fitmentTags: ['suspension'], desc: 'Polyurethane control-arm bushing kit for Subaru Impreza/Forester.' },
+        { id: 'PCY-ENG-005', name: 'Iridium Spark Plugs (Set of 4)', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: '90919-01235', price: 4600, stock: 96, warranty: true, make: 'Toyota', powertrain: 'ICE', fitmentTags: ['ignition', 'engine'], desc: 'Genuine iridium plugs for Toyota 1.8–2.5L engines.' },
+        { id: 'PCY-ENG-006', name: 'Ignition Coil Pack', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: '19500-0H020', price: 7200, stock: 28, warranty: true, make: 'Volkswagen', powertrain: 'ICE', fitmentTags: ['ignition', 'engine'], desc: 'Genuine coil pack for VW Golf/Polo 1.4–2.0 TSI.' },
+        { id: 'PCY-ENG-007', name: 'Radiator Assembly', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: '16410-0H010', price: 18500, stock: 14, warranty: true, make: 'Honda', powertrain: 'ICE', fitmentTags: ['cooling', 'engine'], desc: 'Genuine radiator for Honda Civic 2016–2021.' },
+        { id: 'PCY-ENG-008', name: 'Water Pump', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'WP-330', price: 3900, stock: 52, warranty: true, make: 'Nissan', powertrain: 'ICE', fitmentTags: ['cooling', 'engine'], desc: 'Water pump for Nissan 1.6–2.5L engines.' },
+        { id: 'PCY-ENG-009', name: 'Timing Chain Kit', category: 'Service Kits', condition: 'New', oem: 'OEM', oemCode: 'TK-1ZZ-SET', price: 12800, stock: 18, warranty: true, make: 'Toyota', powertrain: 'ICE', fitmentTags: ['engine', 'timing'], desc: 'Chain, guides and tensioner kit for Toyota 1ZZ/2ZZ.' },
+        { id: 'PCY-ENG-010', name: 'Alternator 150A', category: 'Parts', condition: 'Refurbished', oem: 'OEM', oemCode: '27060-0H010', price: 11500, stock: 9, warranty: true, make: 'Toyota', powertrain: 'ICE', fitmentTags: ['electrical', 'engine'], desc: 'Remanufactured 150A alternator for Toyota 2.0–2.5L.' },
+        { id: 'PCY-ENG-011', name: 'Starter Motor', category: 'Parts', condition: 'Refurbished', oem: 'OEM', oemCode: '28100-0H010', price: 8900, stock: 12, warranty: true, make: 'Toyota', powertrain: 'ICE', fitmentTags: ['electrical', 'engine'], desc: 'Remanufactured starter for Toyota 1.8–2.5L.' },
+        { id: 'PCY-ELC-001', name: 'LED Headlight Assembly', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'HL-LED-221', price: 16400, stock: 20, warranty: true, make: 'BMW', powertrain: 'ICE', fitmentTags: ['lighting', 'electrical'], desc: 'LED headlight unit for BMW 3/5-Series F30/F10.' },
+        { id: 'PCY-BDY-001', name: 'Front Fender Panel', category: 'Parts', condition: 'Used', oem: 'OEM', oemCode: '53802-0K010', price: 9800, stock: 7, warranty: false, make: 'Toyota', powertrain: 'ICE', fitmentTags: ['body'], desc: 'Yard-tested genuine fender for Toyota Hilux.' },
+        { id: 'PCY-ELC-002', name: 'AGM Battery 70Ah', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: '28800-0H010', price: 13500, stock: 26, warranty: true, make: 'Mercedes-Benz', powertrain: 'ICE', fitmentTags: ['electrical'], desc: 'Genuine AGM battery for Mercedes-Benz C/E-Class.' },
+        { id: 'PCY-TRN-001', name: 'Clutch Kit (3-Pc)', category: 'Service Kits', condition: 'New', oem: 'OEM', oemCode: '31250-0K010', price: 16800, stock: 11, warranty: true, make: 'Toyota', powertrain: 'ICE', fitmentTags: ['transmission', 'engine'], desc: 'Clutch disc, pressure plate and release bearing for Toyota 2.0–2.5L.' },
+        { id: 'PCY-TRN-002', name: 'CV Axle (Front)', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'CV-2210', price: 7400, stock: 24, warranty: true, make: 'Honda', powertrain: 'ICE', fitmentTags: ['transmission', 'suspension'], desc: 'Front CV axle for Honda Civic 2016–2021.' },
+        { id: 'PCY-ENG-012', name: 'Turbocharger', category: 'Parts', condition: 'Refurbished', oem: 'OEM', oemCode: '17201-0L010', price: 42000, stock: 5, warranty: true, make: 'Volkswagen', powertrain: 'ICE', fitmentTags: ['engine', 'performance'], desc: 'Remanufactured turbo for VW 1.4/2.0 TSI.' },
+        { id: 'PCY-ENG-013', name: 'AC Compressor', category: 'Parts', condition: 'Refurbished', oem: 'OEM', oemCode: '88310-0K010', price: 15800, stock: 8, warranty: true, make: 'Toyota', powertrain: 'ICE', fitmentTags: ['cooling', 'electrical'], desc: 'Remanufactured AC compressor for Toyota 2.0–2.5L.' },
+        { id: 'PCY-ENG-014', name: 'Power Steering Pump', category: 'Parts', condition: 'Used', oem: 'OEM', oemCode: '44320-0K010', price: 6900, stock: 6, warranty: false, make: 'Nissan', powertrain: 'ICE', fitmentTags: ['suspension', 'engine'], desc: 'Yard-tested steering pump for Nissan X-Trail.' },
+        { id: 'PCY-EV-001', name: 'Regen Brake Pads (EV Compound)', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'EVBP-001', price: 9200, stock: 34, warranty: true, make: 'Tesla', powertrain: 'EV', fitmentTags: ['ev-brakes', 'brakes'], desc: 'Low-dust regen-optimised pads for Tesla Model 3/Y.' },
+        { id: 'PCY-EV-002', name: 'HEPA Cabin Filter', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: 'HEPA-001', price: 5800, stock: 44, warranty: true, make: 'Tesla', powertrain: 'EV', fitmentTags: ['filters', 'ev-thermal'], desc: 'HEPA filter with Bioweapon Defense Mode for Tesla.' },
+        { id: 'PCY-EV-003', name: 'HV Coolant Control Valve', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: 'HVCV-220', price: 11800, stock: 16, warranty: true, make: 'Hyundai', powertrain: 'EV', fitmentTags: ['ev-thermal', 'cooling'], desc: 'High-voltage coolant valve for Hyundai Ioniq 5/6.' },
+        { id: 'PCY-EV-004', name: '12V Auxiliary Battery', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: 'AUX12-70', price: 9800, stock: 30, warranty: true, make: 'Kia', powertrain: 'EV', fitmentTags: ['electrical', 'ev-thermal'], desc: 'AGM 12V auxiliary battery for Kia EV6/EV9.' },
+        { id: 'PCY-EV-005', name: 'Inverter Relay Module', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: 'INV-R-110', price: 21400, stock: 7, warranty: true, make: 'BYD', powertrain: 'EV', fitmentTags: ['ev-thermal', 'electrical'], desc: 'Inverter relay module for BYD Seal/Han.' },
+        { id: 'PCY-EV-006', name: 'Charge-Port Actuator', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: 'CPA-88', price: 7600, stock: 19, warranty: true, make: 'Hyundai', powertrain: 'EV', fitmentTags: ['ev-charging', 'electrical'], desc: 'Charge-port door actuator for Hyundai/Kia EVs.' },
+        { id: 'PCY-EV-007', name: 'Air Suspension Strut', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: 'ASS-220', price: 26500, stock: 9, warranty: true, make: 'Tesla', powertrain: 'EV', fitmentTags: ['suspension', 'ev-thermal'], desc: 'Air strut for Tesla Model X/S adaptive suspension.' },
+        { id: 'PCY-EV-008', name: 'Aero Undertray', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'AUT-001', price: 8400, stock: 21, warranty: true, make: 'Kia', powertrain: 'EV', fitmentTags: ['aero', 'body'], desc: 'Flat aero undertray for Kia EV6 GT.' },
+        { id: 'PCY-HVY-001', name: 'Air-Brake Chamber (Type 30)', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: 'ABC-30', price: 6200, stock: 38, warranty: true, make: 'Isuzu', powertrain: 'Diesel Heavy', fitmentTags: ['heavy-brakes', 'commercial'], desc: 'Type 30 spring brake chamber for Isuzu N/F-Series.' },
+        { id: 'PCY-HVY-002', name: 'Brake Relay Valve', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: 'RV-4', price: 4800, stock: 42, warranty: true, make: 'Hino', powertrain: 'Diesel Heavy', fitmentTags: ['heavy-brakes', 'commercial'], desc: 'Relay valve for Hino 300/500 Series air brakes.' },
+        { id: 'PCY-HVY-003', name: 'Diesel Injector', category: 'Parts', condition: 'Refurbished', oem: 'OEM', oemCode: 'INJ-6H', price: 18500, stock: 13, warranty: true, make: 'Isuzu', powertrain: 'Diesel Heavy', fitmentTags: ['heavy-engine', 'engine'], desc: 'Remanufactured injector for Isuzu 6H diesel.' },
+        { id: 'PCY-HVY-004', name: 'Turbocharger (Heavy)', category: 'Parts', condition: 'Refurbished', oem: 'OEM', oemCode: 'HT-9', price: 38000, stock: 4, warranty: true, make: 'Hino', powertrain: 'Diesel Heavy', fitmentTags: ['heavy-engine', 'engine'], desc: 'Remanufactured turbo for Hino 700 Series Profia.' },
+        { id: 'PCY-HVY-005', name: 'Leaf Spring + U-Bolt Set', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'LS-SET-9', price: 22400, stock: 10, warranty: true, make: 'Mitsubishi Fuso', powertrain: 'Diesel Heavy', fitmentTags: ['heavy-suspension', 'suspension'], desc: 'Rear leaf spring set with U-bolts for Fuso Fighter.' },
+        { id: 'PCY-HVY-006', name: 'Kingpin Rebuild Kit', category: 'Service Kits', condition: 'New', oem: 'OEM', oemCode: 'KP-220', price: 9600, stock: 15, warranty: true, make: 'UD Trucks', powertrain: 'Diesel Heavy', fitmentTags: ['heavy-suspension', 'commercial'], desc: 'Kingpin, bush and thrust bearing kit for UD Quon.' },
+        { id: 'PCY-HVY-007', name: 'PTO Seal Kit', category: 'Service Kits', condition: 'New', oem: 'OEM', oemCode: 'PTO-SK-1', price: 3400, stock: 28, warranty: true, make: 'Isuzu', powertrain: 'Diesel Heavy', fitmentTags: ['commercial', 'transmission'], desc: 'PTO shaft seal kit for Isuzu N/F-Series.' },
+        { id: 'PCY-HVY-008', name: 'Heavy Clutch (14")', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: 'HC-14', price: 19800, stock: 8, warranty: true, make: 'Hino', powertrain: 'Diesel Heavy', fitmentTags: ['heavy-engine', 'transmission'], desc: '14-inch heavy clutch for Hino 500/700 Series.' },
+        { id: 'PCY-HVY-009', name: 'Fuel-Water Separator', category: 'Parts', condition: 'New', oem: 'OEM', oemCode: 'FWS-10', price: 2600, stock: 60, warranty: true, make: 'Mitsubishi Fuso', powertrain: 'Diesel Heavy', fitmentTags: ['heavy-engine', 'filters'], desc: 'Fuel-water separator for Fuso Canter/Fighter.' },
+        { id: 'PCY-HVY-010', name: 'Brake Drum Shoes (Set)', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'BDS-330', price: 5400, stock: 36, warranty: true, make: 'Isuzu', powertrain: 'Diesel Heavy', fitmentTags: ['heavy-brakes', 'brakes'], desc: 'Drum shoe set for Isuzu N-Series rear brakes.' },
+        { id: 'PCY-VIN-001', name: 'Carburetor Rebuild Kit', category: 'Service Kits', condition: 'New', oem: 'Aftermarket', oemCode: 'CRK-2BBL', price: 4800, stock: 17, warranty: true, make: 'Chevrolet', powertrain: 'ICE', fitmentTags: ['vintage-carb', 'engine'], desc: 'Two-barrel carb rebuild kit for classic Chevrolet V8s.' },
+        { id: 'PCY-VIN-002', name: 'Distributor Cap & Points', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'DCP-8', price: 1900, stock: 45, warranty: true, make: 'Ford', powertrain: 'ICE', fitmentTags: ['vintage-ignition', 'ignition'], desc: 'Cap and points set for classic Ford V8 distributors.' },
+        { id: 'PCY-VIN-003', name: 'Wheel Cylinder (Pair)', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'WC-221', price: 2800, stock: 33, warranty: true, make: 'Chevrolet', powertrain: 'ICE', fitmentTags: ['vintage-ignition', 'brakes'], desc: 'Drum brake wheel cylinders for classic Chevrolet.' },
+        { id: 'PCY-VIN-004', name: 'Chrome Trim Set', category: 'Accessories', condition: 'New', oem: 'Aftermarket', oemCode: 'CTS-55', price: 12600, stock: 6, warranty: true, make: 'Cadillac', powertrain: 'ICE', fitmentTags: ['vintage-trim', 'body', 'period'], desc: 'Period-correct chrome trim for 1950s Cadillac.' },
+        { id: 'PCY-VIN-005', name: 'Weatherstripping Kit', category: 'Service Kits', condition: 'New', oem: 'Aftermarket', oemCode: 'WSK-63', price: 7300, stock: 12, warranty: true, make: 'Ford', powertrain: 'ICE', fitmentTags: ['vintage-trim', 'body'], desc: 'Full weatherstripping kit for classic Ford coupe.' },
+        { id: 'PCY-VIN-006', name: 'Radiator Core', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'RC-3R', price: 15200, stock: 5, warranty: true, make: 'Chevrolet', powertrain: 'ICE', fitmentTags: ['vintage-carb', 'cooling'], desc: 'Three-row radiator core for classic Chevrolet V8.' },
+        { id: 'PCY-VIN-007', name: 'Mechanical Fuel Pump', category: 'Parts', condition: 'New', oem: 'Aftermarket', oemCode: 'MFP-6', price: 3100, stock: 21, warranty: true, make: 'Pontiac', powertrain: 'ICE', fitmentTags: ['vintage-carb', 'engine'], desc: 'Mechanical fuel pump for classic Pontiac V8.' }
     ];
 
-    const cars = [
-        {
-            id: 1,
-            stockCode: 'NM-2401',
-            vin: '',
-            make: 'Toyota',
-            model: 'Corolla',
-            year: 2019,
-            price: 850000,
-            mileageNum: 85000,
-            mileage: '85,000 km',
-            transmission: 'Automatic',
-            fuel: 'Petrol',
-            engine: '1.6L',
-            condition: 'Used',
-            inStock: true,
-            warranty: true,
-            grade: '4.5 B',
-            origin: 'Japan Import',
-            modelCode: 'E210',
-            image: 'images/toyota-corolla-e210.jpg',
-            gallery: [
-                { label: 'Front ¾ Profile', note: 'Toyota Corolla E210 reference image', url: 'images/toyota-corolla-e210.jpg' },
-                { label: 'Engine Bay', note: '1ZR-FE 1.6L · Inspected', kind: 'kit' }
-            ],
-            description: 'Elegantly refined Toyota Corolla with exceptional fuel economy. Perfect blend of comfort and reliability for Kenyan roads.',
-            team: [specialists[0], specialists[3]]
-        },
-        {
-            id: 2,
-            stockCode: 'NM-2402',
-            vin: '',
-            make: 'Nissan',
-            model: 'X-Trail',
-            year: 2022,
-            price: 950000,
-            mileageNum: 72000,
-            mileage: '72,000 km',
-            transmission: 'Automatic',
-            fuel: 'Petrol',
-            engine: '2.0L',
-            condition: 'Used',
-            inStock: true,
-            warranty: true,
-            grade: '4.0 B',
-            origin: 'Japan Import',
-            modelCode: 'T33',
-            image: 'images/nissan-xtrail-t33.jpg',
-            gallery: [
-                { label: 'Exterior Stance', note: 'Nissan X-Trail T33 reference image', url: 'images/nissan-xtrail-t33.jpg' },
-                { label: 'Suspension Check', note: 'KYB Struts Verified', kind: 'shock' },
-                { label: 'Brake System', note: '88% Pad Life Remaining', kind: 'brake' }
-            ],
-            description: 'Versatile 7-seater SUV with intelligent 4WD. Spacious interior perfect for family adventures across Kenya.',
-            team: [specialists[1], specialists[2]]
-        },
-        {
-            id: 3,
-            stockCode: 'NM-2403',
-            vin: '',
-            make: 'Toyota',
-            model: 'Harrier',
-            year: 2020,
-            price: 1450000,
-            mileageNum: 45000,
-            mileage: '45,000 km',
-            transmission: 'Automatic',
-            fuel: 'Petrol',
-            engine: '2.0L',
-            condition: 'Refurbished',
-            inStock: true,
-            warranty: true,
-            grade: '4.5 A',
-            origin: 'Japan Import',
-            modelCode: 'XU80',
-            image: 'images/toyota-harrier-xu80.jpg',
-            gallery: [
-                { label: 'Signature Exterior', note: 'Toyota Harrier XU80 reference image', url: 'images/toyota-harrier-xu80.jpg' },
-                { label: 'LED Headlamp Unit', note: 'OEM Koito Adaptive', kind: 'light' },
-                { label: 'Service Kit Ready', note: 'Full 50k Service Included', kind: 'kit' }
-            ],
-            description: 'Luxurious mid-size SUV with premium leather interior, advanced safety features, and sophisticated styling.',
-            team: [specialists[0], specialists[1], specialists[3]]
-        },
-        {
-            id: 4,
-            stockCode: 'NM-2404',
-            vin: '',
-            make: 'Honda',
-            model: 'Fit',
-            year: 2020,
-            price: 650000,
-            mileageNum: 68000,
-            mileage: '68,000 km',
-            transmission: 'Automatic',
-            fuel: 'Petrol',
-            engine: '1.5L',
-            condition: 'Used',
-            inStock: true,
-            warranty: false,
-            grade: '4.0 C',
-            origin: 'Japan Import',
-            modelCode: 'GR3',
-            image: 'images/honda-fit-gr3.jpg',
-            gallery: [
-                { label: 'Urban Compact', note: 'Honda Fit GR3 reference image', url: 'images/honda-fit-gr3.jpg' },
-                { label: 'CVT Inspection', note: 'Fluid Serviced at Yard', kind: 'filter' }
-            ],
-            description: 'Compact yet surprisingly spacious. Outstanding fuel efficiency makes it ideal for Nairobi\'s urban environment.',
-            team: [specialists[2], specialists[3]]
-        },
-        {
-            id: 5,
-            stockCode: 'NM-2405',
-            vin: '',
-            make: 'Mazda',
-            model: 'Mazda3',
-            year: 2020,
-            price: 720000,
-            mileageNum: 62000,
-            mileage: '62,000 km',
-            transmission: 'Automatic',
-            fuel: 'Petrol',
-            engine: '2.0L',
-            condition: 'Used',
-            inStock: false,
-            warranty: true,
-            grade: '4.5 B',
-            origin: 'In Transit · Mombasa',
-            modelCode: 'BP',
-            image: 'images/mazda3-bp.jpg',
-            gallery: [
-                { label: 'KODO Profile', note: 'Mazda3 BP reference image', url: 'images/mazda3-bp.jpg' },
-                { label: 'Steering Rack Spec', note: 'Zero Play · Verified', kind: 'rack' }
-            ],
-            description: 'Sporty hatchback with KODO design language. Engaging driving dynamics with remarkable fuel economy.',
-            team: [specialists[1], specialists[3]]
-        },
-        {
-            id: 6,
-            stockCode: 'NM-2406',
-            vin: '',
-            make: 'Subaru',
-            model: 'Forester',
-            year: 2019,
-            price: 1200000,
-            mileageNum: 55000,
-            mileage: '55,000 km',
-            transmission: 'Automatic',
-            fuel: 'Petrol',
-            engine: '2.0L',
-            condition: 'Refurbished',
-            inStock: true,
-            warranty: true,
-            grade: '4.5 A',
-            origin: 'Japan Import',
-            modelCode: 'SK5',
-            image: 'images/subaru-forester-sk5.jpg',
-            gallery: [
-                { label: 'AWD Touring View', note: 'Subaru Forester SK reference image', url: 'images/subaru-forester-sk5.jpg' },
-                { label: 'Boxer Belt Assembly', note: 'New Gates Serpentine', kind: 'belt' },
-                { label: 'Coilover Strut Set', note: 'Heavy-Duty Kenyan Spec', kind: 'shock' }
-            ],
-            description: 'Legendary Symmetrical AWD capability. Rugged, reliable, and ready for any adventure on Kenyan terrain.',
-            team: [specialists[0], specialists[2]]
-        },
-        {
-            id: 7, stockCode: 'NM-2407', vin: '', make: 'Toyota', model: 'Land Cruiser Prado', modelCode: 'J250', year: 2024,
-            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol', engine: '2.8L',
-            condition: 'New Generation', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'J250',
-            origin: 'Japan Import · Request listing', image: 'images/toyota-prado-j250.jpg',
-            gallery: [{ label: 'Exterior', note: 'Toyota Land Cruiser Prado J250 reference image', url: 'images/toyota-prado-j250.jpg' }],
-            description: '2024-generation Toyota Land Cruiser Prado J250. Price, mileage, grade, and local availability are confirmed for each specific vehicle.',
-            team: [specialists[0], specialists[3]]
-        },
-        {
-            id: 8, stockCode: 'NM-2408', vin: '', make: 'Toyota', model: 'RAV4', modelCode: 'XA50', year: 2022,
-            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol / Hybrid', engine: '2.0L / Hybrid',
-            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'XA50',
-            origin: 'Japan Import · Request listing', image: 'images/toyota-rav4-xa50.jpg',
-            gallery: [{ label: 'Exterior', note: 'Toyota RAV4 XA50 reference image', url: 'images/toyota-rav4-xa50.jpg' }],
-            description: '2022-generation Toyota RAV4 XA50. Exact grade, powertrain, price, and local availability are confirmed per vehicle.',
-            team: [specialists[0], specialists[3]]
-        },
-        {
-            id: 9, stockCode: 'NM-2409', vin: '', make: 'Lexus', model: 'RX 350', modelCode: 'RX', year: 2023,
-            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol', engine: '2.4L Turbo',
-            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'RX',
-            origin: 'Japan Import · Request listing', image: 'images/lexus-rx350-al30.jpg',
-            gallery: [{ label: 'Exterior', note: 'Lexus RX 350 reference image', url: 'images/lexus-rx350-al30.jpg' }],
-            description: '2023-generation Lexus RX 350. Vehicle grade, powertrain, price, and local availability are confirmed per listing.',
-            team: [specialists[0], specialists[3]]
-        },
-        {
-            id: 10, stockCode: 'NM-2410', vin: '', make: 'Mercedes-Benz', model: 'C 200', modelCode: 'W206', year: 2022,
-            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol', engine: '1.5L Turbo',
-            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'W206',
-            origin: 'Import · Request listing', image: 'images/mercedes-c200-w206.jpg',
-            gallery: [{ label: 'Exterior', note: 'Mercedes-Benz C 200 W206 reference image', url: 'images/mercedes-c200-w206.jpg' }],
-            description: '2022-generation Mercedes-Benz C 200 W206. Exact trim, engine, price, and local availability are confirmed per vehicle.',
-            team: [specialists[1], specialists[3]]
-        },
-        {
-            id: 11, stockCode: 'NM-2411', vin: '', make: 'Mercedes-Benz', model: 'GLC', modelCode: 'X254', year: 2023,
-            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol / Diesel', engine: '2.0L',
-            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'X254',
-            origin: 'Import · Request listing', image: 'images/mercedes-glc-x254.jpg',
-            gallery: [{ label: 'Exterior', note: 'Mercedes-Benz GLC X254 reference image', url: 'images/mercedes-glc-x254.jpg' }],
-            description: '2023-generation Mercedes-Benz GLC X254. Exact trim, engine, price, and local availability are confirmed per vehicle.',
-            team: [specialists[1], specialists[3]]
-        },
-        {
-            id: 12, stockCode: 'NM-2412', vin: '', make: 'Audi', model: 'Q5', modelCode: 'FY facelift', year: 2021,
-            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol', engine: '2.0L TFSI',
-            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'FY',
-            origin: 'Import · Request listing', image: 'images/audi-q5-fy-fl.jpg',
-            gallery: [{ label: 'Exterior', note: 'Audi Q5 FY reference image', url: 'images/audi-q5-fy-fl.jpg' }],
-            description: '2021-generation Audi Q5 FY facelift. Exact trim, engine, price, and local availability are confirmed per vehicle.',
-            team: [specialists[1], specialists[3]]
-        },
-        {
-            id: 13, stockCode: 'NM-2413', vin: '', make: 'BMW', model: '330i', modelCode: 'G20 LCI', year: 2023,
-            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol', engine: '2.0L Turbo',
-            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'G20 LCI',
-            origin: 'Import · Request listing', image: 'images/bmw-330i-g20-lci.jpg',
-            gallery: [{ label: 'Exterior', note: 'BMW 330i G20 LCI reference image', url: 'images/bmw-330i-g20-lci.jpg' }],
-            description: '2023-generation BMW 330i G20 LCI. Exact trim, engine, price, and local availability are confirmed per vehicle.',
-            team: [specialists[1], specialists[3]]
-        },
-        {
-            id: 14, stockCode: 'NM-2414', vin: '', make: 'BMW', model: 'X3', modelCode: 'G01 LCI', year: 2022,
-            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol / Diesel', engine: '2.0L',
-            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'G01 LCI',
-            origin: 'Import · Request listing', image: 'images/bmw-x3-g01-lci.jpg',
-            gallery: [{ label: 'Exterior', note: 'BMW X3 G01 LCI reference image', url: 'images/bmw-x3-g01-lci.jpg' }],
-            description: '2022-generation BMW X3 G01 LCI. Exact trim, engine, price, and local availability are confirmed per vehicle.',
-            team: [specialists[1], specialists[3]]
-        },
-        {
-            id: 15, stockCode: 'NM-2415', vin: '', make: 'Land Rover', model: 'Range Rover', modelCode: 'L460', year: 2023,
-            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol / Diesel', engine: '3.0L',
-            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'L460',
-            origin: 'Import · Request listing', image: 'images/rangerover-l460.jpg',
-            gallery: [{ label: 'Exterior', note: 'Range Rover L460 reference image', url: 'images/rangerover-l460.jpg' }],
-            description: '2023-generation Range Rover L460. Exact trim, engine, price, and local availability are confirmed per vehicle.',
-            team: [specialists[1], specialists[3]]
-        },
-        {
-            id: 16, stockCode: 'NM-2416', vin: '', make: 'Volkswagen', model: 'Tiguan', modelCode: 'MK2 facelift', year: 2022,
-            price: 0, priceOnRequest: true, mileageNum: 0, mileage: 'Verify on inspection', transmission: 'Automatic', fuel: 'Petrol / Diesel', engine: '2.0L',
-            condition: 'Used', inStock: false, availabilityLabel: 'Availability on request', warranty: false, grade: 'MK2 FL',
-            origin: 'Import · Request listing', image: 'images/vw-tiguan-mk2-fl.jpg',
-            gallery: [{ label: 'Exterior', note: 'Volkswagen Tiguan MK2 facelift reference image', url: 'images/vw-tiguan-mk2-fl.jpg' }],
-            description: '2022-generation Volkswagen Tiguan MK2 facelift. Exact trim, engine, price, and local availability are confirmed per vehicle.',
-            team: [specialists[1], specialists[3]]
-        }
-    ];
-
-    const oemMakes = [
-        { make: 'Toyota', slug: 'toyota', supplier: 'Toyota Genuine Parts', initials: 'TG', color: '#dc2626', models: ['Toyota Corolla', 'Toyota Harrier', 'Toyota Land Cruiser Prado', 'Toyota RAV4'] },
-        { make: 'Nissan', slug: 'nissan', supplier: 'Nissan Genuine Parts', initials: 'NG', color: '#b91c1c', models: ['Nissan X-Trail'] },
-        { make: 'Honda', slug: 'honda', supplier: 'Honda Genuine Parts', initials: 'HG', color: '#991b1b', models: ['Honda Fit'] },
-        { make: 'Mazda', slug: 'mazda', supplier: 'Mazda Genuine Parts', initials: 'MG', color: '#9f1239', models: ['Mazda Mazda3'] },
-        { make: 'Subaru', slug: 'subaru', supplier: 'Subaru Genuine Parts', initials: 'SG', color: '#1d4ed8', models: ['Subaru Forester'] },
-        { make: 'Lexus', slug: 'lexus', supplier: 'Lexus Genuine Parts', initials: 'LG', color: '#6d28d9', models: ['Lexus RX 350'] },
-        { make: 'Mercedes-Benz', slug: 'mercedes', supplier: 'Mercedes-Benz Genuine Parts', initials: 'MB', color: '#334155', models: ['Mercedes-Benz C 200', 'Mercedes-Benz GLC'] },
-        { make: 'Audi', slug: 'audi', supplier: 'Audi Genuine Parts', initials: 'AU', color: '#111827', models: ['Audi Q5'] },
-        { make: 'BMW', slug: 'bmw', supplier: 'BMW Genuine Parts', initials: 'BW', color: '#2563eb', models: ['BMW 330i', 'BMW X3'] },
-        { make: 'Land Rover', slug: 'land-rover', supplier: 'Land Rover Genuine Parts', initials: 'LR', color: '#166534', models: ['Land Rover Range Rover'] },
-        { make: 'Volkswagen', slug: 'volkswagen', supplier: 'Volkswagen Genuine Parts', initials: 'VW', color: '#1d4ed8', models: ['Volkswagen Tiguan'] }
-    ];
-
-    const parts = oemMakes.flatMap((brand) => [
-        {
-            id: `OEM-${brand.slug}-filter`,
-            oem: 'Confirm by VIN',
-            name: `${brand.make} Genuine Engine Oil Filter`,
-            category: 'Service Kits',
-            condition: 'New',
-            oemType: 'OEM',
-            quoteOnly: true,
-            inStock: false,
-            warranty: false,
-            stockCount: 0,
-            price: 0,
-            highValue: false,
-            make: brand.make,
-            fits: brand.models,
-            schema: 'filter',
-            suppliers: [{ name: `${brand.make} parts reference`, role: 'Demo entry; supplier not connected', initials: brand.initials, bg: '#525C68' }],
-            warrantyTerms: 'This sample listing makes no warranty claim. Confirm any terms with a supplier.',
-            delivery: 'Delivery and local availability are not connected in this demo.',
-            featured: true,
-            description: `Demo ${brand.make} engine oil filter reference. Confirm exact OEM reference, engine fitment, price, and local availability with VIN and supplier data.`
-        },
-        {
-            id: `OEM-${brand.slug}-brakes`,
-            oem: 'Confirm by VIN',
-            name: `${brand.make} Genuine Front Brake Pad Set`,
-            category: 'Parts',
-            condition: 'New',
-            oemType: 'OEM',
-            quoteOnly: true,
-            inStock: false,
-            warranty: false,
-            stockCount: 0,
-            price: 0,
-            highValue: false,
-            make: brand.make,
-            fits: brand.models,
-            schema: 'brake',
-            suppliers: [{ name: `${brand.make} parts reference`, role: 'Demo entry; supplier not connected', initials: brand.initials, bg: '#525C68' }],
-            warrantyTerms: 'This sample listing makes no warranty claim. Confirm any terms with a supplier.',
-            delivery: 'Delivery and local availability are not connected in this demo.',
-            featured: true,
-            description: `Demo ${brand.make} front brake pad reference. Confirm exact axle, brake package, OEM reference, price, and local availability with VIN and supplier data.`
-        }
-    ]);
-
-    const initialBuildList = [
-        { id: 'B-1', title: 'Timing Belt & Water Pump Master Kit', oem: '13568-29025', stage: 'Bay 2 · Install Step 1', price: 54000, highValue: true },
-        { id: 'B-2', title: 'KYB Gas-A-Just Heavy Duty Strut Pair', oem: 'E4302-4BA0A', stage: 'Alignment Bench', price: 34500, highValue: false },
-        { id: 'B-3', title: 'Front Ceramic Brake Pad & Rotor Kit', oem: '04465-42190', stage: 'Brake Dyno Check', price: 18500, highValue: false },
-        { id: 'B-4', title: 'OEM Oil, Air & Cabin Filter Trio', oem: '90915-YZZF2', stage: 'Final Inspection', price: 6800, highValue: false }
-    ];
-
-    const initialPickQueue = [
-        { id: 'Q-1', title: 'Harrier LED Headlamp Assembly', bin: 'Aisle C · Rack 04', qty: 1, priority: 'Urgent', orderRef: 'ORD-8821' },
-        { id: 'Q-2', title: 'Corolla Front Brake Pad Kit', bin: 'Aisle A · Rack 12', qty: 2, priority: 'Standard', orderRef: 'ORD-8824' },
-        { id: 'Q-3', title: 'X-Trail CVT Service Pack', bin: 'Aisle B · Rack 07', qty: 1, priority: 'Same-Day', orderRef: 'ORD-8827' },
-        { id: 'Q-4', title: 'Denso Iridium Spark Plug Set', bin: 'Aisle D · Drawer 02', qty: 3, priority: 'Standard', orderRef: 'ORD-8829' }
-    ];
-
-    const initialPriorityJobs = [
-        { id: 'J-1', title: 'NM-2403 Harrier · Pre-Delivery Service', assignee: specialists[0], status: 'In Bay 1', eta: 'Today 16:00' },
-        { id: 'J-2', title: 'Fleet Quote #QT-409 · 6× Corolla Pads', assignee: specialists[1], status: 'Awaiting Approval', eta: 'Today 17:30' },
-        { id: 'J-3', title: 'NM-2406 Forester · NTSA Logbook Transfer', assignee: specialists[3], status: 'Docs Verified', eta: 'Tomorrow 10:00' }
-    ];
-
-    const initialOrders = [
-        {
-            id: 'ORD-8821',
-            customer: 'David Kamau',
-            summary: 'Adaptive LED Headlamp + 50k Service Kit',
-            vehicle: '2020 Toyota Harrier',
-            total: 93300,
-            status: 'Packed',
-            date: '21 Dec 2026',
-            highValue: true,
-            team: [specialists[0], specialists[1]]
-        },
-        {
-            id: 'ORD-8824',
-            customer: 'Mercy Achieng',
-            summary: 'Front Ceramic Brake Kit (×2)',
-            vehicle: '2019 Toyota Corolla',
-            total: 37000,
-            status: 'Awaiting Pickup',
-            date: '21 Dec 2026',
-            highValue: false,
-            team: [specialists[2]]
-        },
-        {
-            id: 'ORD-8827',
-            customer: 'Westlands Fleet Ltd',
-            summary: 'EPS Steering Rack + Alignment',
-            vehicle: '2018 Mazda Demio',
-            total: 63500,
-            status: 'In Workshop',
-            date: '20 Dec 2026',
-            highValue: true,
-            team: [specialists[1], specialists[2]]
-        }
-    ];
-
-    const initialQuoteRequests = [
-        { id: 'QT-409', client: 'Rift Valley Logistics', items: '3× KYB Strut Pairs · 3× Filter Trios', total: 123900, status: 'Pending Review', highValue: true, team: [specialists[1], specialists[3]] },
-        { id: 'QT-412', client: 'Grace Njeri', items: 'CVT Fluid & Pan Gasket Pack', total: 14900, status: 'Quoted', highValue: false, team: [specialists[2]] }
-    ];
-
-    const initialArchivedInquiries = [
-        { id: 'ARC-101', client: 'Peter Omondi', subject: '2017 Honda Fit trade-in appraisal', date: '14 Dec 2026' },
-        { id: 'ARC-102', client: 'Kilimani Auto Spa', subject: 'Bulk wiper blade & cabin filter quote', date: '11 Dec 2026' },
-        { id: 'ARC-103', client: 'Hannah Wambui', subject: 'Mombasa road carrier quote (Harrier)', date: '08 Dec 2026' }
-    ];
-
-    global.NyumbaData = {
-        partSchematicSvg,
-        specialists,
-        cars,
-        parts,
-        initialBuildList,
-        initialPickQueue,
-        initialPriorityJobs,
-        initialOrders,
-        initialQuoteRequests,
-        initialArchivedInquiries
+    /* ------------------------------------------------------------------ */
+    /* Make/model additionals (generated per vehicle, typed IDs)          */
+    /* ------------------------------------------------------------------ */
+    var ADDITIONAL_TEMPLATES = {
+        suv_offroad: [
+            ['Snorkel', 'Raised air intake for water crossings', 18500, ['offroad']],
+            ['Bull Bar', 'Steel bull bar with recovery points', 42000, ['offroad', 'recovery']],
+            ['Electric Winch 12,000 lb', 'Synthetic-rope winch with wireless remote', 68500, ['recovery', 'offroad']],
+            ['Lift Kit 2"', 'Suspension lift kit with geometry correction', 54000, ['offroad']],
+            ['Front/Rear Diff Locker', 'Air locker for front and rear axles', 92000, ['offroad', 'recovery']],
+            ['Roof Rack + Tent', 'Aluminium roof rack with rooftop tent', 118000, ['cargo', 'offroad']],
+            ['Skid Plate Set', 'Underbody skid plates, 6 mm aluminium', 26000, ['offroad']],
+            ['LED Light Bar 40"', 'IP68 LED light bar with loom and switch', 14500, ['lighting']],
+            ['All-Terrain Tires (Set)', 'A/T tires, 265/65 R17, set of four', 58000, ['offroad']]
+        ],
+        pickup: [
+            ['Snorkel', 'Raised air intake for water crossings', 18500, ['offroad']],
+            ['Bull Bar', 'Steel bull bar with recovery points', 42000, ['offroad', 'recovery']],
+            ['Electric Winch 12,000 lb', 'Synthetic-rope winch with wireless remote', 68500, ['recovery', 'offroad']],
+            ['Lift Kit 2"', 'Suspension lift kit with geometry correction', 54000, ['offroad']],
+            ['Roof Rack + Tent', 'Aluminium roof rack with rooftop tent', 118000, ['cargo', 'offroad']],
+            ['Skid Plate Set', 'Underbody skid plates, 6 mm aluminium', 26000, ['offroad']],
+            ['LED Light Bar 40"', 'IP68 LED light bar with loom and switch', 14500, ['lighting']],
+            ['All-Terrain Tires (Set)', 'A/T tires, 265/65 R17, set of four', 58000, ['offroad']],
+            ['Tonneau Cover', 'Hard folding tonneau cover', 32000, ['cargo']]
+        ],
+        muscle: [
+            ['Cold-Air Intake', 'High-flow intake with sealed airbox', 9800, ['performance']],
+            ['Cat-Back Exhaust', 'Stainless cat-back with active valves', 46000, ['performance']],
+            ['Carbon Splitter', 'Carbon-fibre front splitter', 22000, ['aero', 'performance']],
+            ['Carbon Diffuser', 'Carbon-fibre rear diffuser', 18000, ['aero']],
+            ['Forged Wheels (Set)', 'Forged alloy wheels, set of four', 145000, ['performance']],
+            ['Big-Brake Kit', 'Six-piston big-brake kit, front and rear', 98000, ['brakes', 'performance']],
+            ['Short Shifter', 'Short-throw shifter with billet knob', 6500, ['performance', 'interior']],
+            ['Racing Harness', 'Six-point harness with FIA mounts', 12000, ['interior', 'safety']]
+        ],
+        supercar: [
+            ['Cold-Air Intake', 'High-flow intake with sealed airbox', 9800, ['performance']],
+            ['Cat-Back Exhaust', 'Titanium cat-back exhaust', 68000, ['performance']],
+            ['Carbon Splitter', 'Carbon-fibre front splitter', 22000, ['aero', 'performance']],
+            ['Carbon Diffuser', 'Carbon-fibre rear diffuser', 18000, ['aero']],
+            ['Forged Wheels (Set)', 'Forged alloy wheels, set of four', 145000, ['performance']],
+            ['Big-Brake Kit', 'Carbon-ceramic big-brake kit', 180000, ['brakes', 'performance']],
+            ['Short Shifter', 'Short-throw shifter with billet knob', 6500, ['performance', 'interior']],
+            ['Racing Harness', 'Six-point harness with FIA mounts', 12000, ['interior', 'safety']]
+        ],
+        ev: [
+            ['L2 Wallbox 11 kW', 'Smart wallbox with load balancing', 42000, ['charging']],
+            ['CCS2 Adapter', 'CCS2 to Type-2 charging adapter', 3800, ['charging']],
+            ['Type-2 Adapter', 'Type-2 to Type-1 adapter cable', 2900, ['charging']],
+            ['NACS Adapter', 'NACS to CCS1 adapter', 4500, ['charging']],
+            ['V2L Cable', 'Vehicle-to-load discharge cable', 6800, ['charging', 'storage']],
+            ['Frunk Organizer', 'Modular frunk storage system', 3400, ['storage']],
+            ['Thermal Kit', 'Battery thermal management upgrade', 26000, ['thermal']],
+            ['Aero Wheel Covers', 'Aero-optimised wheel covers', 5200, ['aero']]
+        ],
+        lorry_truck: [
+            ['Fifth-Wheel Coupling', '50 mm fifth-wheel coupling, 36 t rated', 68000, ['commercial']],
+            ['Hydraulic PTO', 'Hydraulic power take-off with controls', 92000, ['commercial']],
+            ['Tarp + Tie-Down Set', 'Heavy-duty tarp with ratchet tie-downs', 8500, ['cargo', 'commercial']],
+            ['Aux Fuel Tank 400 L', 'Aluminium auxiliary fuel tank', 54000, ['commercial']],
+            ['Dashcam + Telematics', '4G dashcam with fleet telematics', 18000, ['safety', 'commercial']],
+            ['Rear Camera Kit', 'Reverse camera with night vision', 9500, ['safety']],
+            ['Mud Flap Set', 'Heavy-duty mud flap set', 4200, ['safety', 'commercial']]
+        ],
+        bus_coach: [
+            ['Dashcam + Telematics', '4G dashcam with fleet telematics', 18000, ['safety', 'commercial']],
+            ['Rear Camera Kit', 'Reverse camera with night vision', 9500, ['safety']],
+            ['Mud Flap Set', 'Heavy-duty mud flap set', 4200, ['safety', 'commercial']],
+            ['Aux Fuel Tank 400 L', 'Aluminium auxiliary fuel tank', 54000, ['commercial']],
+            ['Passenger Wi-Fi Router', 'Dual-band 4G passenger Wi-Fi', 12000, ['comfort']]
+        ],
+        sedan: [
+            ['Laser Floor Mats', 'Laser-cut all-weather floor mats', 4500, ['comfort', 'interior']],
+            ['Ceramic Window Tint', 'Ceramic tint, 85% heat rejection', 16000, ['comfort']],
+            ['Roof Box 450 L', 'Aerodynamic roof box, 450 litres', 38000, ['cargo']],
+            ['Wireless CarPlay/AA', 'Wireless CarPlay and Android Auto module', 9800, ['interior']],
+            ['Tow Bar', 'Detachable tow bar, 1,800 kg rated', 24000, ['cargo']],
+            ['Car Cover', 'Tailored indoor/outdoor car cover', 6800, ['comfort']]
+        ],
+        hatch: [
+            ['Laser Floor Mats', 'Laser-cut all-weather floor mats', 4500, ['comfort', 'interior']],
+            ['Ceramic Window Tint', 'Ceramic tint, 85% heat rejection', 16000, ['comfort']],
+            ['Roof Box 450 L', 'Aerodynamic roof box, 450 litres', 38000, ['cargo']],
+            ['Wireless CarPlay/AA', 'Wireless CarPlay and Android Auto module', 9800, ['interior']],
+            ['Tow Bar', 'Detachable tow bar, 1,500 kg rated', 22000, ['cargo']],
+            ['Car Cover', 'Tailored indoor/outdoor car cover', 6800, ['comfort']]
+        ],
+        luxury: [
+            ['Laser Floor Mats', 'Laser-cut all-weather floor mats', 4500, ['comfort', 'interior']],
+            ['Ceramic Window Tint', 'Ceramic tint, 85% heat rejection', 16000, ['comfort']],
+            ['Roof Box 450 L', 'Aerodynamic roof box, 450 litres', 38000, ['cargo']],
+            ['Wireless CarPlay/AA', 'Wireless CarPlay and Android Auto module', 9800, ['interior']],
+            ['Tow Bar', 'Detachable tow bar, 1,800 kg rated', 24000, ['cargo']],
+            ['Car Cover', 'Tailored indoor/outdoor car cover', 6800, ['comfort']]
+        ],
+        vintage: [
+            ['Period Steering Wheel', 'Period-correct wood-rim steering wheel', 18500, ['period', 'interior']],
+            ['Bluetooth Classic Radio', 'Period-look radio with Bluetooth', 14500, ['period', 'electrical']],
+            ['Electronic Ignition', 'Points-to-electronic ignition conversion', 9800, ['period', 'electrical']],
+            ['Stainless Bolt Kit', 'Stainless fastener kit, 120 pieces', 4200, ['period']],
+            ['Satin Car Cover', 'Satin-finish tailored car cover', 6800, ['period', 'comfort']]
+        ]
     };
-})(window);
+
+    var ADDITIONAL_CODES = {
+        'Snorkel': 'SNK', 'Bull Bar': 'BLB', 'Electric Winch 12,000 lb': 'WNCH', 'Lift Kit 2"': 'LFTK',
+        'Front/Rear Diff Locker': 'DIFL', 'Roof Rack + Tent': 'RRTT', 'Skid Plate Set': 'SKDP',
+        'LED Light Bar 40"': 'LEDB', 'All-Terrain Tires (Set)': 'ATIR', 'Tonneau Cover': 'TONN',
+        'Cold-Air Intake': 'CAI', 'Cat-Back Exhaust': 'CBE', 'Carbon Splitter': 'CSPL',
+        'Carbon Diffuser': 'CDIF', 'Forged Wheels (Set)': 'FRGW', 'Big-Brake Kit': 'BBK',
+        'Short Shifter': 'SHSH', 'Racing Harness': 'HRNS', 'L2 Wallbox 11 kW': 'WLBX',
+        'CCS2 Adapter': 'CCS2', 'Type-2 Adapter': 'T2AD', 'NACS Adapter': 'NACS',
+        'V2L Cable': 'V2LC', 'Frunk Organizer': 'FRNK', 'Thermal Kit': 'THRM',
+        'Aero Wheel Covers': 'AERO', 'Fifth-Wheel Coupling': 'FTHW', 'Hydraulic PTO': 'HPTO',
+        'Tarp + Tie-Down Set': 'TRP', 'Aux Fuel Tank 400 L': 'AXTK', 'Dashcam + Telematics': 'DASH',
+        'Rear Camera Kit': 'RCAM', 'Mud Flap Set': 'MDFL', 'Passenger Wi-Fi Router': 'WIFI',
+        'Laser Floor Mats': 'MATS', 'Ceramic Window Tint': 'TINT', 'Roof Box 450 L': 'RBX',
+        'Wireless CarPlay/AA': 'WCAR', 'Tow Bar': 'TOWB', 'Car Cover': 'COVR',
+        'Period Steering Wheel': 'PSW', 'Bluetooth Classic Radio': 'BCRD',
+        'Electronic Ignition': 'EIGN', 'Stainless Bolt Kit': 'SBK', 'Satin Car Cover': 'SCOV'
+    };
+
+    function buildAdditionals(vehicles) {
+        var out = [];
+        (vehicles || []).forEach(function (vehicle) {
+            var templates = ADDITIONAL_TEMPLATES[vehicle.vehicleClass] || ADDITIONAL_TEMPLATES.sedan;
+            var seed = hashCode(vehicle.slug);
+            var count = 3 + (seed % 2);
+            var usedIdx = {};
+            var pickedIdx = [];
+            for (var step = 0; pickedIdx.length < count && step < templates.length * 3; step++) {
+                var ti = (seed + step * 5) % templates.length;
+                if (usedIdx[ti]) continue;
+                usedIdx[ti] = true;
+                pickedIdx.push(ti);
+            }
+            for (var i = 0; i < pickedIdx.length; i++) {
+                var tpl = templates[pickedIdx[i]];
+                var code = ADDITIONAL_CODES[tpl[0]] || 'GEN';
+                var id = slugify(vehicle.make) + '-' + slugify(vehicle.model) + '-' + code.toLowerCase();
+                out.push({
+                    id: id,
+                    name: tpl[0],
+                    category: 'Accessories',
+                    condition: 'New',
+                    oem: 'Aftermarket',
+                    oemCode: code + '-' + vehicle.id,
+                    price: tpl[2],
+                    stock: 2 + ((seed + i * 7) % 14),
+                    warranty: true,
+                    make: vehicle.make,
+                    powertrain: vehicle.powertrain,
+                    vehicleSlug: vehicle.slug,
+                    vehicleName: vehicle.make + ' ' + vehicle.model,
+                    fitmentTags: tpl[3].slice(),
+                    desc: tpl[1] + ' — model-matched for ' + vehicle.make + ' ' + vehicle.model + ' (' + vehicle.yearLabel + ').'
+                });
+            }
+        });
+        return out;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Demo inventory derived from the fleet (home page showcase)         */
+    /* ------------------------------------------------------------------ */
+    var HOME_MAKES = ['Toyota', 'Nissan', 'Honda', 'Mazda', 'Subaru', 'Mercedes-Benz', 'Audi', 'BMW', 'Land Rover', 'Volkswagen'];
+
+    function buildDemoInventory(vehicles) {
+        var pool = (vehicles || []).filter(function (v) {
+            return HOME_MAKES.indexOf(v.make) !== -1 && v.vehicleClass !== 'lorry_truck' && v.vehicleClass !== 'bus_coach';
+        });
+        var picked = [];
+        var seen = {};
+        pool.forEach(function (v) {
+            if (picked.length >= 18) return;
+            if (seen[v.make]) return;
+            seen[v.make] = true;
+            picked.push(v);
+        });
+        pool.forEach(function (v) {
+            if (picked.length >= 18) return;
+            if (picked.indexOf(v) === -1) picked.push(v);
+        });
+        return picked.map(function (v) {
+            var h = hashCode(v.slug);
+            var price = 450000 + (h % 40) * 50000;
+            var mileage = 18000 + (h % 17) * 5000;
+            var conditions = ['New', 'Used', 'Refurbished'];
+            return {
+                id: 'INV-' + v.id,
+                vehicleSlug: v.slug,
+                make: v.make,
+                model: v.model,
+                year: v.year,
+                yearLabel: v.yearLabel,
+                price: price,
+                mileage: mileage,
+                inStock: (h % 5) !== 0,
+                warranty: (h % 3) !== 0,
+                condition: conditions[h % 3],
+                region: v.region,
+                vehicleClass: v.vehicleClass,
+                silhouette: v.silhouette,
+                factoryColorHex: v.factoryColorHex,
+                summary: v.summary
+            };
+        });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Initial yard-desk state                                            */
+    /* ------------------------------------------------------------------ */
+    var initialBuildList = [
+        { id: 'BLD-001', name: 'Slotted Front Rotors (Pair)', ref: 'PCY-BRK-002', price: 14500, qty: 1, note: 'Mercedes-Benz C-Class' },
+        { id: 'BLD-002', name: 'Coilover Kit (Set of 4)', ref: 'PCY-SUS-002', price: 68500, qty: 1, note: 'Land Rover build' },
+        { id: 'BLD-003', name: 'LED Light Bar 40"', ref: 'toyota-hilux-gr-sport-ledb', price: 14500, qty: 1, note: 'Hilux GR Sport' }
+    ];
+    var initialPickQueue = [
+        { id: 'PCK-001', name: 'Oil Filter (Spin-On) ×12', ref: 'PCY-ENG-001', bay: 'Bay 03', price: 10200, qty: 12 },
+        { id: 'PCK-002', name: 'Front Brake Pads (Ceramic) ×4', ref: 'PCY-BRK-001', bay: 'Bay 01', price: 27200, qty: 4 },
+        { id: 'PCK-003', name: 'Air-Brake Chamber (Type 30) ×6', ref: 'PCY-HVY-001', bay: 'Bay 07', price: 37200, qty: 6 }
+    ];
+    var initialPriorityJobs = [
+        { id: 'JOB-001', name: 'Hilux GR Sport — pre-delivery inspection', ref: 'toyota-hilux-gr-sport', bay: 'Workshop 2', price: 0, qty: 1 },
+        { id: 'JOB-002', name: 'Land Cruiser 79 — snorkel fitment', ref: 'toyota-land-cruiser-79-series-double-cab-snk', bay: 'Workshop 1', price: 18500, qty: 1 }
+    ];
+    var initialArchivedInquiries = [
+        { id: 'ARC-001', name: 'Worn brake disc photo set', ref: 'PCY-BRK-002', price: 0, qty: 1, note: 'Archived 2026-11-02' }
+    ];
+
+    var fleetVehicles = (typeof window !== 'undefined' && window.NyumbaFleet && Array.isArray(window.NyumbaFleet.vehicles))
+        ? window.NyumbaFleet.vehicles : [];
+
+    window.NyumbaData = {
+        parts: PARTS,
+        additionals: buildAdditionals(fleetVehicles),
+        inventory: buildDemoInventory(fleetVehicles),
+        vehicles: fleetVehicles,
+        initialBuildList: initialBuildList,
+        initialPickQueue: initialPickQueue,
+        initialPriorityJobs: initialPriorityJobs,
+        initialArchivedInquiries: initialArchivedInquiries
+    };
+})();

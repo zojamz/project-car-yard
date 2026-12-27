@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Brake rotor and caliper diagram">
+<title>Brake rotor and caliper diagram</title>
+<rect width="800" height="500" fill="#F4F7FA"/>
+
+<circle cx="400" cy="250" r="165" fill="#C2CCD6" stroke="#1E232A" stroke-width="3"/>
+<circle cx="400" cy="250" r="120" fill="none" stroke="#8A97A5" stroke-width="2"/>
+<circle cx="400" cy="250" r="52" fill="#EAEFF4" stroke="#1E232A" stroke-width="3"/>
+<circle cx="400" cy="250" r="14" fill="#1E232A"/>
+<g fill="#3A434D">
+<circle cx="495" cy="250" r="9"/><circle cx="467" cy="317" r="9"/><circle cx="400" cy="345" r="9"/><circle cx="333" cy="317" r="9"/><circle cx="305" cy="250" r="9"/><circle cx="333" cy="183" r="9"/><circle cx="400" cy="155" r="9"/><circle cx="467" cy="183" r="9"/>
+</g>
+<g fill="#5A6673">
+<circle cx="465" cy="270" r="5"/><circle cx="452" cy="293" r="5"/><circle cx="432" cy="310" r="5"/><circle cx="406" cy="318" r="5"/><circle cx="380" cy="315" r="5"/><circle cx="357" cy="302" r="5"/><circle cx="340" cy="282" r="5"/><circle cx="332" cy="257" r="5"/><circle cx="335" cy="230" r="5"/><circle cx="347" cy="207" r="5"/><circle cx="368" cy="190" r="5"/><circle cx="393" cy="182" r="5"/><circle cx="420" cy="185" r="5"/><circle cx="443" cy="197" r="5"/><circle cx="460" cy="218" r="5"/><circle cx="468" cy="243" r="5"/>
+</g>
+<path d="M500 110 L640 110 L660 170 L660 300 L640 360 L500 360 L480 300 L480 170 Z" fill="#C8102E" stroke="#1E232A" stroke-width="3"/>
+<rect x="520" y="150" width="100" height="26" rx="4" fill="#0A1118"/>
+<rect x="520" y="290" width="100" height="26" rx="4" fill="#0A1118"/>
+<rect x="545" y="205" width="60" height="14" rx="3" fill="#F4F7FA"/>
+<text x="400" y="468" text-anchor="middle" font-family="monospace" font-size="19" fill="#1E232A" letter-spacing="3">VENTED ROTOR + FIXED CALIPER — DIAGRAM</text>
+<rect x="24" y="24" width="10" height="10" fill="#00C8F0"/>
+<text x="44" y="35" font-family="monospace" font-size="16" fill="#525C68">REFERENCE ONLY · CONFIRM BY VIN</text>
+
+</svg>

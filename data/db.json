@@ -1,135 +1,260 @@
 {
-  "nextSeq": 1001,
+  "nextSeq": 1014,
   "requests": [],
-  "shortlists": {},
+  "shortlists": {
+    "gst_eb278164-a32f-4b59-a888-f2429296615f": [
+      "probe-slug"
+    ],
+    "gst_22fdb233-dd87-40bd-b6e6-e2068682c27d": [
+      "probe-slug"
+    ],
+    "gst_297ac31f-c68d-4f7a-82ce-082d3eb4cc6f": [
+      "probe-slug"
+    ],
+    "gst_40f5a103-bbfc-407b-8b10-4684d271817b": [
+      "probe-slug"
+    ],
+    "gst_8a95bbec-9941-4318-8de5-8d3b4cb87204": [
+      "probe-slug"
+    ],
+    "gst_2f3e3fa0-9f48-445e-a7ec-a3bd2b734993": [
+      "probe-slug"
+    ],
+    "gst_0f5d9727-e221-4231-96b9-f8a6cfa82c12": [
+      "probe-slug"
+    ],
+    "gst_0754000e-f655-4385-83e7-6a3d40d43f88": [
+      "probe-slug"
+    ],
+    "gst_28cbc91c-8e75-4a45-bdb4-81803e2851b1": [
+      "probe-slug"
+    ],
+    "gst_fc36b161-8903-4461-9179-e45d5dbf5a1c": [
+      "probe-slug"
+    ],
+    "gst_aa125ac2-075d-48d9-9b47-256a6d2b3ec4": [
+      "probe-slug"
+    ],
+    "gst_dfd4cec6-af85-4cb5-8980-fa3647e8b8aa": [
+      "probe-slug"
+    ],
+    "gst_7c0f1b54-f392-4c97-8785-36e8b95b187e": [
+      "probe-slug"
+    ]
+  },
   "yardRevision": 1,
   "yardState": {
     "buildList": [
       {
-        "id": "B-1",
-        "title": "Timing Belt & Water Pump Master Kit",
-        "oem": "13568-29025",
-        "stage": "Bay 2 · Install Step 1",
-        "price": 54000,
-        "highValue": true
+        "id": "BLD-001",
+        "name": "Slotted Front Rotors (Pair)",
+        "ref": "PCY-BRK-002",
+        "price": 14500,
+        "qty": 1,
+        "note": "Mercedes-Benz C-Class"
       },
       {
-        "id": "B-2",
-        "title": "KYB Gas-A-Just Heavy Duty Strut Pair",
-        "oem": "E4302-4BA0A",
-        "stage": "Alignment Bench",
-        "price": 34500,
-        "highValue": false
+        "id": "BLD-002",
+        "name": "Coilover Kit (Set of 4)",
+        "ref": "PCY-SUS-002",
+        "price": 68500,
+        "qty": 1,
+        "note": "Land Rover build"
       },
       {
-        "id": "B-3",
-        "title": "Front Ceramic Brake Pad & Rotor Kit",
-        "oem": "04465-42190",
-        "stage": "Brake Dyno Check",
-        "price": 18500,
-        "highValue": false
-      },
-      {
-        "id": "B-4",
-        "title": "OEM Oil, Air & Cabin Filter Trio",
-        "oem": "90915-YZZF2",
-        "stage": "Final Inspection",
-        "price": 6800,
-        "highValue": false
+        "id": "BLD-003",
+        "name": "LED Light Bar 40\"",
+        "ref": "toyota-hilux-gr-sport-ledb",
+        "price": 14500,
+        "qty": 1,
+        "note": "Hilux GR Sport"
       }
     ],
     "pickQueue": [
       {
-        "id": "Q-1",
-        "title": "Harrier LED Headlamp Assembly",
-        "bin": "Aisle C · Rack 04",
-        "qty": 1,
-        "priority": "Urgent",
-        "orderRef": "ORD-8821"
+        "id": "PCK-001",
+        "name": "Oil Filter (Spin-On) ×12",
+        "ref": "PCY-ENG-001",
+        "bay": "Bay 03",
+        "price": 10200,
+        "qty": 12
       },
       {
-        "id": "Q-2",
-        "title": "Corolla Front Brake Pad Kit",
-        "bin": "Aisle A · Rack 12",
-        "qty": 2,
-        "priority": "Standard",
-        "orderRef": "ORD-8824"
+        "id": "PCK-002",
+        "name": "Front Brake Pads (Ceramic) ×4",
+        "ref": "PCY-BRK-001",
+        "bay": "Bay 01",
+        "price": 27200,
+        "qty": 4
       },
       {
-        "id": "Q-3",
-        "title": "X-Trail CVT Service Pack",
-        "bin": "Aisle B · Rack 07",
-        "qty": 1,
-        "priority": "Same-Day",
-        "orderRef": "ORD-8827"
-      },
-      {
-        "id": "Q-4",
-        "title": "Denso Iridium Spark Plug Set",
-        "bin": "Aisle D · Drawer 02",
-        "qty": 3,
-        "priority": "Standard",
-        "orderRef": "ORD-8829"
+        "id": "PCK-003",
+        "name": "Air-Brake Chamber (Type 30) ×6",
+        "ref": "PCY-HVY-001",
+        "bay": "Bay 07",
+        "price": 37200,
+        "qty": 6
       }
     ],
     "priorityJobs": [
       {
-        "id": "J-1",
-        "title": "NM-2403 Harrier · Pre-Delivery Service",
-        "assignee": {
-          "name": "Samuel Mwangi",
-          "role": "Lead Toyota Specialist",
-          "initials": "SM",
-          "bg": "linear-gradient(135deg,#4f46e5,#6366f1)"
-        },
-        "status": "In Bay 1",
-        "eta": "Today 16:00"
+        "id": "JOB-001",
+        "name": "Hilux GR Sport — pre-delivery inspection",
+        "ref": "toyota-hilux-gr-sport",
+        "bay": "Workshop 2",
+        "price": 0,
+        "qty": 1
       },
       {
-        "id": "J-2",
-        "title": "Fleet Quote #QT-409 · 6× Corolla Pads",
-        "assignee": {
-          "name": "Faith Wanjiku",
-          "role": "OEM Parts Advisor",
-          "initials": "FW",
-          "bg": "linear-gradient(135deg,#7c3aed,#a855f7)"
-        },
-        "status": "Awaiting Approval",
-        "eta": "Today 17:30"
-      },
-      {
-        "id": "J-3",
-        "title": "NM-2406 Forester · NTSA Logbook Transfer",
-        "assignee": {
-          "name": "Amina Hassan",
-          "role": "Import & Logbook Desk",
-          "initials": "AH",
-          "bg": "linear-gradient(135deg,#059669,#10b981)"
-        },
-        "status": "Docs Verified",
-        "eta": "Tomorrow 10:00"
+        "id": "JOB-002",
+        "name": "Land Cruiser 79 — snorkel fitment",
+        "ref": "toyota-land-cruiser-79-series-double-cab-snk",
+        "bay": "Workshop 1",
+        "price": 18500,
+        "qty": 1
       }
     ],
     "archivedInquiries": [
       {
-        "id": "ARC-101",
-        "client": "Peter Omondi",
-        "subject": "2017 Honda Fit trade-in appraisal",
-        "date": "14 Dec 2026"
-      },
-      {
-        "id": "ARC-102",
-        "client": "Kilimani Auto Spa",
-        "subject": "Bulk wiper blade & cabin filter quote",
-        "date": "11 Dec 2026"
-      },
-      {
-        "id": "ARC-103",
-        "client": "Hannah Wambui",
-        "subject": "Mombasa road carrier quote (Harrier)",
-        "date": "08 Dec 2026"
+        "id": "ARC-001",
+        "name": "Worn brake disc photo set",
+        "ref": "PCY-BRK-002",
+        "price": 0,
+        "qty": 1,
+        "note": "Archived 2026-11-02"
       }
     ]
   },
-  "notifications": []
+  "notifications": [
+    {
+      "id": "NTF-1798384923811",
+      "requestId": "REQ-1013",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T15:22:03.811Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798384874098",
+      "requestId": "REQ-1012",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T15:21:14.126Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798377573844",
+      "requestId": "REQ-1011",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T13:19:33.844Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798376468792",
+      "requestId": "REQ-1010",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T13:01:08.792Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798375936285",
+      "requestId": "REQ-1009",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T12:52:16.285Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798373775072",
+      "requestId": "REQ-1008",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T12:16:15.072Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798372783175",
+      "requestId": "REQ-1007",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T11:59:43.175Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798372766041",
+      "requestId": "REQ-1006",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T11:59:26.041Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798372741462",
+      "requestId": "REQ-1005",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T11:59:01.462Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798372668892",
+      "requestId": "REQ-1004",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T11:57:48.892Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798372336054",
+      "requestId": "REQ-1003",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T11:52:16.054Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798368373803",
+      "requestId": "REQ-1002",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T10:46:13.803Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798366965366",
+      "requestId": "REQ-1001",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T10:22:45.366Z",
+      "channel": "server-log",
+      "delivered": true
+    }
+  ]
 }

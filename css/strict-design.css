@@ -1,13 +1,69 @@
-/* Flat, shared finishing rules for the existing customer, fleet, and admin pages. */
-:where(*) { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
-:where(*):not(:focus-visible) { box-shadow:none !important; }
-:where(button,input,select,textarea) { border-radius:5px !important; }
-:where([class*="card"],[class*="panel"],[class*="drawer"],[class*="modal"]) { border-radius:6px !important; }
-[class*="badge"]:not([class*="avatar"]):not([class*="dot"]),[class*="pill"]:not([class*="avatar"]):not([class*="dot"]),[class*="chip"]:not([class*="avatar"]):not([class*="dot"]) { border-radius:4px !important; }
-:where(button,input,select,textarea,a,[tabindex]):focus-visible { outline:2px solid #00C8F0 !important; outline-offset:2px; }
-.btn-primary,.fleet-card-action,.hero-rail-cta,[data-cat-quote-open],[data-cat-add],.cat-quote-form [type="submit"] { border-color:#00C8F0 !important; color:#0A1118 !important; background:#00C8F0 !important; }
-.btn-primary:hover,.fleet-card-action:hover,.hero-rail-cta:hover,[data-cat-quote-open]:hover,[data-cat-add]:hover { background:#00D4FF !important; }
-button:disabled { cursor:not-allowed; }
-@media (prefers-reduced-motion:reduce) {
-    *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+/* =========================================================================
+   Strict Design Enforcement — Project Car Yard
+   Hard guardrails against vibe-coded patterns. These rules actively forbid
+   blur, glow halos, blue/purple/indigo gradients, oversized radii, and
+   gradient text, and honour prefers-reduced-motion.
+   ========================================================================= */
+
+/* 1. No backdrop-filter blur anywhere (glassmorphism) */
+* { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* 2. No resting large shadows. Only open overlays may lift. */
+*, *::before, *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+/* Re-allow only a single, controlled open-surface elevation via a class */
+.elev-open, .drawer, .dropdown-open, .modal-open, .toast {
+    box-shadow: var(--elev-open) !important;
+}
+
+/* 3. No gradient text */
+*, *::before, *::after {
+    background-image: none !important; /* we rely on solid fills only */
+}
+/* Allowed gradients are restricted to procedural <canvas> only, controlled
+   in JS. CSS gradients are banned except for the tiny sky/hairline fills
+   declared in motion/style with the strict palette. */
+.gradient-text, [class*="text-transparent"], .bg-clip-text { color: var(--graphite) !important; }
+
+/* 4. Sharp radii — forbid large rounding on chrome/cards/buttons */
+.navbar, .nav-pill-btn, .btn, .input, input, select, textarea, .chip, .pill,
+.card, .modal, .drawer, .drawer-body, .dropdown, .table { border-radius: var(--r-card); }
+.btn { border-radius: var(--r-btn); }
+.input, input, select, textarea { border-radius: var(--r-input); }
+.badge { border-radius: var(--r-badge); }
+
+/* Only avatars and live dots may be circular */
+.rounded-full:not(.avatar):not(.live-dot):not(.dot) { border-radius: var(--r-card) !important; }
+
+/* 5. Forbid blue / indigo / purple families in borders, fills, and text */
+/* (Palette is enforced by design-system.css; this catches stray utilities) */
+[class*="blue"], [class*="indigo"], [class*="violet"], [class*="purple"] { color: var(--graphite) !important; }
+
+/* 6. UI halo glow prevention: no outline-based glow rings */
+*:focus { outline-color: var(--cyan); }
+*:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+/* ----------------------- Palette guards (non-negotiable) ---------------- */
+/* If a future author adds a saturated blue/indigo/purple background it is
+   neutralised to graphite here rather than rendering as a vibe blob. */
+.bg-blue, .bg-indigo, .bg-purple, .bg-violet {
+    background: var(--graphite) !important;
+}
+
+/* ----------------------- Reduced motion --------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ----------------------- Print-neutral ---------------------------------- */
+a[href]:not([href^="#"]):not([href^="/"]):not([href^="mailto"]):not([href^="tel"]):after {
+    content: "";
 }

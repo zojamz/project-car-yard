@@ -1,80 +1,64 @@
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs/promises';
-import os from 'node:os';
+// Import generated clips (generated-videos.zip from the Kaggle notebook).
+// Validates model-provenance.json, paths, and registry matches before any
+// clip enters the manifest. See MEDIA_PIPELINE.md.
+import fs from 'node:fs';
 import path from 'node:path';
-import { MEDIA_FILE, ROOT, args, loadFleet, readJson, writeJson } from './media-utils.mjs';
+import { execFileSync } from 'node:child_process';
+import { ROOT, parseArgs, loadManifest, saveManifest, cacheFile } from './media-utils.mjs';
 
-const options = args();
-const input = options.input;
-if (!input) throw new Error('Usage: node scripts/import-generated-videos.mjs --input=generated-videos.zip');
-const zipPath = path.resolve(ROOT,String(input));
-const fleet = await loadFleet();
-const bySlug = new Map(fleet.map((vehicle) => [vehicle.slug,vehicle]));
-const temp = await fs.mkdtemp(path.join(os.tmpdir(),'project-car-yard-videos-'));
-try {
-  const entries = execFileSync('tar',['-tf',zipPath],{encoding:'utf8'}).split(/\r?\n/).filter(Boolean);
-  for (const entry of entries) {
-    const normalized = entry.replaceAll('\\','/');
-    if (path.posix.isAbsolute(normalized) || /^[A-Za-z]:/.test(normalized) || normalized.split('/').some((part) => part === '..')) throw new Error(`Unsafe ZIP entry: ${entry}`);
-  }
-  execFileSync('tar',['-xf',zipPath,'-C',temp],{stdio:'inherit'});
-  const provenanceFile=path.join(temp,'model-provenance.json');
-  let provenance;
-  try { provenance=JSON.parse(await fs.readFile(provenanceFile,'utf8')); }
-  catch { throw new Error('The ZIP must include model-provenance.json exported by the Project Car Yard notebook.'); }
-  for(const key of ['model','license','author','sourceUrl']) if(typeof provenance[key]!=='string'||!provenance[key].trim()) throw new Error(`model-provenance.json is missing ${key}.`);
-  if(!/^https:\/\//.test(provenance.sourceUrl)) throw new Error('Model provenance sourceUrl must use HTTPS.');
-  const manifest = await readJson(MEDIA_FILE,{ schemaVersion:1,vehicles:{},updatedAt:null });
-  const sharp = await import('sharp').then((module) => module.default).catch(() => null);
-  const ffmpeg = await new Promise((resolve) => {
-    try { execFileSync('ffmpeg',['-version'],{stdio:'ignore'}); resolve('ffmpeg'); }
-    catch { resolve(null); }
-  });
-  let imported = 0;
-  for (const entry of entries) {
-    if (!/\.mp4$/i.test(entry)) continue;
-    const normalized = entry.replaceAll('\\','/');
-    const match = normalized.match(/^([^/]+)\/([^/]+)\/videos\/([^/]+)-(day|night)\.mp4$/i);
-    if (!match) continue;
-    const [,region,slug,condition,time] = match;
-    const vehicle = bySlug.get(slug);
-    if (!vehicle || vehicle.region !== region || !vehicle.scenes.includes(condition)) continue;
-    const source = path.join(temp,...normalized.split('/'));
-    const relative = `public/media/cars/${region}/${slug}/videos/${condition}-${time}.mp4`;
-    const target = path.join(ROOT,relative);
-    await fs.mkdir(path.dirname(target),{recursive:true});
-    if (ffmpeg) {
-      const staged = `${target}.staged.mp4`;
-      execFileSync('ffmpeg',['-y','-i',source,'-an','-c:v','libx264','-preset','veryfast','-crf','26','-movflags','+faststart','-vf','scale=w=1280:h=-2:force_original_aspect_ratio=decrease',staged],{stdio:'ignore'});
-      await fs.rename(staged,target);
-    } else await fs.copyFile(source,target);
-    let poster = null;
-    if (ffmpeg) {
-      const posterRel = `public/media/cars/${region}/${slug}/videos/poster-${condition}-${time}.jpg`;
-      execFileSync('ffmpeg',['-y','-ss','1','-i',target,'-frames:v','1','-q:v','3',path.join(ROOT,posterRel)],{stdio:'ignore'});
-      poster = `/${posterRel}`;
-      if(sharp){
-        const posterWebpRel=posterRel.replace(/\.jpg$/i,'.webp');
-        await sharp(path.join(ROOT,posterRel)).webp({quality:80,effort:4}).toFile(path.join(ROOT,posterWebpRel));
-        await fs.rm(path.join(ROOT,posterRel),{force:true});
-        poster=`/${posterWebpRel}`;
-      }
-    }
-    manifest.vehicles[slug] ||= { angles:{} };
-    manifest.vehicles[slug].videos ||= {};
-    manifest.vehicles[slug].videos[`${condition}_${time}`] = { src:`/${relative}`, poster, source:'Local open-weights model', author:provenance.author, license:provenance.license, sourceUrl:provenance.sourceUrl, attributionText:`Generated with ${provenance.model || provenance.author} (${provenance.license})`, durationSec:null, local:true };
-    manifest.vehicles[slug].updatedAt = new Date().toISOString();
-    imported++;
-  }
-  if(imported){
-    const allSlugs=new Set(fleet.map((vehicle)=>vehicle.slug));
-    const vehicles=[...allSlugs].map((slug)=>manifest.vehicles[slug]).filter(Boolean);
-    const heroMatched=vehicles.filter((item)=>item.heroImage).length;
-    manifest.updatedAt = new Date().toISOString();
-    manifest.coverage = { heroMatched, withThreeAngles:vehicles.filter((item) => Object.keys(item.angles || {}).length >= 3).length, skipped:fleet.length-heroMatched };
-    await writeJson(MEDIA_FILE,manifest);
-  }
-  console.log(`Imported ${imported} clips. ffmpeg ${ffmpeg ? 'optimized videos and extracted posters' : 'not found; source MP4 files were preserved and poster remains null'}.`);
-} finally {
-  await fs.rm(temp,{recursive:true,force:true});
+const args = parseArgs(process.argv.slice(2));
+const input = args.get('input', 'generated-videos.zip');
+const absInput = path.isAbsolute(input) ? input : path.join(process.cwd(), input);
+if (!fs.existsSync(absInput)) {
+  console.error(`Input not found: ${absInput}\nDownload generated-videos.zip from the notebook output and pass --input=<path>.`);
+  process.exit(1);
 }
+
+const workDir = path.join(ROOT, 'data', 'generated-import');
+fs.mkdirSync(workDir, { recursive: true });
+try {
+  execFileSync('unzip', ['-o', '-q', absInput, '-d', workDir], { stdio: 'inherit' });
+} catch {
+  console.error('Could not unzip with the system `unzip` command. Install unzip or extract the archive into data/generated-import/ and re-run.');
+  process.exit(1);
+}
+
+const provenancePath = path.join(workDir, 'model-provenance.json');
+if (!fs.existsSync(provenancePath)) {
+  console.error('generated-videos.zip must include model-provenance.json (model + license). Refusing to import undocumented clips.');
+  process.exit(1);
+}
+let provenance;
+try { provenance = JSON.parse(fs.readFileSync(provenancePath, 'utf8')); }
+catch (err) { console.error(`model-provenance.json is invalid JSON: ${err.message}`); process.exit(1); }
+const model = provenance.model || 'unknown';
+const license = provenance.license || '';
+if (!license) { console.error('model-provenance.json has no license field. Refusing to import.'); process.exit(1); }
+
+// Registry entries: [{ slug|region+model, condition, file }]
+const entries = Array.isArray(provenance.clips) ? provenance.clips
+  : Array.isArray(provenance.videos) ? provenance.videos : [];
+if (!entries.length) { console.error('model-provenance.json lists no clips. Nothing imported.'); process.exit(1); }
+
+const manifest = loadManifest();
+let imported = 0, skipped = 0;
+for (const clip of entries) {
+  const slug = clip.slug || clip.vehicleSlug;
+  const condition = clip.condition || clip.scene || 'city';
+  const file = clip.file || clip.path;
+  if (!slug || !file) { console.log(`  skip (missing slug/file): ${JSON.stringify(clip)}`); skipped++; continue; }
+  const src = path.join(workDir, file);
+  if (!src.startsWith(workDir) || !fs.existsSync(src)) { console.log(`  skip ${slug}/${condition}: file not in archive`); skipped++; continue; }
+  if (!/\.(mp4|webm|mov)$/i.test(src)) { console.log(`  skip ${slug}/${condition}: unsupported container`); skipped++; continue; }
+  const dest = cacheFile(`${slug}-${condition}`, path.extname(src).slice(1) || 'mp4');
+  fs.copyFileSync(src, dest);
+  const rel = path.relative(ROOT, dest).split(path.sep).join('/');
+  const current = manifest.vehicles[slug] || { angles: {}, videos: {}, heroImage: null, thumbImage: null, model3dUrl: null, license: null, credit: null, source: null };
+  current.videos = current.videos || {};
+  current.videos[condition] = rel;
+  manifest.vehicles[slug] = current;
+  imported++;
+  console.log(`  ${slug} (${condition}): imported -> ${rel} [${model} · ${license}]`);
+}
+if (imported) saveManifest(manifest);
+console.log(`Done: ${imported} imported, ${skipped} skipped. Model: ${model}, license: ${license}.`);

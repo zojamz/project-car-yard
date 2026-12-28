@@ -1,0 +1,260 @@
+{
+  "nextSeq": 1014,
+  "requests": [],
+  "shortlists": {
+    "gst_eb278164-a32f-4b59-a888-f2429296615f": [
+      "probe-slug"
+    ],
+    "gst_22fdb233-dd87-40bd-b6e6-e2068682c27d": [
+      "probe-slug"
+    ],
+    "gst_297ac31f-c68d-4f7a-82ce-082d3eb4cc6f": [
+      "probe-slug"
+    ],
+    "gst_40f5a103-bbfc-407b-8b10-4684d271817b": [
+      "probe-slug"
+    ],
+    "gst_8a95bbec-9941-4318-8de5-8d3b4cb87204": [
+      "probe-slug"
+    ],
+    "gst_2f3e3fa0-9f48-445e-a7ec-a3bd2b734993": [
+      "probe-slug"
+    ],
+    "gst_0f5d9727-e221-4231-96b9-f8a6cfa82c12": [
+      "probe-slug"
+    ],
+    "gst_0754000e-f655-4385-83e7-6a3d40d43f88": [
+      "probe-slug"
+    ],
+    "gst_28cbc91c-8e75-4a45-bdb4-81803e2851b1": [
+      "probe-slug"
+    ],
+    "gst_fc36b161-8903-4461-9179-e45d5dbf5a1c": [
+      "probe-slug"
+    ],
+    "gst_aa125ac2-075d-48d9-9b47-256a6d2b3ec4": [
+      "probe-slug"
+    ],
+    "gst_dfd4cec6-af85-4cb5-8980-fa3647e8b8aa": [
+      "probe-slug"
+    ],
+    "gst_7c0f1b54-f392-4c97-8785-36e8b95b187e": [
+      "probe-slug"
+    ]
+  },
+  "yardRevision": 1,
+  "yardState": {
+    "buildList": [
+      {
+        "id": "BLD-001",
+        "name": "Slotted Front Rotors (Pair)",
+        "ref": "PCY-BRK-002",
+        "price": 14500,
+        "qty": 1,
+        "note": "Mercedes-Benz C-Class"
+      },
+      {
+        "id": "BLD-002",
+        "name": "Coilover Kit (Set of 4)",
+        "ref": "PCY-SUS-002",
+        "price": 68500,
+        "qty": 1,
+        "note": "Land Rover build"
+      },
+      {
+        "id": "BLD-003",
+        "name": "LED Light Bar 40\"",
+        "ref": "toyota-hilux-gr-sport-ledb",
+        "price": 14500,
+        "qty": 1,
+        "note": "Hilux GR Sport"
+      }
+    ],
+    "pickQueue": [
+      {
+        "id": "PCK-001",
+        "name": "Oil Filter (Spin-On) ×12",
+        "ref": "PCY-ENG-001",
+        "bay": "Bay 03",
+        "price": 10200,
+        "qty": 12
+      },
+      {
+        "id": "PCK-002",
+        "name": "Front Brake Pads (Ceramic) ×4",
+        "ref": "PCY-BRK-001",
+        "bay": "Bay 01",
+        "price": 27200,
+        "qty": 4
+      },
+      {
+        "id": "PCK-003",
+        "name": "Air-Brake Chamber (Type 30) ×6",
+        "ref": "PCY-HVY-001",
+        "bay": "Bay 07",
+        "price": 37200,
+        "qty": 6
+      }
+    ],
+    "priorityJobs": [
+      {
+        "id": "JOB-001",
+        "name": "Hilux GR Sport — pre-delivery inspection",
+        "ref": "toyota-hilux-gr-sport",
+        "bay": "Workshop 2",
+        "price": 0,
+        "qty": 1
+      },
+      {
+        "id": "JOB-002",
+        "name": "Land Cruiser 79 — snorkel fitment",
+        "ref": "toyota-land-cruiser-79-series-double-cab-snk",
+        "bay": "Workshop 1",
+        "price": 18500,
+        "qty": 1
+      }
+    ],
+    "archivedInquiries": [
+      {
+        "id": "ARC-001",
+        "name": "Worn brake disc photo set",
+        "ref": "PCY-BRK-002",
+        "price": 0,
+        "qty": 1,
+        "note": "Archived 2026-11-02"
+      }
+    ]
+  },
+  "notifications": [
+    {
+      "id": "NTF-1798384923811",
+      "requestId": "REQ-1013",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T15:22:03.811Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798384874098",
+      "requestId": "REQ-1012",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T15:21:14.126Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798377573844",
+      "requestId": "REQ-1011",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T13:19:33.844Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798376468792",
+      "requestId": "REQ-1010",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T13:01:08.792Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798375936285",
+      "requestId": "REQ-1009",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T12:52:16.285Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798373775072",
+      "requestId": "REQ-1008",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T12:16:15.072Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798372783175",
+      "requestId": "REQ-1007",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T11:59:43.175Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798372766041",
+      "requestId": "REQ-1006",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T11:59:26.041Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798372741462",
+      "requestId": "REQ-1005",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T11:59:01.462Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798372668892",
+      "requestId": "REQ-1004",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T11:57:48.892Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798372336054",
+      "requestId": "REQ-1003",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T11:52:16.054Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798368373803",
+      "requestId": "REQ-1002",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T10:46:13.803Z",
+      "channel": "server-log",
+      "delivered": true
+    },
+    {
+      "id": "NTF-1798366965366",
+      "requestId": "REQ-1001",
+      "type": "inquiry",
+      "customerName": "Verify Probe",
+      "phone": "+254700000000",
+      "createdAt": "2026-12-27T10:22:45.366Z",
+      "channel": "server-log",
+      "delivered": true
+    }
+  ]
+}

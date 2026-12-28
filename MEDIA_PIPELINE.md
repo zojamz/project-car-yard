@@ -13,19 +13,21 @@ npm audit
 
 ## Car photographs
 
-Preview the 12 regional flagships:
+Preview the 12 regional flagships and all seven extra angle slots:
 
 ```powershell
-npm run media:images -- --dry-run --flagships-only --limit=12 --angles=hero_34
+npm run media:images -- --dry-run --flagships-only --limit=12
 ```
 
 Fetch a small real batch when providers are available:
 
 ```powershell
-npm run media:images -- --flagships-only --limit=12 --angles=hero_34
+npm run media:images -- --flagships-only --limit=12
 ```
 
-Other selectors are `--region=germany`, `--slug=vehicle-slug`, `--limit=25`, `--resume`, and `--refresh`. The default run checks all eight photo angle slots. Every accepted angle needs a commercial-use license or a provider license that allows commercial use, a matching make/model title, landscape dimensions of at least 900px, and non-diagram imagery. Openverse is skipped unless both OAuth variables are set; Unsplash is skipped unless its access key is set. Missing optional credentials do not trigger authentication requests or retries. Commons remains first, and an unavailable, busy, rate-limited, or ineligible Commons result falls through to the next configured provider, including Pixabay. Requests honor `Retry-After`; long waits are surfaced rather than retried early.
+Other selectors are `--region=germany`, `--slug=vehicle-slug`, `--offset=25`, `--limit=25`, `--resume`, and `--refresh`. The default run fills missing values for all seven extra angles while preserving verified local photos. Every accepted photo needs a commercial-use license, a matching make/model title with sibling-model conflicts rejected, landscape dimensions of at least 900px, and non-diagram imagery. Wikimedia requests are disabled unless `MEDIA_CONTACT_EMAIL` is set; the contact is sent only in the User-Agent. Openverse is skipped unless both OAuth variables are set. This fetcher does not query Unsplash. Pixabay is used only when `PIXABAY_API_KEY` is set. Missing optional credentials do not trigger authentication requests; with no configured provider, the command exits before processing the fleet. After a Commons 429/503, Wikimedia is disabled for the rest of that wave; healthy configured fallbacks continue through other slots, and a rate-limited fallback ends the wave with its provider named.
+
+After every vehicle has a verified hero and all seven base angles, use `--alternate-count=392` to reach the 3,000-photo goal for the current 326-car fleet. The script assigns those alternate slots evenly across the fleet, stores their license/credit/source metadata in the existing angle map, and exposes them to the car-card gallery. Vehicles with incomplete base coverage do not receive alternates.
 
 Set a public project contact inbox for the Wikimedia User-Agent. It is required only for Wikimedia requests, sent only in that HTTP header, and never written into manifests or caches. Pixabay and Coverr can run without the contact variable. Optional provider credentials are also read from the environment and never written into manifests:
 
@@ -35,7 +37,7 @@ $env:PIXABAY_API_KEY = 'your-pixabay-key'
 $env:COVERR_API_KEY = 'your-coverr-key'
 ```
 
-Openverse anonymous quota can change; respect the response headers. Pixabay and Unsplash are opt-in. Unsplash images are not copied into the project, preserving its download/hotlink requirements. Downloaded assets are cached locally and recorded only after validation. Photo credits show author, license, and source; Openverse photos also show “Made with Openverse”.
+Provider quotas can change; respect the response headers. Pixabay is opt-in. Downloaded assets are cached locally and recorded only after validation. Photo credits show author, license, and source; Openverse photos also show "Made with Openverse".
 
 ## Terrain video
 
@@ -75,4 +77,4 @@ The ZIP must include the notebook-produced `model-provenance.json`. The importer
 
 ## Current media coverage
 
-The current manifests contain zero verified flagship photos and zero terrain videos. All 12 regional flagship photo slots and all 22 terrain day/night slots therefore use their procedural Canvas fallbacks. The manifests do not store per-candidate rejection reasons; check the fetcher output for license, resolution, crop, provider, and rate-limit skips on each run. This does not imply that remote providers are permanently unavailable.
+The car manifest currently contains 326 local Commons hero entries and 17 angle entries (343 file entries, 340 unique file hashes). A stricter automated recheck currently passes 320 unique slots and flags 6 duplicate slots plus other model-title conflicts. The run attempted to fill missing angles on 12 flagships, but Commons returned a search-busy response before any photo was written; `PIXABAY_API_KEY` is not configured in this shell, so there was no fallback provider. The current 326-car fleet needs 2,608 base views; 2,288 verified views remain, plus 392 unique alternates to reach the 3,000-photo target. These counts use automated metadata/title/license checks and do not replace human visual review. The terrain manifest still has zero terrain videos, so all 22 terrain day/night slots use procedural Canvas fallbacks.

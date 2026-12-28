@@ -97,6 +97,9 @@
         order.forEach(function (k) {
             if (angles[k] && angles[k].src) imgs.push(angles[k].src);
         });
+        Object.keys(angles).filter(function (k) { return /^alternate_\d+$/.test(k); }).sort().forEach(function (k) {
+            if (angles[k] && angles[k].src && imgs.indexOf(angles[k].src) === -1) imgs.push(angles[k].src);
+        });
         if (entry.heroImage && imgs.indexOf(entry.heroImage) === -1) imgs.unshift(entry.heroImage);
         return imgs;
     }

@@ -1,4 +1,11 @@
 {
   "$schema": "https://app.kilo.ai/config.json",
-  "snapshot": false
+  "snapshot": false,
+  "mcp": {
+    "blender": {
+      "type": "local",
+      "command": ["uvx", "mcp-for-blender"],
+      "enabled": true
+    }
+  }
 }

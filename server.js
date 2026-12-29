@@ -36,8 +36,9 @@ const NOTIFY_WEBHOOK_URL = process.env.NOTIFY_WEBHOOK_URL || '';
 
 const MAX_JSON_BYTES = 1024 * 1024;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
 const VALID_STATUSES = new Set(['New', 'Reviewed', 'Approved', 'In Workshop', 'Dispatched', 'Completed', 'Cancelled']);
-const VALID_TYPES = new Set(['car-purchase', 'parts-order', 'quote', 'inquiry', 'vin-upload']);
+const VALID_TYPES = new Set(['car-purchase', 'car-listing', 'parts-order', 'quote', 'inquiry', 'vin-upload']);
 
 const MIME_TYPES = {
     '.html': 'text/html; charset=utf-8',
@@ -48,9 +49,16 @@ const MIME_TYPES = {
     '.jpeg': 'image/jpeg',
     '.png': 'image/png',
     '.webp': 'image/webp',
+    '.gif': 'image/gif',
     '.svg': 'image/svg+xml',
     '.pdf': 'application/pdf',
-    '.ico': 'image/x-icon'
+    '.ico': 'image/x-icon',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm',
+    '.mov': 'video/quicktime',
+    '.avi': 'video/x-msvideo',
+    '.mkv': 'video/x-matroska',
+    '.m4v': 'video/mp4'
 };
 
 function loadDomainData() {
@@ -322,6 +330,86 @@ function sanitizeUploadPath(rawPath) {
     return clean;
 }
 
+function isValidCarListingPhoto(rel) {
+    const abs = path.resolve(UPLOADS_DIR, rel);
+    if (!abs.startsWith(UPLOADS_DIR + path.sep)) return false;
+    let fd;
+    try {
+        if (fs.statSync(abs).size > MAX_UPLOAD_BYTES) return false;
+        fd = fs.openSync(abs, 'r');
+        const header = Buffer.alloc(12);
+        const bytesRead = fs.readSync(fd, header, 0, header.length, 0);
+        if (bytesRead < 12) return false;
+        const ext = path.extname(abs).toLowerCase();
+        if (ext === '.jpg' || ext === '.jpeg') return header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
+        if (ext === '.png') return header.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+        if (ext === '.webp') return header.toString('ascii', 0, 4) === 'RIFF' && header.toString('ascii', 8, 12) === 'WEBP';
+        return false;
+    } catch (_) {
+        return false;
+    } finally {
+        if (fd !== undefined) fs.closeSync(fd);
+    }
+}
+
+const MEDIA_DIR = path.join(UPLOADS_DIR, 'media');
+const USER_MEDIA_PATH = path.join(DATA_DIR, 'user-media.json');
+
+function ensureMediaDirs() {
+    ensureDirs();
+    fs.mkdirSync(MEDIA_DIR, { recursive: true });
+}
+
+function readUserMedia() {
+    ensureMediaDirs();
+    if (!fs.existsSync(USER_MEDIA_PATH)) {
+        const fresh = { vehicles: {} };
+        fs.writeFileSync(USER_MEDIA_PATH, JSON.stringify(fresh, null, 2), 'utf8');
+        return fresh;
+    }
+    try {
+        const parsed = JSON.parse(fs.readFileSync(USER_MEDIA_PATH, 'utf8'));
+        if (!parsed || typeof parsed !== 'object') return { vehicles: {} };
+        if (!parsed.vehicles || typeof parsed.vehicles !== 'object') parsed.vehicles = {};
+        return parsed;
+    } catch (_) {
+        return { vehicles: {} };
+    }
+}
+
+function writeUserMedia(reg) {
+    ensureMediaDirs();
+    const tmp = `${USER_MEDIA_PATH}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(reg, null, 2), 'utf8');
+    fs.renameSync(tmp, USER_MEDIA_PATH);
+}
+
+function sanitizeMediaPath(rawPath) {
+    const clean = String(rawPath || '').replace(/^\/+/, '');
+    if (!/^(?:[a-zA-Z0-9_-]+\/)+[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif|mp4|webm|mov|m4v|avi|mkv)$/.test(clean)) {
+        return '';
+    }
+    const resolved = path.resolve(MEDIA_DIR, clean);
+    if (!resolved.startsWith(MEDIA_DIR + path.sep)) return '';
+    return clean;
+}
+
+function extFromMime(mime) {
+    const m = String(mime || '').toLowerCase();
+    if (m === 'image/jpeg') return 'jpg';
+    if (m === 'image/png') return 'png';
+    if (m === 'image/webp') return 'webp';
+    if (m === 'image/gif') return 'gif';
+    if (m === 'video/mp4') return 'mp4';
+    if (m === 'video/webm') return 'webm';
+    if (m === 'video/quicktime') return 'mov';
+    return '';
+}
+
+function slugify(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'vehicle';
+}
+
 const server = http.createServer(async (req, res) => {
     const reqUrl = new URL(req.url || '/', `http://${req.headers.host || `${HOST}:${PORT}`}`);
     const pathname = reqUrl.pathname;
@@ -372,6 +460,59 @@ const server = http.createServer(async (req, res) => {
             });
         }
 
+        if (method === 'GET' && pathname === '/api/media/user') {
+            return sendJson(res, 200, readUserMedia());
+        }
+
+        if (method === 'GET' && pathname === '/api/listings') {
+            const db = readDb();
+            const listings = db.requests.filter((request) => request.type === 'car-listing' && request.status === 'Approved')
+                .map((request) => {
+                    const details = request.customization || {};
+                    const imagePaths = Array.isArray(details.imagePaths) ? details.imagePaths : [];
+                    return {
+                        id: request.id,
+                        make: request.vehicle && request.vehicle.make || '',
+                        model: request.vehicle && request.vehicle.model || '',
+                        year: Number(request.vehicle && request.vehicle.year) || 0,
+                        price: Number(request.total) || 0,
+                        mileage: Number(details.mileage) || 0,
+                        condition: details.condition || '',
+                        bodyType: details.bodyType || '',
+                        fuel: details.fuel || '',
+                        transmission: details.transmission || '',
+                        location: details.location || '',
+                        seller: request.customerName || 'Private seller',
+                        phone: String(request.phone || '').replace(/[^\d+]/g, ''),
+                        sellerType: 'Private seller',
+                        imageUrls: imagePaths.map((_, index) => `/api/car-listing-images/${encodeURIComponent(request.id)}/${index}`)
+                    };
+                });
+            return sendJson(res, 200, { listings });
+        }
+
+        const listingImageMatch = method === 'GET' && pathname.match(/^\/api\/car-listing-images\/(REQ-\d+)\/(\d+)$/);
+        if (listingImageMatch) {
+            const db = readDb();
+            const request = db.requests.find((entry) => entry.id === listingImageMatch[1] && entry.type === 'car-listing' && entry.status === 'Approved');
+            const imagePaths = request && request.customization && Array.isArray(request.customization.imagePaths)
+                ? request.customization.imagePaths : [];
+            const rel = sanitizeUploadPath(imagePaths[Number(listingImageMatch[2])] || '');
+            if (!rel || !rel.startsWith('car-listings/')) return sendJson(res, 404, { error: 'Listing image not found.' });
+            const abs = path.resolve(UPLOADS_DIR, rel);
+            if (!abs.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(abs)) {
+                return sendJson(res, 404, { error: 'Listing image not found.' });
+            }
+            const ext = path.extname(abs).toLowerCase();
+            res.writeHead(200, {
+                'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+                'Cache-Control': 'no-store',
+                'X-Content-Type-Options': 'nosniff'
+            });
+            fs.createReadStream(abs).pipe(res);
+            return;
+        }
+
         if (pathname === '/api/shortlist') {
             const guest = verifyToken(getBearer(req), 'guest');
             if (!guest) return sendJson(res, 401, { error: 'Guest session required.' });
@@ -409,6 +550,79 @@ const server = http.createServer(async (req, res) => {
                 return sendJson(res, 400, { error: 'Customer name and phone number are required.' });
             }
 
+            let vehicle = body.vehicle && typeof body.vehicle === 'object' ? body.vehicle : null;
+            let customization = body.customization && typeof body.customization === 'object' ? body.customization : null;
+            let attachmentPath = sanitizeUploadPath(body.attachmentPath || '');
+            let total = Number(body.total) || 0;
+
+            if (type === 'car-listing') {
+                const email = String(body.email || '').trim().slice(0, 120);
+                const make = String(vehicle && vehicle.make || '').trim().slice(0, 60);
+                const model = String(vehicle && vehicle.model || '').trim().slice(0, 80);
+                const year = Number(vehicle && vehicle.year);
+                const sellerPrice = Number(customization && customization.sellerPrice);
+                const mileage = Number(customization && customization.mileage);
+                const location = String(customization && customization.location || '').trim().slice(0, 80);
+                const condition = String(customization && customization.condition || '').trim().slice(0, 40);
+                const bodyType = String(customization && customization.bodyType || '').trim().slice(0, 40);
+                const fuel = String(customization && customization.fuel || '').trim().slice(0, 40);
+                const transmission = String(customization && customization.transmission || '').trim().slice(0, 40);
+                const imagePaths = Array.isArray(customization && customization.imagePaths) ? customization.imagePaths : [];
+                const currentYear = new Date().getUTCFullYear();
+                const phoneDigits = phone.replace(/\D/g, '');
+                const validConditions = new Set(['Kenyan used', 'Foreign used', 'Brand new']);
+                const validBodyTypes = new Set(['Saloon', 'Hatchback', 'SUV', 'Station wagon', 'Pickup', 'Van or bus', 'Other']);
+                const validFuelTypes = new Set(['Petrol', 'Diesel', 'Hybrid', 'Electric']);
+                const validTransmissions = new Set(['Automatic', 'Manual', 'CVT', 'Other']);
+
+                if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    return sendJson(res, 400, { error: 'Enter a valid email address.' });
+                }
+                if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+                    return sendJson(res, 400, { error: 'Enter a valid phone number.' });
+                }
+                if (!make || !model || !Number.isInteger(year) || year < 1950 || year > currentYear + 1) {
+                    return sendJson(res, 400, { error: 'Enter a valid make, model, and year.' });
+                }
+                if (!Number.isSafeInteger(sellerPrice) || sellerPrice < 1 || sellerPrice > 1000000000) {
+                    return sendJson(res, 400, { error: 'Enter a valid asking price in KES.' });
+                }
+                if (!Number.isSafeInteger(mileage) || mileage < 0 || mileage > 10000000 || !location ||
+                    !validConditions.has(condition) || !validBodyTypes.has(bodyType) ||
+                    !validFuelTypes.has(fuel) || !validTransmissions.has(transmission)) {
+                    return sendJson(res, 400, { error: 'Complete the vehicle details before submitting.' });
+                }
+                if (imagePaths.length < 1 || imagePaths.length > 8) {
+                    return sendJson(res, 400, { error: 'Add between 1 and 8 car photos.' });
+                }
+                const safeImages = imagePaths.map((item) => sanitizeUploadPath(item));
+                if (safeImages.some((item) => !item || !item.startsWith('car-listings/')) || new Set(safeImages).size !== safeImages.length) {
+                    return sendJson(res, 400, { error: 'One or more car photos are invalid.' });
+                }
+                if (safeImages.some((item) => !isValidCarListingPhoto(item))) {
+                    return sendJson(res, 400, { error: 'One or more photos are missing or are not valid images. Upload them again.' });
+                }
+
+                const commission = Math.round(sellerPrice * 0.05);
+                const listingPrice = sellerPrice + commission;
+                vehicle = { label: `${year} ${make} ${model}`, make, model, year };
+                customization = {
+                    sellerPrice,
+                    commissionRate: 0.05,
+                    commission,
+                    listingPrice,
+                    mileage,
+                    condition,
+                    bodyType,
+                    fuel,
+                    transmission,
+                    location,
+                    imagePaths: safeImages
+                };
+                attachmentPath = safeImages[0];
+                total = listingPrice;
+            }
+
             const db = readDb();
             const id = `REQ-${db.nextSeq++}`;
             const record = {
@@ -421,20 +635,22 @@ const server = http.createServer(async (req, res) => {
                 email: String(body.email || '').trim().slice(0, 120),
                 notes: String(body.notes || '').trim().slice(0, 1200),
                 vin: String(body.vin || '').trim().toUpperCase().slice(0, 17),
-                attachmentPath: sanitizeUploadPath(body.attachmentPath || ''),
-                fileName: body.attachmentPath ? path.basename(String(body.attachmentPath)) : '',
-                total: Number(body.total) || 0,
-                vehicle: body.vehicle && typeof body.vehicle === 'object' ? body.vehicle : null,
-                customization: body.customization && typeof body.customization === 'object' ? body.customization : null,
+                attachmentPath,
+                fileName: attachmentPath ? path.basename(attachmentPath) : '',
+                total,
+                vehicle,
+                customization,
                 items: Array.isArray(body.items) ? body.items.slice(0, 50) : [],
                 adminNotes: ''
             };
 
             db.requests.unshift(record);
-            const ntf = await dispatchOutboundNotification(record);
-            db.notifications.unshift(ntf);
-            db.notifications = db.notifications.slice(0, 100);
             writeDb(db);
+            const ntf = await dispatchOutboundNotification(record);
+            const currentDb = readDb();
+            currentDb.notifications.unshift(ntf);
+            currentDb.notifications = currentDb.notifications.slice(0, 100);
+            writeDb(currentDb);
             return sendJson(res, 201, { request: record });
         }
 
@@ -506,6 +722,66 @@ const server = http.createServer(async (req, res) => {
                 }
             }
 
+            if (pathname === '/api/admin/media') {
+                if (method === 'GET') {
+                    const slug = slugify(reqUrl.searchParams.get('slug') || '');
+                    const reg = readUserMedia();
+                    const entry = slug ? (reg.vehicles[slug] || { heroImage: null, angles: {}, videos: [] }) : null;
+                    const all = slug ? (entry ? [entry] : []) : Object.keys(reg.vehicles).map((k) => ({ slug: k, ...reg.vehicles[k] }));
+                    return sendJson(res, 200, { slug, entry, all: slug ? undefined : all });
+                }
+                if (method === 'DELETE') {
+                    const rel = sanitizeMediaPath(reqUrl.searchParams.get('path') || '');
+                    if (!rel) return sendJson(res, 400, { error: 'Invalid media path.' });
+                    const abs = path.resolve(MEDIA_DIR, rel);
+                    if (fs.existsSync(abs)) fs.unlinkSync(abs);
+                    const reg = readUserMedia();
+                    Object.keys(reg.vehicles).forEach((slug) => {
+                        const v = reg.vehicles[slug];
+                        if (v.heroImage && v.heroImage.indexOf(rel) !== -1) v.heroImage = null;
+                        if (v.angles) Object.keys(v.angles).forEach((a) => { if (v.angles[a] && v.angles[a].src && v.angles[a].src.indexOf(rel) !== -1) delete v.angles[a]; });
+                        if (Array.isArray(v.videos)) v.videos = v.videos.filter((x) => !String(x).includes(rel));
+                    });
+                    writeUserMedia(reg);
+                    return sendJson(res, 200, { deleted: rel });
+                }
+            }
+
+            if (method === 'POST' && pathname === '/api/admin/media/upload') {
+                const slug = slugify(reqUrl.searchParams.get('slug') || '');
+                if (!slug) return sendJson(res, 400, { error: 'slug is required.' });
+                const kind = String(reqUrl.searchParams.get('kind') || 'image').toLowerCase();
+                const angle = String(reqUrl.searchParams.get('angle') || (kind === 'video' ? 'video' : 'hero')).toLowerCase().replace(/[^a-z0-9_-]/g, '');
+                const ctype = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+                const isVideo = kind === 'video' || ctype.startsWith('video/');
+                const ext = extFromMime(ctype);
+                if (!ext) return sendJson(res, 400, { error: 'Unsupported file type.' });
+                const data = await readRawBody(req, MAX_MEDIA_BYTES);
+                if (!data.length) return sendJson(res, 400, { error: 'Empty upload.' });
+                ensureMediaDirs();
+                const slugDir = path.join(MEDIA_DIR, slug);
+                fs.mkdirSync(slugDir, { recursive: true });
+                const stamp = Date.now();
+                const rel = `${slug}/${angle}-${stamp}.${ext}`;
+                const target = path.resolve(MEDIA_DIR, rel);
+                if (!target.startsWith(MEDIA_DIR + path.sep)) return sendJson(res, 400, { error: 'Invalid path.' });
+                fs.writeFileSync(target, data);
+                const url = `/media/${rel}`;
+                const reg = readUserMedia();
+                if (!reg.vehicles[slug]) reg.vehicles[slug] = { heroImage: null, angles: {}, videos: [] };
+                const v = reg.vehicles[slug];
+                if (isVideo) {
+                    if (!Array.isArray(v.videos)) v.videos = [];
+                    v.videos.push(url);
+                } else {
+                    if (!v.angles || typeof v.angles !== 'object') v.angles = {};
+                    v.angles[angle] = { src: url };
+                    if (angle === 'hero' || !v.heroImage) v.heroImage = url;
+                }
+                writeUserMedia(reg);
+                return sendJson(res, 201, { path: rel, url, slug, kind: isVideo ? 'video' : 'image', angle });
+            }
+
             if (pathname === '/api/admin/requests') {
                 if (method === 'GET') {
                     return sendJson(res, 200, { requests: db.requests });
@@ -542,6 +818,27 @@ const server = http.createServer(async (req, res) => {
             }
 
             return sendJson(res, 404, { error: 'Unknown admin endpoint.' });
+        }
+
+        if (method === 'GET' && pathname.startsWith('/media/')) {
+            const rel = sanitizeMediaPath(decodeURIComponent(pathname.slice('/media/'.length)));
+            if (!rel) return sendJson(res, 400, { error: 'Invalid media path.' });
+            const projectMediaDir = path.join(ROOT_DIR, 'media');
+            const projectMediaPath = path.resolve(projectMediaDir, rel);
+            const hasProjectMediaPath = rel.startsWith('cars/') &&
+                projectMediaPath.startsWith(projectMediaDir + path.sep) &&
+                fs.existsSync(projectMediaPath);
+            const mediaRoot = hasProjectMediaPath ? projectMediaDir : MEDIA_DIR;
+            const abs = path.resolve(mediaRoot, rel);
+            if (!abs.startsWith(mediaRoot + path.sep)) return sendJson(res, 403, { error: 'Forbidden.' });
+            fs.stat(abs, (err, stat) => {
+                if (err || !stat.isFile()) return sendJson(res, 404, { error: 'Not found.' });
+                const ext = path.extname(abs).toLowerCase();
+                const mime = MIME_TYPES[ext] || 'application/octet-stream';
+                res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+                fs.createReadStream(abs).pipe(res);
+            });
+            return;
         }
 
         if (method === 'GET' || method === 'HEAD') {

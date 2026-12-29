@@ -46,7 +46,18 @@
             if (liveStages.has(cv)) { destroyStage(liveStages.get(cv)); liveStages.delete(cv); }
         });
     }
-    function mediaOf(v) { return (window.NyumbaMedia && window.NyumbaMedia.getVehicleMedia(v)) || null; }
+    function mediaOf(v) {
+        var base = (window.NyumbaMedia && window.NyumbaMedia.getVehicleMedia(v)) || {};
+        var registry = window.NyumbaUserMedia && window.NyumbaUserMedia.vehicles ? window.NyumbaUserMedia.vehicles : {};
+        var user = v && registry[v.slug];
+        if (!user) return Object.keys(base).length ? base : null;
+        return Object.assign({}, base, user, {
+            heroImage: user.heroImage || base.heroImage || null,
+            thumbImage: user.heroImage || base.thumbImage || base.heroImage || null,
+            angles: Object.assign({}, base.angles || {}, user.angles || {}),
+            videos: (Array.isArray(base.videos) ? base.videos : []).concat(Array.isArray(user.videos) ? user.videos : [])
+        });
+    }
     /* Photo-first stage: verified manifest photo (with credit) replaces the
        procedural canvas; canvas remains the fallback for unmatched models. */
     function stageMediaHtml(v, canvasAttr, labelText) {
@@ -67,7 +78,7 @@
             conditions: conditions,
             timeOfDay: state.globalTime === 'night' ? 'night' : 'day',
             autoplay: !state.motionPaused,
-            mediaGet: function (v) { return (window.NyumbaMedia && window.NyumbaMedia.getVehicleMedia(v)) || null; }
+            mediaGet: function (v) { return mediaOf(v); }
         });
         liveStages.set(canvas, stage);
         if (state.motionPaused) stage.pause();

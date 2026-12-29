@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fa">
+    <title>Sell your car | Project Car Yard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/design-system.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/strict-design.css">
+    <link rel="stylesheet" href="css/font-awesome.min.css">
+    <link rel="stylesheet" href="css/sell.css">
+</head>
+<body class="sell-page">
+    <header class="header">
+        <nav class="sell-nav container" aria-label="Main navigation">
+            <a href="index.html" class="nav-logo"><i class="fas fa-car" aria-hidden="true"></i><span>Project Car Yard</span></a>
+            <div class="sell-nav-actions">
+                <a class="btn btn-ghost" href="index.html">Browse cars</a>
+                <a class="btn btn-ghost" href="admin.html">Yard team login</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="sell-intro">
+            <div class="container">
+                <p class="eyebrow">PRIVATE SELLER LISTING</p>
+                <h1>Sell your car</h1>
+                <p class="sell-lede">Tell us about your car, add clear photos, and see the full asking price before you send it for review.</p>
+                <div class="sell-process" aria-label="Listing process">
+                    <span><b>1</b> Add car details</span>
+                    <span><b>2</b> Review the 5% fee</span>
+                    <span><b>3</b> Submit to the yard team</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="sell-content container" id="sell-your-car">
+            <form id="sellForm" class="sell-form" novalidate>
+                <div class="sell-form-main">
+                    <section class="sell-card" aria-labelledby="vehicleHeading">
+                        <div class="sell-card-heading">
+                            <span class="step-index">01</span>
+                            <div><h2 id="vehicleHeading">Vehicle details</h2><p>Use the details shown on the logbook where possible.</p></div>
+                        </div>
+                        <div class="sell-fields">
+                            <div class="field"><label for="make">Make</label><input id="make" name="make" type="text" maxlength="60" autocomplete="off" required placeholder="Toyota"></div>
+                            <div class="field"><label for="model">Model</label><input id="model" name="model" type="text" maxlength="80" autocomplete="off" required placeholder="Corolla"></div>
+                            <div class="field"><label for="year">Year</label><input id="year" name="year" type="number" min="1950" max="2027" step="1" inputmode="numeric" required placeholder="2021"></div>
+                            <div class="field"><label for="mileage">Mileage (km)</label><input id="mileage" name="mileage" type="number" min="0" max="10000000" step="1" inputmode="numeric" required placeholder="68000"></div>
+                            <div class="field"><label for="condition">Condition</label><select id="condition" name="condition" required><option value="">Choose condition</option><option>Kenyan used</option><option>Foreign used</option><option>Brand new</option></select></div>
+                            <div class="field"><label for="bodyType">Body type</label><select id="bodyType" name="bodyType" required><option value="">Choose body type</option><option>Saloon</option><option>Hatchback</option><option>SUV</option><option>Station wagon</option><option>Pickup</option><option>Van or bus</option><option>Other</option></select></div>
+                            <div class="field"><label for="fuel">Fuel</label><select id="fuel" name="fuel" required><option value="">Choose fuel</option><option>Petrol</option><option>Diesel</option><option>Hybrid</option><option>Electric</option></select></div>
+                            <div class="field"><label for="transmission">Transmission</label><select id="transmission" name="transmission" required><option value="">Choose transmission</option><option>Automatic</option><option>Manual</option><option>CVT</option><option>Other</option></select></div>
+                            <div class="field"><label for="location">Location</label><input id="location" name="location" type="text" maxlength="80" required placeholder="Nairobi"></div>
+                            <div class="field field-wide"><label for="sellerPrice">Amount you want to receive (KES)</label><input id="sellerPrice" name="sellerPrice" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required placeholder="2,500,000"><span class="field-help">The yard’s 5% commission is added to this amount.</span></div>
+                            <div class="field field-wide"><label for="description">Description</label><textarea id="description" name="description" rows="4" maxlength="1200" placeholder="Share service history, recent work, or other useful details."></textarea></div>
+                        </div>
+                    </section>
+
+                    <section class="sell-card" aria-labelledby="photosHeading">
+                        <div class="sell-card-heading">
+                            <span class="step-index">02</span>
+                            <div><h2 id="photosHeading">Car photos</h2><p>Choose 1 to 8 clear photos. JPG, PNG, or WebP, up to 10 MB each.</p></div>
+                        </div>
+                        <label class="photo-picker" for="photos">
+                            <span class="photo-picker-icon" aria-hidden="true"><i class="fas fa-camera"></i></span>
+                            <span><strong>Choose photos</strong><small>Front, side, interior, and dashboard photos help buyers.</small></span>
+                            <input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
+                        </label>
+                        <p id="photoCount" class="photo-count" aria-live="polite">No photos selected</p>
+                        <div id="photoPreview" class="photo-preview" aria-label="Selected photo previews"></div>
+                    </section>
+
+                    <section class="sell-card" aria-labelledby="contactHeading">
+                        <div class="sell-card-heading">
+                            <span class="step-index">03</span>
+                            <div><h2 id="contactHeading">Your contact details</h2><p>We’ll use these details to follow up. Your phone number is shown if the listing is approved.</p></div>
+                        </div>
+                        <div class="sell-fields">
+                            <div class="field"><label for="customerName">Full name</label><input id="customerName" name="customerName" type="text" maxlength="120" autocomplete="name" required placeholder="Your name"></div>
+                            <div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" maxlength="60" autocomplete="tel" required placeholder="+254 7xx xxx xxx"></div>
+                            <div class="field field-wide"><label for="email">Email address</label><input id="email" name="email" type="email" maxlength="120" autocomplete="email" required placeholder="you@example.com"></div>
+                        </div>
+                    </section>
+
+                    <div id="sellStatus" class="sell-status" role="status" aria-live="polite" hidden></div>
+                    <button id="sellSubmit" class="btn btn-primary sell-submit" type="submit">Submit listing for review <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+                </div>
+
+                <aside class="price-panel" aria-labelledby="priceHeading">
+                    <p class="eyebrow">PRICE PREVIEW</p>
+                    <h2 id="priceHeading">Your asking price</h2>
+                    <p class="price-panel-copy">The listing price includes the yard commission.</p>
+                    <dl class="price-breakdown">
+                        <div><dt>Your amount</dt><dd id="sellerPriceOutput">KES 0</dd></div>
+                        <div><dt>Yard commission <span>5%</span></dt><dd id="commissionOutput">KES 0</dd></div>
+                        <div class="price-total"><dt>Listing price</dt><dd id="listingPriceOutput">KES 0</dd></div>
+                    </dl>
+                    <p class="price-note">The yard team reviews your submission before it appears publicly. Commission is calculated from the amount you enter.</p>
+                    <div class="price-check"><i class="fas fa-circle-check" aria-hidden="true"></i><span>No payment is taken when you submit.</span></div>
+                </aside>
+            </form>
+        </section>
+
+        <section class="sell-extra container" id="dealer-info">
+            <div><p class="eyebrow">DEALERS</p><h2>Listing several cars?</h2><p>For dealer inventory and advertising options, contact the yard team directly.</p></div>
+            <a class="btn btn-ghost" href="https://wa.me/254737665566?text=Hi%2C%20I%27d%20like%20to%20discuss%20dealer%20listings." target="_blank" rel="noopener noreferrer">Contact the yard team <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+        </section>
+
+        <section class="sell-faq container" id="faq" aria-labelledby="faqHeading">
+            <p class="eyebrow">SELLING QUESTIONS</p>
+            <h2 id="faqHeading">Before you submit</h2>
+            <div class="faq-grid">
+                <article><h3>How is the price calculated?</h3><p>Your entered amount is the amount you want to receive. We add 5% and show the final asking price before submission.</p></article>
+                <article><h3>When will my car appear?</h3><p>The yard team reviews the car details and photos first. Approved listings appear in the showroom.</p></article>
+                <article><h3>Will my phone number be public?</h3><p>Your phone number is shared with buyers only after the yard team approves the listing.</p></article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="sell-footer"><div class="container"><a href="index.html">Project Car Yard</a><span>Need help? <a href="https://wa.me/254737665566?text=Hi%2C%20I%20need%20help%20with%20a%20car%20listing." target="_blank" rel="noopener noreferrer">Contact the yard team</a></span></div></footer>
+    <script src="js/sell.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 /* =========================================================================
    Project Car Yard — Admin request console
-   Login (/api/admin/login), request list + filters + search, KPIs, CSV
+   Public overview, protected login (/api/admin/login), request list + filters + search, KPIs, CSV
    export, hold-to-clear, detail drawer with status/notes PATCH, delete,
    and private attachment links. Degrades with a clear notice offline.
    ========================================================================= */
@@ -33,20 +33,27 @@
     /* --------------------------- Session / views ------------------------- */
     function showLogin(errorMsg) {
         var main = document.getElementById('adminMain');
-        var login = document.getElementById('adminLogin');
+        var overview = document.getElementById('publicOverview');
         if (main) main.hidden = true;
-        if (login) login.hidden = false;
+        if (overview) overview.hidden = false;
+        document.body.classList.remove('admin-authenticated');
         var err = document.getElementById('adminLoginError');
         if (err) {
-            if (errorMsg) { err.hidden = false; err.textContent = errorMsg; }
+            if (errorMsg) {
+                err.hidden = false;
+                err.textContent = errorMsg;
+                var access = document.getElementById('privateAdminAccess');
+                if (access) access.open = true;
+            }
             else err.hidden = true;
         }
     }
     function showConsole() {
         var main = document.getElementById('adminMain');
-        var login = document.getElementById('adminLogin');
+        var overview = document.getElementById('publicOverview');
         if (main) main.hidden = false;
-        if (login) login.hidden = true;
+        if (overview) overview.hidden = true;
+        document.body.classList.add('admin-authenticated');
     }
     function logout(msg) {
         if (STORE) STORE.setAdminSession(null);
@@ -81,6 +88,46 @@
             });
     }
 
+    function loadPublicOverview() {
+        var count = document.getElementById('publicListingCount');
+        var grid = document.getElementById('publicListingsGrid');
+        if (!count || !grid) return Promise.resolve();
+        return fetch('/api/listings')
+            .then(function (resp) {
+                if (!resp.ok) return apiError(resp, 'Could not load approved listings.');
+                return resp.json();
+            })
+            .then(function (data) {
+                var listings = data && Array.isArray(data.listings) ? data.listings : [];
+                count.textContent = String(listings.length);
+                var shown = listings.slice(0, 6);
+                if (!shown.length) {
+                    grid.innerHTML = '<p class="admin-empty">No approved seller listings are available right now. Browse the public fleet catalogue instead.</p>';
+                    return;
+                }
+                grid.innerHTML = shown.map(function (listing) {
+                    var title = [listing.year, listing.make, listing.model].filter(Boolean).join(' ');
+                    var image = Array.isArray(listing.imageUrls) ? listing.imageUrls[0] : '';
+                    if (!/^\/api\/car-listing-images\/REQ-\d+\/\d+$/.test(image)) image = '';
+                    var imageHtml = image
+                        ? '<img src="' + esc(image) + '" alt="' + esc(title || 'Listed vehicle') + '" loading="lazy">'
+                        : '<div class="public-listing-image-placeholder" aria-hidden="true"><i class="fas fa-car-side"></i></div>';
+                    var location = listing.location ? '<span>' + esc(listing.location) + '</span>' : '';
+                    var price = Number(listing.price);
+                    return '<article class="public-listing-card">' +
+                        '<div class="public-listing-image">' + imageHtml + '</div>' +
+                        '<div class="public-listing-copy"><h3>' + esc(title || 'Vehicle listing') + '</h3>' +
+                        '<p class="public-listing-meta">' + location + '<span>Approved listing</span></p>' +
+                        '<strong>' + (Number.isFinite(price) && price > 0 ? esc(ksh(price)) : 'Contact for price') + '</strong></div>' +
+                        '</article>';
+                }).join('');
+            })
+            .catch(function (err) {
+                count.textContent = '—';
+                grid.innerHTML = '<p class="admin-empty" role="status">Approved listings could not be loaded: ' + esc(err.message) + '</p>';
+            });
+    }
+
     /* --------------------------- Rendering ------------------------------- */
     function filtered() {
         var q = state.search.trim().toLowerCase();
@@ -109,9 +156,11 @@
         set('kpiActive', String(reqs.filter(function (r) { return r.status === 'Approved' || r.status === 'Dispatched'; }).length));
     }
     function requestTitle(r) {
+        if (r.type === 'car-listing' && r.vehicle && r.vehicle.label) return 'Car listing · ' + r.vehicle.label;
         if (r.vehicle && r.vehicle.label) return r.vehicle.label;
         if (r.type === 'vin-upload') return 'VIN fitment request';
         if (r.type === 'car-purchase') return 'Car purchase / custom build';
+        if (r.type === 'car-listing') return 'Car listing';
         if (r.type === 'parts-order') return 'Parts order';
         if (r.type === 'quote') return 'Quote request';
         return 'Inquiry';
@@ -196,11 +245,28 @@
         }
         var customizationHtml = '';
         if (r.customization && typeof r.customization === 'object') {
-            customizationHtml = '<h4 style="margin:16px 0 8px">Request details</h4>' +
-                Object.keys(r.customization).map(function (k) { return field(k, String(r.customization[k])); }).join('');
+            if (r.type === 'car-listing') {
+                var listing = r.customization;
+                customizationHtml = '<h4 style="margin:16px 0 8px">Listing details</h4>' +
+                    field('Seller amount', ksh(listing.sellerPrice)) +
+                    field('Yard commission (5%)', ksh(listing.commission)) +
+                    field('Public asking price', ksh(listing.listingPrice)) +
+                    field('Mileage', Number(listing.mileage).toLocaleString('en-KE') + ' km') +
+                    field('Condition', listing.condition) + field('Body type', listing.bodyType) +
+                    field('Fuel', listing.fuel) + field('Transmission', listing.transmission) + field('Location', listing.location);
+                if (Array.isArray(listing.imagePaths) && listing.imagePaths.length) {
+                    customizationHtml += '<div class="admin-detail-field"><label>Car photos</label><div class="admin-detail-actions">' +
+                        listing.imagePaths.map(function (_, index) {
+                            return '<button type="button" class="btn btn-ghost btn-sm" data-open-listing-image="' + index + '">Open photo ' + (index + 1) + '</button>';
+                        }).join('') + '</div></div>';
+                }
+            } else {
+                customizationHtml = '<h4 style="margin:16px 0 8px">Request details</h4>' +
+                    Object.keys(r.customization).map(function (k) { return field(k, String(r.customization[k])); }).join('');
+            }
         }
         var attachmentHtml = '';
-        if (r.attachmentPath) {
+        if (r.attachmentPath && r.type !== 'car-listing') {
             attachmentHtml = '<div class="admin-detail-field"><label>Attachment</label>' +
                 '<div><button type="button" class="btn btn-ghost btn-sm" id="adminAttachmentBtn"><i class="fas fa-paperclip"></i> Open ' + esc(r.fileName || 'logbook file') + '</button></div></div>';
         }
@@ -230,6 +296,13 @@
         if (delBtn) delBtn.addEventListener('click', function () { deleteRequest(r.id); });
         var attBtn = document.getElementById('adminAttachmentBtn');
         if (attBtn) attBtn.addEventListener('click', function () { openAttachment(r.attachmentPath); });
+        $all('[data-open-listing-image]', body).forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var imageIndex = Number(btn.getAttribute('data-open-listing-image'));
+                var imagePath = r.customization && r.customization.imagePaths && r.customization.imagePaths[imageIndex];
+                if (imagePath) openAttachment(imagePath);
+            });
+        });
         openDrawer();
     }
     function patchRequest(id, payload) {
@@ -383,6 +456,11 @@
 
     function init() {
         bindAdmin();
+        loadPublicOverview();
+        if (window.location.hash === '#privateAdminAccess') {
+            var access = document.getElementById('privateAdminAccess');
+            if (access) access.open = true;
+        }
         if (token()) {
             showConsole();
             loadRequests();

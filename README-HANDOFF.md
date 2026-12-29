@@ -8,8 +8,10 @@ backend. Static frontend (vanilla JS/CSS) + `server.js`.
 
 ```bash
 npm install
-HOST=0.0.0.0 ADMIN_EMAIL=admin@car-yard.test ADMIN_PASSWORD=car-yard-demo PORT=3100 npm start
-# open http://localhost:3100  (admin: admin@car-yard.test / car-yard-demo — preview only)
+cp .env.example .env
+# Set a private admin username and strong password in .env; do not commit it.
+npm start
+# open http://localhost:3000
 ```
 
 Verify everything:

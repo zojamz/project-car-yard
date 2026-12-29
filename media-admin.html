@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Car Yard — Media Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/design-system.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/strict-design.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    .media-wrap { max-width: 1100px; margin: clamp(24px, 7vw, 100px) auto 60px; padding: 0 20px; }
+    .media-card { background: var(--surface, #1a1a1a); border: 1px solid var(--border, #333); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .media-drop { border: 2px dashed var(--border, #444); border-radius: 12px; padding: 40px; text-align: center; cursor: pointer; transition: border-color .2s, background .2s; }
+    .media-drop.drag { border-color: var(--accent, #00c8f0); background: rgba(0,200,240,.06); }
+    .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+    .media-item { background: var(--surface, #1a1a1a); border: 1px solid var(--border, #333); border-radius: 10px; overflow: hidden; }
+    .media-item img, .media-item video { width: 100%; height: 140px; object-fit: cover; display: block; background: #000; }
+    .media-item .meta { padding: 8px 10px; font-size: 12px; }
+    .media-item .meta .path { font-family: monospace; word-break: break-all; opacity: .7; }
+    .media-item .actions { display: flex; gap: 6px; padding: 0 10px 10px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .form-row label { display: block; font-size: 12px; margin-bottom: 4px; opacity: .8; }
+    .form-row select, .form-row input { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border, #333); background: var(--surface, #1a1a1a); color: inherit; }
+    .progress { height: 6px; background: var(--border, #333); border-radius: 3px; overflow: hidden; margin-top: 8px; display: none; }
+    .progress .bar { height: 100%; width: 0%; background: var(--accent, #00c8f0); transition: width .2s; }
+    .toast { position: fixed; bottom: 20px; right: 20px; padding: 12px 18px; border-radius: 8px; background: var(--surface, #1a1a1a); border: 1px solid var(--border, #333); z-index: 9999; }
+    @media (max-width: 760px) {
+      .form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .media-drop { padding: 26px 16px; }
+      .media-wrap { padding-inline: 16px; }
+    }
+    @media (max-width: 480px) {
+      .form-row { grid-template-columns: minmax(0, 1fr); }
+      .media-card { padding: 16px; }
+      .media-card > div:first-child { align-items: flex-start !important; gap: 10px; flex-wrap: wrap; }
+      .media-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+      .toast { left: 12px; right: 12px; bottom: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container nav-wrap">
+      <a href="/" class="nav-logo"><i class="fas fa-car"></i><span>Project Car Yard</span></a>
+      <div class="nav-actions">
+        <a href="admin.html#privateAdminAccess" class="nav-btn nav-btn-outline">Admin</a>
+        <a href="/" class="nav-btn nav-btn-outline">Showroom</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="media-wrap">
+    <div class="media-card" id="loginCard">
+      <h2 style="margin:0 0 12px;">Media Library — Admin Sign In</h2>
+      <p style="opacity:.7;margin:0 0 14px;">Sign in to upload images and videos for cars.</p>
+      <div class="form-row">
+        <label>Email<input id="loginEmail" type="email" autocomplete="username"></label>
+        <label>Password<input id="loginPass" type="password" autocomplete="current-password"></label>
+      </div>
+      <button class="btn btn-primary" id="loginBtn"><i class="fas fa-sign-in-alt"></i> Sign in</button>
+      <p id="loginErr" style="color:#ff6b6b;margin-top:10px;display:none;"></p>
+    </div>
+
+    <div id="appSection" style="display:none;">
+      <div class="media-card">
+        <h2 style="margin:0 0 12px;">Upload Media</h2>
+        <div class="form-row">
+          <label>Car slug (folder)<select id="slugSelect"></select></label>
+          <label>Kind<select id="kindSelect"><option value="image">Image</option><option value="video">Video</option></select></label>
+          <label>Angle / slot<select id="angleSelect">
+            <option value="hero">hero</option><option value="front">front</option>
+            <option value="left_side">left_side</option><option value="right_side">right_side</option>
+            <option value="rear">rear</option><option value="dashboard">dashboard</option>
+            <option value="trunk">trunk</option><option value="engine">engine</option>
+            <option value="video">video</option>
+          </select></label>
+        </div>
+        <div class="media-drop" id="dropZone">
+          <i class="fas fa-cloud-upload-alt" style="font-size:32px;opacity:.6;"></i>
+          <p style="margin:10px 0 4px;">Drag &amp; drop files here, or click to choose</p>
+          <p style="opacity:.6;font-size:12px;">Images (jpg/png/webp/gif) and videos (mp4/webm/mov) up to 50MB</p>
+          <input type="file" id="fileInput" multiple accept="image/*,video/*" style="display:none;">
+        </div>
+        <div class="progress" id="progress"><div class="bar" id="progressBar"></div></div>
+        <p id="uploadStatus" style="margin-top:10px;opacity:.8;"></p>
+      </div>
+
+      <div class="media-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 style="margin:0;">Uploaded Media</h2>
+          <button class="btn btn-ghost btn-sm" id="refreshBtn"><i class="fas fa-sync"></i> Refresh</button>
+        </div>
+        <div class="form-row" style="grid-template-columns:1fr;">
+          <label>Filter by slug<select id="filterSlug"><option value="">All slugs</option></select></label>
+        </div>
+        <div class="media-grid" id="mediaGrid"></div>
+        <p id="emptyMsg" style="opacity:.6;margin-top:12px;display:none;">No media uploaded yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var TOKEN_KEY = 'nyumba_admin_token';
+      var token = localStorage.getItem(TOKEN_KEY) || '';
+      var API = '';
+      function $(id) { return document.getElementById(id); }
+      function toast(msg) {
+        var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+        document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2800);
+      }
+      function authHeaders() { return token ? { 'Authorization': 'Bearer ' + token } : {}; }
+
+      // Login
+      $('loginBtn').addEventListener('click', async function () {
+        var email = $('loginEmail').value.trim();
+        var pass = $('loginPass').value;
+        try {
+          var r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: pass }) });
+          var d = await r.json();
+          if (!r.ok) throw new Error(d.error || 'Login failed');
+          token = d.access_token; localStorage.setItem(TOKEN_KEY, token);
+          showApp();
+        } catch (e) { $('loginErr').textContent = e.message; $('loginErr').style.display = 'block'; }
+      });
+
+      function showApp() {
+        $('loginCard').style.display = 'none';
+        $('appSection').style.display = 'block';
+        loadSlugs();
+        loadMedia();
+      }
+
+      // Load car slugs from inventory data
+      function loadSlugs() {
+        // Try to read from js/data.js via a quick fetch of the data file is not parsed; instead use a known global if present.
+        var slugs = [];
+        // Attempt to load NyumbaData by injecting data.js
+        try {
+          if (window.NyumbaData && Array.isArray(window.NyumbaData.inventory)) {
+            window.NyumbaData.inventory.forEach(function (c) { if (c.slug && slugs.indexOf(c.slug) === -1) slugs.push(c.slug); });
+          }
+        } catch (_) {}
+        // Fallback: fetch data.js and eval in sandbox
+        if (!slugs.length) {
+          fetch('/js/data.js').then(function (r) { return r.text(); }).then(function (code) {
+            try {
+              var sandbox = { window: {} };
+              // eslint-disable-next-line no-new-func
+              new Function('window', code)(sandbox.window);
+              var D = sandbox.window.NyumbaData || {};
+              var inv = D.inventory || [];
+              inv.forEach(function (c) { if (c.slug && slugs.indexOf(c.slug) === -1) slugs.push(c.slug); });
+              populateSlugs(slugs);
+            } catch (_) { populateSlugs(slugs); }
+          }).catch(function () { populateSlugs(slugs); });
+          return;
+        }
+        populateSlugs(slugs);
+      }
+
+      function populateSlugs(slugs) {
+        var sel = $('slugSelect'); var filt = $('filterSlug');
+        sel.innerHTML = ''; filt.innerHTML = '<option value="">All slugs</option>';
+        if (!slugs.length) { var o = document.createElement('option'); o.value = ''; o.textContent = '(no slugs found)'; sel.appendChild(o); return; }
+        slugs.sort().forEach(function (s) {
+          var o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o);
+          var o2 = document.createElement('option'); o2.value = s; o2.textContent = s; filt.appendChild(o2);
+        });
+      }
+
+      // Upload
+      var drop = $('dropZone');
+      var fileInput = $('fileInput');
+      drop.addEventListener('click', function () { fileInput.click(); });
+      drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('drag'); });
+      drop.addEventListener('dragleave', function () { drop.classList.remove('drag'); });
+      drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('drag'); handleFiles(e.dataTransfer.files); });
+      fileInput.addEventListener('change', function () { handleFiles(fileInput.files); fileInput.value = ''; });
+
+      async function handleFiles(files) {
+        if (!files || !files.length) return;
+        var slug = $('slugSelect').value;
+        if (!slug) { toast('Select a car slug first.'); return; }
+        var kind = $('kindSelect').value;
+        var angle = $('angleSelect').value;
+        var prog = $('progress'); var bar = $('progressBar');
+        prog.style.display = 'block';
+        for (var i = 0; i < files.length; i++) {
+          var f = files[i];
+          bar.style.width = Math.round((i / files.length) * 100) + '%';
+          $('uploadStatus').textContent = 'Uploading ' + f.name + '...';
+          try {
+            var url = '/api/admin/media/upload?slug=' + encodeURIComponent(slug) +
+              '&kind=' + encodeURIComponent(kind) + '&angle=' + encodeURIComponent(angle);
+            var r = await fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': f.type || 'application/octet-stream' }, authHeaders()), body: f });
+            var d = await r.json();
+            if (!r.ok) throw new Error(d.error || 'Upload failed');
+            toast('Uploaded ' + f.name);
+          } catch (e) { toast('Failed: ' + f.name + ' — ' + e.message); }
+        }
+        bar.style.width = '100%';
+        setTimeout(function () { prog.style.display = 'none'; bar.style.width = '0%'; }, 600);
+        $('uploadStatus').textContent = 'Done.';
+        loadMedia();
+      }
+
+      // List media
+      async function loadMedia() {
+        var slug = $('filterSlug').value;
+        var url = '/api/admin/media' + (slug ? '?slug=' + encodeURIComponent(slug) : '');
+        try {
+          var r = await fetch(url, { headers: authHeaders() });
+          var d = await r.json();
+          if (!r.ok) throw new Error(d.error || 'Load failed');
+          renderMedia(d);
+        } catch (e) { toast(e.message); }
+      }
+
+      function renderMedia(d) {
+        var grid = $('mediaGrid');
+        grid.innerHTML = '';
+        var items = [];
+        if (d.all) {
+          d.all.forEach(function (v) {
+            var slug = v.slug;
+            if (v.heroImage) items.push({ slug: slug, url: v.heroImage, label: 'hero' });
+            if (v.angles) Object.keys(v.angles).forEach(function (a) { if (v.angles[a] && v.angles[a].src) items.push({ slug: slug, url: v.angles[a].src, label: a }); });
+            if (Array.isArray(v.videos)) v.videos.forEach(function (u) { items.push({ slug: slug, url: u, label: 'video' }); });
+          });
+        } else if (d.entry) {
+          var v = d.entry; var slug = d.slug;
+          if (v.heroImage) items.push({ slug: slug, url: v.heroImage, label: 'hero' });
+          if (v.angles) Object.keys(v.angles).forEach(function (a) { if (v.angles[a] && v.angles[a].src) items.push({ slug: slug, url: v.angles[a].src, label: a }); });
+          if (Array.isArray(v.videos)) v.videos.forEach(function (u) { items.push({ slug: slug, url: u, label: 'video' }); });
+        }
+        $('emptyMsg').style.display = items.length ? 'none' : 'block';
+        items.forEach(function (it) {
+          var div = document.createElement('div'); div.className = 'media-item';
+          var isVideo = /\.(mp4|webm|mov|m4v|avi|mkv)$/i.test(it.url);
+          var mediaEl = isVideo ? '<video src="' + it.url + '" muted></video>' : '<img src="' + it.url + '" alt="">';
+          div.innerHTML = mediaEl + '<div class="meta"><div><strong>' + it.slug + '</strong> · ' + it.label + '</div><div class="path">' + it.url + '</div></div>' +
+            '<div class="actions"><button class="btn btn-ghost btn-sm copyBtn" data-url="' + it.url + '"><i class="fas fa-copy"></i></button>' +
+            '<button class="btn btn-ghost btn-sm delBtn" data-url="' + it.url + '"><i class="fas fa-trash"></i></button></div>';
+          grid.appendChild(div);
+        });
+        grid.querySelectorAll('.copyBtn').forEach(function (b) {
+          b.addEventListener('click', function () { navigator.clipboard.writeText(b.dataset.url); toast('Copied URL'); });
+        });
+        grid.querySelectorAll('.delBtn').forEach(function (b) {
+          b.addEventListener('click', async function () {
+            if (!confirm('Delete this media?')) return;
+            try {
+              var r = await fetch('/api/admin/media?path=' + encodeURIComponent(b.dataset.url.replace(/^\/media\//, '')), { method: 'DELETE', headers: authHeaders() });
+              var d = await r.json();
+              if (!r.ok) throw new Error(d.error || 'Delete failed');
+              toast('Deleted'); loadMedia();
+            } catch (e) { toast(e.message); }
+          });
+        });
+      }
+
+      $('refreshBtn').addEventListener('click', loadMedia);
+      $('filterSlug').addEventListener('change', loadMedia);
+
+      if (token) showApp(); else { /* wait for login */ }
+    })();
+  </script>
+  <script src="js/data.js"></script>
+</body>
+</html>

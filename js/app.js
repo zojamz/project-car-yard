@@ -7,7 +7,7 @@
 
     /* ---------- Data ---------- */
     var D = window.NyumbaData || {};
-    var allCars = D.inventory || [];
+    var allCars = (D.inventory || []).slice();
 
     /* ---------- State ---------- */
     var state = {
@@ -80,27 +80,42 @@
     }
 
     /* ---------- Media (hero image + angles) ---------- */
+    function userMediaEntry(slug) {
+        var reg = window.NyumbaUserMedia && window.NyumbaUserMedia.vehicles ? window.NyumbaUserMedia.vehicles : {};
+        return reg[slug] || null;
+    }
     function heroImageFor(slug) {
+        var u = userMediaEntry(slug);
+        if (u && u.heroImage) return u.heroImage;
         var reg = window.NyumbaMedia && window.NyumbaMedia.registry ? window.NyumbaMedia.registry : {};
         var entry = reg.vehicles && reg.vehicles[slug];
         if (entry && entry.heroImage) return entry.heroImage;
         return null;
     }
-
     function angleImagesFor(slug) {
+        var imgs = [];
+        var u = userMediaEntry(slug);
+        if (u) {
+            var ua = u.angles || {};
+            var order = ['hero', 'front', 'left_side', 'right_side', 'rear', 'dashboard', 'trunk', 'engine'];
+            order.forEach(function (k) { if (ua[k] && ua[k].src && imgs.indexOf(ua[k].src) === -1) imgs.push(ua[k].src); });
+            Object.keys(ua).filter(function (k) { return /^alternate_\d+$/.test(k); }).sort().forEach(function (k) {
+                if (ua[k] && ua[k].src && imgs.indexOf(ua[k].src) === -1) imgs.push(ua[k].src);
+            });
+            if (u.heroImage && imgs.indexOf(u.heroImage) === -1) imgs.unshift(u.heroImage);
+            if (Array.isArray(u.videos)) u.videos.forEach(function (v) { if (imgs.indexOf(v) === -1) imgs.push(v); });
+        }
         var reg = window.NyumbaMedia && window.NyumbaMedia.registry ? window.NyumbaMedia.registry : {};
         var entry = reg.vehicles && reg.vehicles[slug];
-        if (!entry) return [];
-        var angles = entry.angles || {};
-        var order = ['hero', 'front', 'left_side', 'right_side', 'rear', 'dashboard', 'trunk', 'engine'];
-        var imgs = [];
-        order.forEach(function (k) {
-            if (angles[k] && angles[k].src) imgs.push(angles[k].src);
-        });
-        Object.keys(angles).filter(function (k) { return /^alternate_\d+$/.test(k); }).sort().forEach(function (k) {
-            if (angles[k] && angles[k].src && imgs.indexOf(angles[k].src) === -1) imgs.push(angles[k].src);
-        });
-        if (entry.heroImage && imgs.indexOf(entry.heroImage) === -1) imgs.unshift(entry.heroImage);
+        if (entry) {
+            var angles = entry.angles || {};
+            var order2 = ['hero', 'front', 'left_side', 'right_side', 'rear', 'dashboard', 'trunk', 'engine'];
+            order2.forEach(function (k) { if (angles[k] && angles[k].src && imgs.indexOf(angles[k].src) === -1) imgs.push(angles[k].src); });
+            Object.keys(angles).filter(function (k) { return /^alternate_\d+$/.test(k); }).sort().forEach(function (k) {
+                if (angles[k] && angles[k].src && imgs.indexOf(angles[k].src) === -1) imgs.push(angles[k].src);
+            });
+            if (entry.heroImage && imgs.indexOf(entry.heroImage) === -1) imgs.unshift(entry.heroImage);
+        }
         return imgs;
     }
 
@@ -139,7 +154,7 @@
 
         var html = pageItems.map(function (car) {
             var imgs = angleImagesFor(car.vehicleSlug);
-            var hero = imgs[0] || 'https://placehold.co/400x240?text=No+Image';
+            var hero = (car.imageUrls && car.imageUrls[0]) || imgs[0] || '/images/car-placeholder.svg';
             var make = esc(car.make || '');
             var model = esc(car.model || '');
             var yearLabel = esc(car.yearLabel || '');
@@ -152,9 +167,12 @@
             var price = ksh(car.price || 0);
             var seller = esc(car.seller || 'Seller');
             var pro = car.proSeller ? '<span class="pro-badge">Pro Seller</span>' : '';
+            var contact = car.listingId && car.phone
+                ? '<a class="listing-contact" href="tel:' + encodeURIComponent(car.phone) + '">Contact seller</a>'
+                : '';
 
             return '<article class="car-card">' +
-                '<img src="' + esc(hero) + '" alt="' + esc(yearLabel + ' ' + make + ' ' + model) + '" loading="lazy" onerror="this.src=\'https://placehold.co/400x240?text=No+Image\';">' +
+                '<img src="' + esc(hero) + '" alt="' + esc(yearLabel + ' ' + make + ' ' + model) + '" loading="lazy" onerror="this.onerror=null;this.src=\'/images/car-placeholder.svg\';">' +
                 '<div class="card-body">' +
                 '<div class="card-title">' + yearLabel + ' ' + make + ' ' + model + '</div>' +
                 '<div class="card-specs">' +
@@ -172,6 +190,7 @@
                 '<div class="card-seller">' +
                 '<div class="seller-logo">' + (make.charAt(0) || 'S') + '</div>' +
                 '<span>' + seller + pro + '</span>' +
+                contact +
                 '</div>' +
                 '</div>' +
                 '</div>' +
@@ -212,7 +231,49 @@
         render();
     }
     if (searchBtn) searchBtn.addEventListener('click', doSearch);
-    if (searchInput) searchInput.addEventListener('keypress', function (e) { if (e.key === 'Enter') doSearch(); });
+    if (searchInput) searchInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') doSearch(); });
+
+    function setQuickPill(groupId, value) {
+        var group = document.getElementById(groupId);
+        if (!group) return;
+        group.querySelectorAll('.pill').forEach(function (pill) {
+            pill.classList.toggle('active', pill.getAttribute('data-value') === value);
+        });
+    }
+    function wireQuickLinks(hostId) {
+        var host = document.getElementById(hostId);
+        if (!host) return;
+        host.querySelectorAll('a').forEach(function (link) {
+            link.addEventListener('click', function (event) {
+                event.preventDefault();
+                var text = link.textContent.trim();
+                if (/^used cars for sale in kenya$/i.test(text)) {
+                    state.location = 'kenya';
+                    state.query = '';
+                    setQuickPill('locationPills', 'kenya');
+                } else {
+                    var label = text.replace(/\s+\d+$/, '');
+                    var bodyType = label.toLowerCase() === 'hatchback (dudu)' ? 'Hatchback (Dudu)' :
+                        label.toLowerCase() === 'station wagon' ? 'Station Wagon' :
+                        ['SUV', 'Saloon', 'Motorbike'].find(function (item) { return item.toLowerCase() === label.toLowerCase(); });
+                    if (bodyType) {
+                        state.body = bodyType;
+                        state.query = '';
+                        setQuickPill('bodyPills', bodyType);
+                    } else {
+                        state.query = label;
+                        if (searchInput) searchInput.value = label;
+                    }
+                }
+                state.page = 1;
+                render();
+                var inventory = document.getElementById('inventory');
+                if (inventory) inventory.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+    }
+    wireQuickLinks('makeLinks');
+    wireQuickLinks('popularLinks');
 
     /* ---------- Apply filters button (explicit apply like Motifiti) ---------- */
     var applyBtn = document.getElementById('applyFilters');
@@ -236,6 +297,47 @@
 
     /* ---------- Car count ---------- */
     if (carCountEl) carCountEl.textContent = 'Search ' + allCars.length + ' cars for sale from dealers and private sellers across Kenya.';
+
+    /* ---------- Approved seller listings ---------- */
+    if (typeof fetch === 'function') {
+        fetch('/api/listings').then(function (response) {
+            if (!response.ok) throw new Error('Listings unavailable');
+            return response.json();
+        }).then(function (data) {
+            var listings = Array.isArray(data.listings) ? data.listings : [];
+            var existingIds = {};
+            allCars.forEach(function (car) { existingIds[car.id] = true; });
+            listings.forEach(function (listing) {
+                if (!listing || !listing.id || existingIds[listing.id]) return;
+                allCars.push({
+                    id: listing.id,
+                    listingId: listing.id,
+                    make: listing.make,
+                    model: listing.model,
+                    year: listing.year,
+                    yearLabel: String(listing.year || ''),
+                    price: listing.price,
+                    mileage: listing.mileage,
+                    bodyType: listing.bodyType,
+                    fuel: listing.fuel,
+                    transmission: listing.transmission,
+                    location: listing.location,
+                    condition: listing.condition,
+                    seller: listing.seller,
+                    phone: listing.phone,
+                    sellerType: listing.sellerType,
+                    imageUrls: Array.isArray(listing.imageUrls) ? listing.imageUrls : [],
+                    origin: 'Kenyan Used'
+                });
+                existingIds[listing.id] = true;
+            });
+            if (carCountEl) carCountEl.textContent = 'Search ' + allCars.length + ' cars for sale from dealers and private sellers across Kenya.';
+            state.page = 1;
+            render();
+        }).catch(function () {
+            /* The static inventory remains usable when the backend is offline. */
+        });
+    }
 
     /* ---------- Init ---------- */
     render();

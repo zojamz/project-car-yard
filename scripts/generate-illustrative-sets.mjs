@@ -129,14 +129,25 @@ function buildPrompt(vehicle, view, hasReference) {
     ? 'Use the attached 01-hero image as the EXACT same physical vehicle. Do not change body, trim, colour, wheels, badges, or interior.'
     : 'Establish the canonical hero appearance for this vehicle so views 02-08 can match it identically.';
 
+  const styleByView = {
+    '01-hero': 'Style: full-bleed photorealistic editorial automotive photograph, crisp natural lighting or seamless dark neutral charcoal studio (#3B3D42) with soft overhead key light and realistic contact shadow (inspired by New folder/tp2 (2, 12) and tp2 (1, 3)). Camera height ~1.25-1.4 m, 8-10% even margin.',
+    '02-front': 'Style: full-bleed photorealistic automotive photograph on a seamless dark charcoal grey cyclorama studio (#3B3D42), soft even overhead studio lighting, natural contact shadow, symmetrical eye-level framing.',
+    '03-left_side': 'Style: full-bleed photorealistic automotive side-profile photograph on a seamless dark charcoal grey studio backdrop (#3B3D42) with soft subtle floor reflection and contact shadow (matching New folder/tp2 (2) and tp2 (12)).',
+    '04-right_side': 'Style: full-bleed photorealistic automotive side-profile photograph on a seamless dark charcoal grey studio backdrop (#3B3D42) with soft subtle floor reflection and contact shadow (matching New folder/tp2 (2) and tp2 (12)).',
+    '05-rear': 'Style: full-bleed photorealistic rear/rear-three-quarter automotive photograph, clean natural golden-hour coastal tarmac or dark charcoal studio backdrop (matching New folder/tp2 (1) and tp2 (3)). Sharp focus, natural shadows.',
+    '06-dashboard': 'Style: full-bleed photorealistic wide-angle interior dashboard photograph taken from between the rear/front seats looking straight forward, showing steering wheel, digital cluster, infotainment screen, console, and front seats in crisp natural daylight (matching New folder/tp2 (10)).',
+    '07-trunk': 'Style: full-bleed photorealistic open boot/cargo bay photograph, clean empty carpeted compartment, sharp even lighting, real automotive listing photography quality.',
+    '08-engine': 'Style: full-bleed photorealistic overhead close-up photograph looking down into the open bonnet/engine bay showing clean engine cover, intake, battery, coolant reservoir, and painted fender edges (matching New folder/tp2 (11)).'
+  };
+
   return [
-    `Photorealistic 4:3 commercial studio automotive photograph (${view.key}).`,
+    `Full-bleed photorealistic 4:3 automotive photograph (${view.key}).`,
     `Vehicle: ${specParts} (${colour}).`,
     refLine,
     `View: ${view.angle}.`,
-    'Style: seamless light neutral grey cyclorama studio (#E2E4E8), soft even overhead studio lighting, natural contact shadow, camera height ~1.25-1.4 m, 8-10% even margin around the vehicle.',
+    styleByView[view.key] || 'Style: full-bleed photorealistic editorial automotive photograph, sharp focus, clean neutral dark charcoal studio (#3B3D42), soft overhead studio lighting.',
     'Market: Kenyan right-hand drive (steering wheel on the right side).',
-    'Rules: no readable number plates, no text, no watermarks, no extra logos, no people, no other objects.'
+    'Rules: NO borders, NO headers, NO cards, NO vector/SVG graphics, NO readable number plates, NO text, NO watermarks, NO extra logos, NO people, NO other objects.'
   ].join(' ');
 }
 

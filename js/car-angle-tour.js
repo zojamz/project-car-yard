@@ -45,7 +45,18 @@
     }
     function mediaFor(vehicle) {
         var m = window.NyumbaMedia && window.NyumbaMedia.getVehicleMedia(vehicle);
-        return m || { angles: {}, povs: {}, videos: {}, heroImage: null };
+        var registry = window.NyumbaUserMedia && window.NyumbaUserMedia.vehicles ? window.NyumbaUserMedia.vehicles : {};
+        var user = vehicle && registry[vehicle.slug];
+        if (!user) return m || { angles: {}, povs: {}, videos: {}, heroImage: null };
+        var base = m || { angles: {}, povs: {}, videos: {}, heroImage: null };
+        var videos = Array.isArray(user.videos) ? user.videos : base.videos;
+        if (Array.isArray(base.videos) && Array.isArray(user.videos)) videos = base.videos.concat(user.videos);
+        return Object.assign({}, base, user, {
+            heroImage: user.heroImage || base.heroImage || null,
+            angles: Object.assign({}, base.angles || {}, user.angles || {}),
+            povs: Object.assign({}, base.povs || {}, user.povs || {}),
+            videos: videos
+        });
     }
     function isRHD(vehicle) {
         return !!(vehicle && vehicle.country && RHD_COUNTRIES[vehicle.country]);

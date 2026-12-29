@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" role="img" aria-labelledby="title desc">
+  <title id="title">Car photo unavailable</title>
+  <desc id="desc">A simple car outline on a neutral background.</desc>
+  <rect width="400" height="240" fill="#eaeff4"/>
+  <path d="M84 146h232l-16-48c-4-12-14-20-27-20H141c-13 0-23 8-27 20l-16 48h-14c-8 0-14 6-14 14v21h28a25 25 0 0 0 50 0h104a25 25 0 0 0 50 0h28v-21c0-8-6-14-14-14h-14Z" fill="#fff" stroke="#525c68" stroke-width="5" stroke-linejoin="round"/>
+  <path d="m122 101-13 39h182l-13-39c-2-6-7-10-14-10H136c-7 0-12 4-14 10Z" fill="#d6dee6" stroke="#525c68" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="122" cy="181" r="17" fill="#1e232a"/><circle cx="122" cy="181" r="7" fill="#f4f7fa"/>
+  <circle cx="278" cy="181" r="17" fill="#1e232a"/><circle cx="278" cy="181" r="7" fill="#f4f7fa"/>
+  <text x="200" y="222" text-anchor="middle" fill="#525c68" font-family="system-ui,sans-serif" font-size="13">Photo unavailable</text>
+</svg>

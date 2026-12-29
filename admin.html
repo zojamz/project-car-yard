@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="css/strict-design.css">
     <link rel="stylesheet" href="css/font-awesome.min.css">
 </head>
-<body>
+<body class="admin-page">
     <header class="header scrolled">
         <nav class="navbar" aria-label="Admin navigation">
             <div class="nav-container">
@@ -49,10 +49,17 @@
                         <div class="m-search-results" id="adminSearchResults" style="display:none;"></div>
                     </div>
 
-                    <a href="index.html" class="btn btn-ghost btn-sm">
-                        <i class="fas fa-store"></i>
-                        <span>Back to Showroom</span>
-                    </a>
+                    <details class="admin-nav-menu">
+                        <summary class="btn btn-ghost btn-sm" aria-label="Admin sections">
+                            <span>Admin</span>
+                            <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                        </summary>
+                        <nav class="admin-nav-menu-panel" aria-label="Admin sections">
+                            <a href="admin.html#privateAdminAccess"><i class="fas fa-inbox" aria-hidden="true"></i> Staff sign in</a>
+                            <a href="media-admin.html"><i class="fas fa-photo-video" aria-hidden="true"></i> Media library</a>
+                            <a href="index.html"><i class="fas fa-store" aria-hidden="true"></i> Client showroom</a>
+                        </nav>
+                    </details>
 
                     <button type="button" class="m-theme-btn" id="themeToggleBtn" aria-label="Toggle light or dark theme">
                         <i class="fas fa-sun m-theme-icon m-theme-icon--sun" aria-hidden="true"></i>
@@ -62,6 +69,63 @@
             </div>
         </nav>
     </header>
+
+    <main class="admin-main public-overview" id="publicOverview">
+        <div class="container">
+            <section class="admin-board public-overview-board">
+                <div class="public-overview-hero">
+                    <div>
+                        <div class="section-badge">PUBLIC OVERVIEW</div>
+                        <h1 class="section-title">Explore Project Car Yard</h1>
+                        <p class="section-subtitle">Browse the public vehicle catalogue and approved seller listings. Private seller requests and staff tools remain protected.</p>
+                    </div>
+                    <div class="public-overview-actions">
+                        <a class="btn btn-primary" href="cars.html"><i class="fas fa-car-side" aria-hidden="true"></i> Browse the fleet</a>
+                        <a class="btn btn-ghost" href="sell.html"><i class="fas fa-tag" aria-hidden="true"></i> Sell your car</a>
+                    </div>
+                </div>
+                <div class="public-overview-stats" aria-label="Public catalogue summary">
+                    <article class="admin-kpi-card">
+                        <span class="admin-kpi-label">Fleet models</span>
+                        <span class="admin-kpi-val">326</span>
+                    </article>
+                    <article class="admin-kpi-card">
+                        <span class="admin-kpi-label">Regions</span>
+                        <span class="admin-kpi-val">12</span>
+                    </article>
+                    <article class="admin-kpi-card">
+                        <span class="admin-kpi-label">Approved listings</span>
+                        <span class="admin-kpi-val" id="publicListingCount">Loading…</span>
+                    </article>
+                </div>
+                <section class="public-listings-section" aria-labelledby="publicListingsTitle">
+                    <div class="public-listings-heading">
+                        <div>
+                            <div class="section-badge">APPROVED FOR VIEWING</div>
+                            <h2 id="publicListingsTitle">Recently listed cars</h2>
+                        </div>
+                        <a class="btn btn-ghost btn-sm" href="index.html">View showroom <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    </div>
+                    <div class="public-listings-grid" id="publicListingsGrid" aria-live="polite">
+                        <p class="admin-empty">Loading approved listings…</p>
+                    </div>
+                </section>
+                <details class="private-admin-access" id="privateAdminAccess">
+                    <summary class="btn btn-ghost"><i class="fas fa-lock" aria-hidden="true"></i> Yard staff sign in</summary>
+                    <div class="private-admin-panel">
+                        <h2>Staff request console</h2>
+                        <p>Sign in to review private seller details, manage requests, and update media.</p>
+                        <form id="adminLoginForm">
+                            <label>Username<input name="email" type="text" autocomplete="username" required></label>
+                            <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+                            <p id="adminLoginError" role="alert" hidden></p>
+                            <button class="btn btn-primary btn-full" type="submit" id="adminLoginBtn">Sign in</button>
+                        </form>
+                    </div>
+                </details>
+            </section>
+        </div>
+    </main>
 
     <main class="admin-main" id="adminMain" hidden>
         <div class="container">
@@ -112,6 +176,7 @@
                         <span class="m-pill-indicator" aria-hidden="true"></span>
                         <button type="button" class="m-pill-tab is-active" role="tab" aria-selected="true" data-value="all">All</button>
                         <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="car-purchase">Car &amp; Custom</button>
+                        <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="car-listing">Car listings</button>
                         <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="parts-order">OEM Parts</button>
                         <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="quote">Quotes</button>
                         <button type="button" class="m-pill-tab" role="tab" aria-selected="false" data-value="inquiry">Inquiries</button>
@@ -135,21 +200,6 @@
         </div>
     </main>
 
-    <main class="admin-main" id="adminLogin">
-        <div class="container" style="max-width:520px;padding-top:120px;">
-            <section class="admin-board" style="padding:28px;">
-                <div class="section-badge" style="margin-bottom:10px;">ADMIN ACCESS</div>
-                <h1 class="section-title" style="margin-bottom:8px;">Sign in to requests</h1>
-                <p class="section-subtitle">Use an approved admin account to open the shared request console.</p>
-                <form id="adminLoginForm" style="display:grid;gap:14px;margin-top:22px;">
-                    <label>Email<input name="email" type="email" autocomplete="username" required style="display:block;width:100%;margin-top:6px;"></label>
-                    <label>Password<input name="password" type="password" autocomplete="current-password" required style="display:block;width:100%;margin-top:6px;"></label>
-                    <p id="adminLoginError" role="alert" hidden></p>
-                    <button class="btn btn-primary btn-full" type="submit" id="adminLoginBtn">Sign in</button>
-                </form>
-            </section>
-        </div>
-    </main>
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
     <aside class="drawer" id="adminDetailDrawer" role="dialog" aria-modal="true" aria-labelledby="adminDetailTitle">
         <div class="drawer-head">

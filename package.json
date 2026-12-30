@@ -16,7 +16,7 @@
     "media:video:import": "node scripts/import-generated-videos.mjs"
   },
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=20.9.0 <25"
   },
   "dependencies": {
     "gsap": "^3.15.1",

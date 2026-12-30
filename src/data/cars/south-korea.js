@@ -30,6 +30,10 @@
         ["Genesis", "G90", "2024", 2024, LU, sS, ICE, "AWD", "#1E232A", "South Korea", "The G90: Genesis's flagship sedan with a 3.5-litre V6, air suspension and first-class rear seats.", "3.5L twin-turbo V6", "375 hp", "8-speed automatic", 5],
         ["Genesis", "GV70", "2024", 2024, LU, sSU, ICE, "AWD", "#525C68", "South Korea", "The GV70: a 3.5-litre twin-turbo V6, air suspension and a cabin that feels bespoke.", "3.5L twin-turbo V6", "375 hp", "8-speed automatic", 5],
         ["Genesis", "GV80", "2024", 2024, LU, sSU, ICE, "AWD", "#1E232A", "South Korea", "The GV80: a 3.5-litre twin-turbo V6, three rows and a flagship luxury SUV cabin.", "3.5L twin-turbo V6", "375 hp", "8-speed automatic", 7],
-        ["KG Mobility", "Rexton", "2024", 2024, SU, sSU, DH, "4WD", "#1F8A5B", "South Korea", "The Rexton: a 2.2-litre diesel, body-on-frame 4WD and seven seats for the money.", "2.2L turbo diesel I4", "202 hp", "6-speed automatic", 7]
+        ["KG Mobility", "Rexton", "2024", 2024, SU, sSU, DH, "4WD", "#1F8A5B", "South Korea", "The Rexton: a 2.2-litre diesel, body-on-frame 4WD and seven seats for the money.", "2.2L turbo diesel I4", "202 hp", "6-speed automatic", 7],
+        ["Hyundai","H-1","2014",2014,"sedan","sedan","ICE","FWD","#4B5563","South Korea","The 2014 Hyundai H-1: 4.0L turbo diesel (248 hp), 5-speed manual with FWD. Listed in Kenya around KES 1,590,000.","4.0L turbo diesel","248 hp","5-speed manual",5],
+        ["Hyundai","Accent","2012",2012,"sedan","sedan","ICE","FWD","#4B5563","South Korea","The 2012 Hyundai Accent: 3.5L turbo diesel (217 hp), 5-speed manual with FWD. Listed in Kenya around KES 950,000.","3.5L turbo diesel","217 hp","5-speed manual",5],
+        ["Hyundai","ix35","2015",2015,"sedan","sedan","ICE","FWD","#4B5563","South Korea","The 2015 Hyundai ix35: 2.0L petrol (150 hp), automatic with FWD. Listed in Kenya around KES 1,150,000.","2.0L petrol","150 hp","Automatic",5],
+        ["Hyundai","HD 72","2014",2014,"sedan","sedan","ICE","FWD","#4B5563","South Korea","The 2014 Hyundai HD 72: 3.9L turbo diesel (242 hp), 5-speed manual with FWD. Listed in Kenya around KES 1,490,000.","3.9L turbo diesel","242 hp","5-speed manual",5]
     ];
 })();

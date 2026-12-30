@@ -31,6 +31,8 @@
         ["Hongqi", "H9", "2024", 2024, LU, sS, ICE, "RWD", "#1E232A", "China", "The H9 is Hongqi's flagship sedan: a 3.0-litre V6, air suspension and state-limousine presence.", "3.0L turbocharged V6", "283 hp", "7-speed dual-clutch", 5],
         ["GAC Aion", "Y Plus", "2024", 2024, EV, sSU, EVp, "FWD", "#F4F7FA", "China", "The Aion Y Plus: a spacious electric crossover with a 430 km range and a flat floor.", "Single-motor electric", "204 hp", "Single-speed", 5],
         ["Changan", "UNI-K", "2024", 2024, SU, sSU, ICE, "AWD", "#525C68", "China", "The UNI-K: a 2.0-litre turbo, AWD and a futuristic cabin with a 12.3-inch display.", "2.0L turbocharged I4", "233 hp", "8-speed automatic", 5],
-        ["Jetour", "T2 (Traveller)", "2024", 2024, SU, sSU, ICE, "4WD", "#C97A10", "China", "The T2 Traveller: a boxy 2.0-litre turbo SUV with a 4WD system built for overlanding.", "2.0L turbocharged I4", "254 hp", "7-speed dual-clutch", 5]
+        ["Jetour", "T2 (Traveller)", "2024", 2024, SU, sSU, ICE, "4WD", "#C97A10", "China", "The T2 Traveller: a boxy 2.0-litre turbo SUV with a 4WD system built for overlanding.", "2.0L turbocharged I4", "254 hp", "7-speed dual-clutch", 5],
+        ["Sinotruk","Howo T7","2026",2026,"lorry_truck","lorry_truck","Diesel Heavy","RWD","#4B5563","China","The 2026 Sinotruk Howo T7: 4.5L turbo diesel (279 hp), 5-speed manual with RWD. Listed in Kenya around KES 7,200,000.","4.5L turbo diesel","279 hp","5-speed manual",3],
+        ["Sinotruk","Howo NX","2025",2025,"lorry_truck","lorry_truck","Diesel Heavy","RWD","#4B5563","China","The 2025 Sinotruk Howo NX: 9.7L turbo diesel (601 hp), 5-speed manual with RWD. Listed in Kenya around KES 7,000,000.","9.7L turbo diesel","601 hp","5-speed manual",3]
     ];
 })();

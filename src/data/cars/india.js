@@ -29,6 +29,9 @@
         ["Maruti Suzuki", "Dzire", "2024", 2024, SE, sS, ICE, "FWD", "#F4F7FA", "India", "The Dzire: a 1.2-litre Z12E compact sedan that is India's fleet favourite.", "1.2L naturally aspirated I3", "82 hp", "5-speed manual", 5],
         ["Force", "Gurkha", "2024", 2024, SU, sSU, DH, "4WD", "#1F8A5B", "India", "The Gurkha: a 2.6-litre diesel, 4WD with diff locks and a boxy off-road silhouette.", "2.6L turbo diesel I4", "91 hp", "5-speed manual", 4],
         ["Hindustan", "Ambassador", "1975", 1975, VI, sS, ICE, "RWD", "#F4F7FA", "India", "The Ambassador: India's official car for decades, a 1.8-litre four in a stately British shape.", "1.8L naturally aspirated I4", "75 hp", "4-speed manual", 5],
-        ["Premier", "Padmini", "1976", 1976, VI, sS, ICE, "RWD", "#C8102E", "India", "The Padmini: a Fiat 124-derived sedan built in India, a 1.2-litre four and round headlamps.", "1.2L naturally aspirated I4", "60 hp", "4-speed manual", 5]
+        ["Premier", "Padmini", "1976", 1976, VI, sS, ICE, "RWD", "#C8102E", "India", "The Padmini: a Fiat 124-derived sedan built in India, a 1.2-litre four and round headlamps.", "1.2L naturally aspirated I4", "60 hp", "4-speed manual", 5],
+        ["Tata","Telcoline 207 single-cab pick-up","2012",2012,"sedan","sedan","Diesel Heavy","FWD","#4B5563","India","The 2012 Tata Telcoline 207 single-cab pick-up: 3.0L turbo diesel (186 hp), 5-speed manual with FWD. Listed in Kenya around KES 650,000.","3.0L turbo diesel","186 hp","5-speed manual",5],
+        ["Tata","Xenon","2015",2015,"sedan","sedan","ICE","FWD","#4B5563","India","The 2015 Tata Xenon: 2.2L turbo diesel (136 hp), 5-speed manual with FWD. Listed in Kenya around KES 880,000.","2.2L turbo diesel","136 hp","5-speed manual",5],
+        ["Tata","Xenon Pick-up","2015",2015,"sedan","sedan","Diesel Heavy","FWD","#4B5563","India","The 2015 Tata Xenon Pick-up: 3.0L turbo diesel (186 hp), 5-speed manual with FWD. Listed in Kenya around KES 850,000.","3.0L turbo diesel","186 hp","5-speed manual",5]
     ];
 })();

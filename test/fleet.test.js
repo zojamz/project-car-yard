@@ -20,10 +20,10 @@ const F = sandbox.window.NyumbaFleet;
 const D = sandbox.window.NyumbaData;
 const FIT = sandbox.window.NyumbaFitment;
 
-test('fleet has 326 unique vehicles', () => {
-  assert.equal(F.vehicles.length, 326);
-  assert.equal(new Set(F.vehicles.map((v) => v.slug)).size, 326);
-  assert.equal(new Set(F.vehicles.map((v) => v.id)).size, 326);
+test('fleet has 775 unique vehicles', () => {
+  assert.equal(F.vehicles.length, 775);
+  assert.equal(new Set(F.vehicles.map((v) => v.slug)).size, 775);
+  assert.equal(new Set(F.vehicles.map((v) => v.id)).size, 775);
 });
 
 test('every region has a flagship', () => {

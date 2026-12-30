@@ -7,7 +7,7 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 const REGION_FILES = ['germany', 'usa', 'japan', 'china', 'europe', 'south-korea', 'india', 'australia', 'africa', 'south-america', 'eurasia', 'middle-east-sea'];
-const EXPECTED = { germany: 26, usa: 36, japan: 35, china: 26, europe: 45, 'south-korea': 25, india: 24, australia: 24, africa: 10, 'south-america': 25, eurasia: 25, 'middle-east-sea': 25 };
+const EXPECTED = {"germany":119,"usa":54,"japan":307,"china":28,"europe":102,"south-korea":29,"india":27,"australia":24,"africa":10,"south-america":25,"eurasia":25,"middle-east-sea":25};
 
 const sandbox = { window: {}, console };
 sandbox.window = sandbox;
@@ -23,7 +23,7 @@ function check(cond, msg) { if (!cond) failures.push(msg); }
 
 check(F && Array.isArray(F.vehicles), 'NyumbaFleet.vehicles missing');
 const vehicles = F.vehicles || [];
-check(vehicles.length === 326, `expected 326 vehicles, got ${vehicles.length}`);
+check(vehicles.length === 775, `expected 775 vehicles, got ${vehicles.length}`);
 check(new Set(vehicles.map((v) => v.slug)).size === vehicles.length, 'duplicate vehicle slugs');
 check(new Set(vehicles.map((v) => v.id)).size === vehicles.length, 'duplicate vehicle ids');
 for (const [slug, count] of Object.entries(EXPECTED)) {

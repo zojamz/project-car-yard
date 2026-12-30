@@ -1,5 +1,5 @@
 /* ============================================================
-   Project Car Yard — Motifiti-style marketplace UI
+   Project Car Yard — vehicle marketplace UI
    ============================================================ */
 
 (function () {
@@ -275,7 +275,7 @@
     wireQuickLinks('makeLinks');
     wireQuickLinks('popularLinks');
 
-    /* ---------- Apply filters button (explicit apply like Motifiti) ---------- */
+    /* ---------- Apply filters button ---------- */
     var applyBtn = document.getElementById('applyFilters');
     if (applyBtn) applyBtn.addEventListener('click', function () {
         state.page = 1;

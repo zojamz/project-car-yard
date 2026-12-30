@@ -1,0 +1,14 @@
+# Keep the deployed application and all site images; omit local tooling and archive artifacts.
+project-car-yard (1).zip
+scripts/
+tools/
+test/
+tests/
+screenshots/
+.github/
+.kilo/
+.vscode/
+*.md
+data/motifiti-discovery.json
+data/video-jobs/
+data/media-cache/

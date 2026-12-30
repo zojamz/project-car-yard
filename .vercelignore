@@ -1,14 +1,8 @@
-# Keep the deployed application and all site images; omit local tooling and archive artifacts.
+# Exclude only non-runtime artifacts. Keep scripts/, tools/, tests/ and data assets:
+# the build command and media verification depend on them.
 project-car-yard (1).zip
-scripts/
-tools/
-test/
-tests/
-screenshots/
 .github/
 .kilo/
 .vscode/
+screenshots/
 *.md
-data/motifiti-discovery.json
-data/video-jobs/
-data/media-cache/
